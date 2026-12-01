@@ -2,9 +2,31 @@
 
 One small Node program (no dependencies) that serves the game page and runs everything online:
 accounts, wallets and gifts, friends, global chat, rooms, voice signalling, reports and moderation,
-the parties, Survival World servers and the host-run multiplayer for Parkour and the shooter modes.
+the parties and the host-run multiplayer for Parkour and the shooter modes.
 
     node server.js          # then open http://localhost:8080 in two browsers
+
+## The site
+- **Intro:** the first time someone opens the site, the name EXCALIBUR fades in letter by letter over black with a gold line; any key, click, tap or controller button continues. Later visits play a shorter version. **Settings > Start screen** turns it off or plays it again.
+- **Tour:** after the first intro, five short steps point at the game row, Play, the sections, coins and the profile button. **Settings > Start screen > Show the tour again** repeats it.
+- **Home** is a console-style menu. The row at the top holds every game. Move along it with the arrow keys, a controller (d-pad or stick; A plays, Y opens details) or by tapping. The background is the selected game's own map, painted by the game with a few players standing in it (library games use their picture). **Play** starts the game; the round button opens its page with how to play. Below: today's streak, quests and cosmetics.
+- **Top bar:** Games, Library, Social (friends, group chats, calls and public chat) and Rewards. On the right: search, sound, Settings, your coins (opens Rewards), your profile (a gold ring shows level progress; the menu has Account, your name, Cosmetics, Settings and Admin for staff) and the clock. Phones get a bottom bar instead.
+- **Look:** black and near-black surfaces with gold for whatever is selected or is the main action. The header is just the word EXCALIBUR. Big titles use Unbounded, everything else Figtree (both from Google Fonts). Icons are drawn as SVG. The site and the games no longer use emoji: items, animals, slot symbols, trails, kill effects and the battle bus are drawn.
+- **Menu sounds:** the site plays PS5-style menu sounds from a folder named `sounds` next to `server.js` (see *Menu sounds* below).
+- **Game art:** every map is drawn in a bright cartoon style: thick dark outlines, flat colours, puffy trees and bushes, cobblestone, wooden planks and tiles. The ground is painted in 512-pixel pieces as you move and kept in memory, so big maps stay smooth.
+
+## Menu sounds
+Put a folder named `sounds` next to `server.js` (or next to the page if you open the HTML file directly) with these nine files, spelled exactly like this:
+
+    Control Center_Off.mp3   Control Center_On.mp3
+    Navigation.mp3           Navigation_Back.mp3      Navigation_Enter.mp3
+    Prompt.mp3               Prompt_Back.mp3          Prompt_Enter.mp3
+    Trophy_Notification.mp3
+
+Moving along the game row plays *Navigation*, opening something plays *Navigation_Enter*, going back plays *Navigation_Back*, dialogs use the *Prompt* sounds, the sound and settings panels use *Control Center*, and quests, level-ups and wins play *Trophy_Notification*. The server serves the folder at `/sounds/`. If a file is missing the site stays silent for that sound. **Settings > Audio** has a *Menu sounds* volume and an on/off switch.
+
+## The lobby
+The hub is a large floating island in the sky (about 3,800 by 2,500 pixels): a cobblestone plaza with a fountain and a gold trophy in the middle, lamp posts, benches and flower beds, four big buildings along the top (**Arena**, **Parkour**, **Cosmetics**, **Trading Post**, each with a sign and a badge over the door), paths to the **Casino** ring, the **chess table** and the **Party** ring, and woods all around a fenced edge. Gems (3 coins) and gold chests (15 coins) are scattered around and come back after a while.
 
 ## Put it on Render
 1. Put this folder in a GitHub repository (the folder is the repo root).
@@ -50,7 +72,7 @@ The owner account cannot be banned, muted or kicked. If you change `OWNER_PASSWO
 
 ### Admins and rainbow nametags
 The owner can make anyone an admin: Admin tab > Players > look the person up > **Make admin** (and **Remove admin** to undo it; it takes effect live, no reload).
-- The owner and every admin get an **animated rainbow nametag** in the lobby and casino, in the People list, in global chat and in the sidebar (the owner has a 👑, admins a ⭐).
+- The owner and every admin get an **animated rainbow nametag** in the lobby and casino, in the People list, in global chat and in the sidebar.
 - Admins get a limited Admin tab: they can see who is online, look up players, **mute, ban and kick** normal players, **delete or clear chat messages**, and handle reports.
 - Admins **cannot** give coins, unlock cosmetics, send announcements or make other admins, cannot see IP addresses or emails, and cannot moderate the owner or other admins. Only the owner can ban an admin.
 - The audit log records who did what.
@@ -83,76 +105,45 @@ Codes work for 15 minutes and 5 tries. A reset signs out every session and email
 whether or not the account exists, so it cannot be used to look up usernames. If no email provider is configured the Account page says so.
 
 ## Multiplayer games
-Every game opens an online intermission (up to 8 players, 12 for Battle Royale, 4 for Wave Survival). The room's **master client** is the host: the first player in. The host's browser runs the whole game and sends snapshots (about 20 a second); everyone else sends their inputs and draws what the host says. **If the host leaves, the game does not end:** the server hands the host role to the next player, whose browser takes over the bots, the clock and the world from what it was already showing. Empty slots are filled with bots when the timer runs out.
+Every game opens an online intermission (up to 50 players in Battle Royale; 16 in Capture the Flag, Gun Game and Hide and Seek; 8 in Parkour and the Tournament). The room's **master client** is the host: the first player in. The host's browser runs the whole game and sends snapshots (about 20 a second); everyone else sends their inputs and draws what the host says. **If the host leaves, the game does not end:** the server hands the host role to the next player, whose browser takes over the bots, the clock and the world from what it was already showing. Empty slots are filled with bots when the timer runs out.
 
 - **Parkour:** each player moves their own runner; the host runs the bots, the clock and the results.
-- **Tournament:** a bracket of eight in a sandy coliseum with stands and banners. A storm closes in so every duel ends.
-- **Capture the Flag:** Red vs Blue on a snowy floating island with a frozen pond. First to three, or the best score after seven minutes.
-- **Battle Royale:** up to 20 fighters ride a bus over a green island, land in towns, loot chests and stay inside the shrinking storm. **Players who join from the same party are one team** (green rings and names, no friendly fire, the last team standing wins); everyone else plays alone.
-- **Gun Game:** a warehouse of shipping containers. Every kill upgrades your gun through a **30-level ladder** (pistol, blaster, revolver, Uzi, compact SMG, SMG, P90, drum SMG, shotgun, sawed-off, double barrel, auto shotgun, carbine, rifle, assault rifle, battle rifle, plasma rifle, machine gun, minigun, nail gun, laser rifle, flamethrower, semi-auto rifle, marksman rifle, sniper, heavy sniper, crossbow, railgun, hand cannon, Golden Gun), each with its own look and bullet colour. Nine minutes; the leader wins if nobody finishes. Most of these guns also drop as loot in Battle Royale, and Wave Survival's shop upgrades go SMG, shotgun, carbine, assault rifle, machine gun, minigun.
+- **Tournament:** a bracket of eight in a big stone coliseum (about 6,800 pixels across) with pillars, walls and a crowd in the stands. A storm closes in so every duel ends.
+- **Capture the Flag:** 8 against 8 on a 10,000 by 6,400 island: two stone forts with gates and corner towers, a village, ruins, forests and roads. First to three, or the best score after seven minutes.
+- **Battle Royale:** up to 50 fighters (bots fill the rest) ride a bus over a 13,000-pixel island with 26 named towns, roads, fields and forests, land in towns, loot chests and stay inside the shrinking storm. **Players who join from the same party are one team** (green rings and names, no friendly fire, the last team standing wins); everyone else plays alone.
+- **Gun Game:** up to 16 players in a large container yard with sheds, stacked containers, crates, barriers and barrels. Every kill upgrades your gun through a **30-level ladder** (pistol, blaster, revolver, Uzi, compact SMG, SMG, P90, drum SMG, shotgun, sawed-off, double barrel, auto shotgun, carbine, rifle, assault rifle, battle rifle, plasma rifle, machine gun, minigun, nail gun, laser rifle, flamethrower, semi-auto rifle, marksman rifle, sniper, heavy sniper, crossbow, railgun, hand cannon, Golden Gun), each with its own look and bullet colour. Nine minutes; the leader wins if nobody finishes. Most of these guns also drop as loot in Battle Royale.
 - **Bots** come in four skill tiers (Rookie, Regular, Skilled, Elite; the coloured dot by their name). Bots fire at their gun's full rate and do full damage, like a player holding the trigger. A bot only notices you when you would be on its own screen and nothing blocks the view. Better bots react faster, aim steadier, lead moving targets and switch to the right gun. Bots walk in and out of houses through the door and go around houses instead of into their walls.
 - **Houses** show where the door is with a lit doorway on the roof edge.
-- **Wave Survival:** up to 4 players defend a crystal in a dark graveyard town against 15 waves of zombies (walkers, runners, tanks, spitters, a boss every fifth wave). Shop keys: Z ammo, X heal, C better gun, V turret.
-- **Hide and Seek:** two fixed maps (a winter lobby island and a casino hall) chosen at random; they are identical every game. Hiders pick one object from the map (slot machine, snowman...) and cannot switch. Hiders must whistle (F) when their timer says so, or they are highlighted in red. Seekers lose a third of their health for shooting a decoy. **Seeker bots** do not know where anyone is: when a hider whistles they hunt around the sound for a while, checking the objects there. A hider who does not match the objects around them (no object of the same kind nearby), who moves while a seeker is looking, or who skipped a whistle gets shot; a hider who blends in is only shot on a lucky guess.
+- **Hide and Seek:** two fixed maps (a park with a fountain and a casino hall) chosen at random; they are identical every game. Hiders pick one object from the map (slot machine, tree, bench, lamp post...) and cannot switch. Hiders must whistle (F) when their timer says so, or they are highlighted in red. Seekers lose a third of their health for shooting a decoy. **Seeker bots** do not know where anyone is: when a hider whistles they hunt around the sound for a while, checking the objects there. A hider who does not match the objects around them (no object of the same kind nearby), who moves while a seeker is looking, or who skipped a whistle gets shot; a hider who blends in is only shot on a lucky guess.
 - Bots in the gun modes are deliberately weak (poor aim, slow reactions, half damage, slower fire).
 - Controls in the shooters: WASD to move, mouse to aim and shoot, R reload, E pick up, 1-4 or the wheel to switch guns. On phones the on-screen joystick and buttons are used.
 - Rewards: coins for rounds won, captures, eliminations and the final result.
 
 ## Parties
-In the lobby, open **Party**: create a party (you get a 5-letter code), join with a code, or invite an online friend by name (they get a popup **and** a direct message with a yellow **Join party** button). The leader can tick **Allow friends to join**: friends of the leader then see **🎉 Join party** next to the leader's name in their Friends list. The party leader picks a game and starts it for everyone. Party members who find a match automatically land in the same room. Parties live on the server and need it to be running.
+In the lobby, open **Party**: create a party (you get a 5-letter code), join with a code, or invite an online friend by name (they get a popup **and** a direct message with a yellow **Join party** button). The leader can tick **Allow friends to join**: friends of the leader then see **Join party** next to the leader's name in their Friends list. The party leader picks a game and starts it for everyone. Party members who find a match automatically land in the same room. Parties live on the server and need it to be running.
 
 ## Direct messages
-Friends can message each other from the Friends page (**💬 Message**). Messages are up to 300 characters, filtered like chat, rate limited (6 per 10 seconds) and blocked for muted players. Unread messages show as a red number on Friends. **The 🎉 Invite** button in a conversation sends a party invite (making a party first if needed).
+Friends can message each other from the Friends page (**Message**). Messages are up to 300 characters, filtered like chat, rate limited (6 per 10 seconds) and blocked for muted players. Unread messages show as a red number on Friends. **The Invite** button in a conversation sends a party invite (making a party first if needed).
 Messages are kept on the server (the last 60 per conversation, up to 800 conversations, saved with the accounts) so the **owner and admins can check they are safe**: Admin > **Messages** lists conversations (filter by username) and opens one; every conversation opened is written to the audit log. The message window tells players their messages can be reviewed.
 
 ## Wheel of Fortune (owner event)
-Admin > **🎡 Event** > *Start the event* sends **every player who is online** into one room (up to 40): they get a 5-second notice and are moved in, and anyone who connects while it runs joins too. Everyone stands on a white floating island with pillars; the owner sits on a throne on a floating balcony above it, watches, and has the **Spin the wheel** button. The wheel has twelve slots:
+Admin > **Event** > *Start the event* sends **every player who is online** into one room (up to 40): they get a 5-second notice and are moved in, and anyone who connects while it runs joins too. Everyone stands on a white floating island with pillars; the owner sits on a throne on a floating balcony above it, watches, and has the **Spin the wheel** button. The wheel has twelve slots (the old Boss Wave slot is now a second Hide and Seek slot):
 - **Parkour** and **Hardcore Parkour**: everyone races one round on a random stage; the last runner (or everyone the fire catches) is out.
-- **Boss Wave**: everyone gets good guns and fights a wave-5 boss round of Wave Survival (bigger with more players); whoever dies is out.
 - **Hide and Seek**: every player hides, three near-perfect seeker bots hunt for 30 seconds; found players are out, and it repeats until one player is left.
 - **Random Elimination**, **Double Elimination**, **Vote Elimination** (two random players, everyone votes for 15 seconds), **Owner's Choice**, **Revive** (someone who is out comes back), **Immunity** (saved from the next elimination) and **Respin**.
 If a result would knock everyone out, nobody is out. The last player left wins (1,500 coins). Players who are out watch as spectators. The event ends when the owner presses *End event* or leaves; the owner's browser runs it, so keep that tab open.
 
 ## Rewards
-The **🎁 Rewards** page (and the home dashboard) has a **daily streak** (50 to 400 coins over seven days, a free crate on day 7), **three daily quests** (play games, eliminations, wins, Parkour rounds, mining, zombies and more; finishing all three gives a free crate), **mystery crates** (300 coins or free, always a cosmetic you do not own: Common 60%, Rare 28%, Epic 10%, Legendary 2%) and a **level road** (every 5 levels: coins and a crate). For guests these live in the browser. For accounts they live on the server: the streak, crates, level rewards, quest payouts and crate rolls are all decided there.
+The **Rewards** page (and the home screen) has a **daily streak** (50 to 400 coins over seven days, a free crate on day 7), **three daily quests** (play games, eliminations, wins, Parkour rounds, mining, zombies and more; finishing all three gives a free crate), **mystery crates** (300 coins or free, always a cosmetic you do not own: Common 60%, Rare 28%, Epic 10%, Legendary 2%) and a **level road** (every 5 levels: coins and a crate). For guests these live in the browser. For accounts they live on the server: the streak, crates, level rewards, quest payouts and crate rolls are all decided there.
 
 ## Looks and cosmetics
 - New character model (a calmer, more normal face; same body shape). The original is kept: Cosmetics > Character > **Classic** switches back on your screen.
 - Every hat was redrawn; there are 13 new items (patterned skins like Camo, Tiger, Carbon, Marble, Lava, Galaxy and Circuit; Beret, Ninja band, Cowboy hat, Viking and Knight helmets, Space helmet), new trails and kill effects.
-- **Trails show for everyone in every mode**, and **kill effects play in every shooter** (and on zombie kills). Players' patterns, trails and kill effects are sent with their profile.
-- A mystery crate and the Cosmetics window open from the home dashboard.
+- **Trails show for everyone in every mode**, and **kill effects play in every shooter**. Players' patterns, trails and kill effects are sent with their profile.
+- Crates and the Cosmetics window open from the home screen and the profile menu.
 
 ## Full-screen games
 Games take the whole page on every device: the canvas fills the screen, the view follows the screen's shape (a phone held upright sees more of the map instead of a small 16:9 box), and the title bar shrinks to floating **Voice** and **Exit** buttons. On phones the browser goes full screen where it allows it, and tap highlights, text selection and long-press menus are turned off.
-
-## Survival World
-A big open world with three dimensions: the **Overworld**, the **Nether** and **the End** (`🌍 Survival World` in the Arena door menu). Mine, build, farm, fish, trade with villagers, sail boats, explore structures, survive the monsters that come out at night, and take on the Ender Dragon. It saves, it works alone, with friends or on a server, and it works on phones.
-
-**Controls.** WASD or the arrow keys move; the mouse aims. Hold **G** or the left mouse button to mine and fight. Press **F** or right-click to use what you hold: place blocks, eat, shoot a bow, cast a fishing rod, light flint and steel, use a bed, open chests and doors, trade with villagers, get in a boat. **E** opens the backpack and crafting, **1-9** or the mouse wheel pick a hotbar slot, **H** shows advancements, **Esc** is the pause menu, **V** toggles flying in Creative. On phones there is a joystick plus **BAG**, **USE** and **HIT** buttons.
-
-**Game modes and difficulty** (chosen when you create a world or request a server):
-- **Survival** has hearts, a hunger bar and an armor bar, and monsters at night.
-- **Creative** has no damage and no hunger, flying (V), and a palette with every item and block.
-- Survival worlds are **Easy** (monsters are weaker and slower, you keep your things if you die, starving never takes you below 5 hearts), **Normal** (you drop a grave with your things; starving never kills you) or **Hard** (monsters hit 50% harder and move faster, starving can kill you). The host can change Easy/Normal/Hard from the pause menu.
-- **Hardcore** is Hard with **one life**. When you die you can only watch. When everyone in the world is dead, the world is **locked for good**: it stays in your list with a 💀 badge and can never be opened again. Hosting a locked world is refused, and a locked server shows as "over" in the server list (its owner or staff can press *Start over (new world)* under *My requests*, which wipes it and gives it a new map).
-
-**What there is to do:**
-- *Dimensions.* Build an obsidian frame (4x5) and light it with flint and steel to open a Nether portal. The Nether has lava seas, soul sand, Nether fortresses, piglins, blazes and ghasts, and it is smaller than the Overworld, so a portal trip is a shortcut (one step there is about two back home). Find a stronghold, fill the End portal frames with Eyes of Ender, and jump in to fight the Ender Dragon (crystals heal it, so break them first). Beating it opens the exit portal home.
-- *Structures.* Villages (houses, farms, wells, lamps, villagers who trade), dungeons with monster spawners and chests, ruined portals, desert pyramids, camps, strongholds, shipwrecks and treasure islands in the sea, Nether fortresses. Chests hold loot that depends on where they are.
-- *Survival.* Hearts and hunger, tools in four tiers (wood, stone, iron, diamond) and armor in four (leather, iron, gold, diamond), all with durability, a workbench, furnace and campfire, a bow and arrows, buckets (water on lava makes obsidian), TNT and flint and steel, farming (hoe, seeds, wheat, carrots, potatoes, bread), fishing, cooking, and hunting cows, pigs, sheep and chickens for food and materials.
-- *Night.* At night zombies, skeletons, spiders, creepers and endermen spawn near players (more on Hard, fewer on Easy). Zombies burn in daylight. Press F on a **bed** to set your respawn point, and at night to sleep and skip to morning (you cannot sleep with monsters nearby, and in multiplayer half of the players must be asleep). Beds explode in the Nether and the End.
-- *Boats.* Craft a boat, press F on water, and sail across the sea to islands and shipwrecks.
-- *Villagers.* Three kinds of villager (farmer, smith, hunter) trade in emeralds: they buy crops, coal, iron, string and bones, and sell food, iron tools and armor, bows and arrows, beds, boats, fishing rods, ender pearls and TNT. Press F on one to trade.
-- *Advancements.* 28 of them (open **H**), each paying coins that count towards your site level.
-- *Death.* On Normal and Hard your things stay in a grave where you died, so you can go back and take them.
-
-**Playing with others**
-- **Singleplayer:** create up to 12 worlds, each with its own seed and mode. They are saved in the browser (local storage) together with your backpack, position and advancements.
-- **Host online:** press *Host online* on one of your worlds. Turn *Random joins* on to let strangers find it through *Join a random public world*; leave it off to share only the invite code shown in the game (or through your Friends list). Up to 8 players. **If the host leaves, the next player becomes host and the world keeps running** (mobs, boats, chests and the clock are handed over). A world hosted this way is only saved on the original owner's browser.
-- **Servers:** any signed-in player can *Request a server* and pick its mode and difficulty. The owner or an admin approves or declines it under *Review server requests*. Approved servers appear in the *Server list* with mode badges; anyone can start one if it is offline. The world is stored on the server, compressed (gzip), up to about 450,000 characters of save data per world, so it survives restarts as long as your database does. A player can have 3 servers (pending or live), and can *Reset world* when nobody is playing on it.
-- The host runs the simulation (mobs, projectiles, the dragon) for every dimension that has a player in it and sends snapshots; other players send what they do and see what the host says. Block and chest edits are batched and shared, new joiners get the whole world, and sleeping, hardcore deaths and time are kept in sync.
-
-**For the server operator.** Rooms of kind `world` now carry `gm` (`s` or `c`) and `df` (`e`, `n`, `h`, `x`). `world.request` takes `gm` and `df`. `world.save` accepts up to 30 parts and gzip data (`z1:` prefix, checked on the server; plain JSON from older saves still works). `world.reset` wipes a live server that nobody is on (owner or staff only). A hardcore server whose players all died is marked `dead` and `world.start` refuses it until it is reset. The map generator is new, so worlds from the first Survival World release cannot be loaded as they were: a browser world from that release is rebuilt with the new map on the same seed the first time the menu opens (its old blocks are not kept), and a server whose stored save is from that release starts a fresh world on the same seed.
 
 ## Parkour: Classic and Hardcore
 Both modes are in the Parkour lobby (online, the host picks; offline, you pick). The choice is remembered.
@@ -186,37 +177,37 @@ Game folders sit next to `server.js` (or in the folder named by `GAMES_DIR`), an
 - Files are sent with caching (repeat visits load from the browser) and byte ranges (big audio and video start quickly). Edit `games.json` and the site picks it up within 15 seconds, no restart needed.
 
 ## Settings
-**⚙️ Settings** in the menu:
+**Settings** (the sliders button in the top bar):
 - **Tab name and icon**: type any tab name and pick an icon. The icons are the `.ico`/`.png`/`.svg` files in the site's `icons` folder; players can also use their own picture (under 200 KB). It is saved in that browser and applied on every visit.
 - **Open in about:blank**: opens the site in a new tab whose address is about:blank, with that tab name and icon; the site runs inside it, the same as normal (accounts, chat, voice and games all work).
 
 ## Group chats
-**Friends > 👥 Group chats > ＋ New group chat**: a name and up to 11 friends. Everyone in the group can message, send a party invite (🎉), add their own friends (12 people at most), rename it and leave; the owner can also remove people (⚙️ in the chat window). The last 100 messages are kept on the server like DMs.
+**Friends > Group chats > ＋ New group chat**: a name and up to 11 friends. Everyone in the group can message, send a party invite (the party button), add their own friends (12 people at most), rename it and leave; the owner can also remove people (the settings button in the chat window). The last 100 messages are kept on the server like DMs.
 
 ## Calls (DMs and group chats)
-📞 in a DM, on a friend's row, or on a group chat starts a call; the other people get an incoming-call banner with a ringtone for 30 seconds (✕ declines, the green button answers). If a call is already going on, the button says **Join**.
+The phone button in a DM, on a friend's row, or on a group chat starts a call; the other people get an incoming-call banner with a ringtone for 30 seconds (the red button declines, the green one answers). If a call is already going on, the button says **Join**.
 - **The call screen**: everyone's bubble lights up green while they talk; buttons to mute, share your screen, invite everyone in the call to your party, ring everyone again and add people (groups), open the chat, and leave. A DM call ends when one of you leaves; a group call goes on until the last person leaves.
-- **The small window**: ⌄ shrinks the call to a small floating window (like iOS). It shows whoever is talking, or the shared screen if someone is sharing. Drag it anywhere and it settles on the nearest side; fling or drag it off a side and it tucks away into a small green tab (tap the tab to bring it back). Tap the window to open the call again.
-- **Screen sharing**: 🖥️ shares a tab, a window or your screen. If more than one person shares, buttons above the call pick whose screen to watch.
-- **Letting someone use your screen**: someone watching your share presses **🖱️ Ask to control**. You see the request in the call and choose **Allow** or **Deny**; **Remove** takes control back at any time, and stopping the share ends it for everyone. While they control it, you see their pointer with their name, and their mouse, wheel and keys reach the game you are playing on this site. They cannot click the site's menus, the Exit bar, dialogs, chats or the call itself, and nothing outside this tab. For their clicks to land in the right place, share **this tab** (the browser offers it first); Allow is greyed out when you share a window or your whole screen.
+- **The small window**: The arrow at the top left shrinks the call to a small floating window (like iOS). It shows whoever is talking, or the shared screen if someone is sharing. Drag it anywhere and it settles on the nearest side; fling or drag it off a side and it tucks away into a small green tab (tap the tab to bring it back). Tap the window to open the call again.
+- **Screen sharing**: shares a tab, a window or your screen. If more than one person shares, buttons above the call pick whose screen to watch.
+- **Letting someone use your screen**: someone watching your share presses **Ask to control**. You see the request in the call and choose **Allow** or **Deny**; **Remove** takes control back at any time, and stopping the share ends it for everyone. While they control it, you see their pointer with their name, and their mouse, wheel and keys reach the game you are playing on this site. They cannot click the site's menus, the Exit bar, dialogs, chats or the call itself, and nothing outside this tab. For their clicks to land in the right place, share **this tab** (the browser offers it first); Allow is greyed out when you share a window or your whole screen.
 - Voice and video go directly between players (WebRTC), the same as the game voice chat; the server only rings people and passes the connection messages. Players on strict networks need the TURN server set up (see Voice chat). Calls hold up to 12 people; with many people sharing at once, each person's upload is the limit.
 
 ## Disguise (staff)
-**Admin > 🥸 Disguise** (owner and admins):
-- **Rainbow name**: hide or show your rainbow name and 👑/⭐ mark in rooms and the global chat.
-- **Disguise as a bot**: 🎲 picks a bot name and that bot's look the same way the game makes its bots (or pick the name yourself). Other players then see you with the bot's name and look, a blue name and the BOT tag, in the lobby, the casino, chat bubbles and matches (you still play as yourself; only the name and look change). Your own screen shows the disguise too. **Stop the disguise** goes back to normal. It is saved on your account until you stop it.
+**Admin > Disguise** (owner and admins):
+- **Rainbow name**: hide or show your rainbow name in rooms and the global chat.
+- **Disguise as a bot**: picks a bot name and that bot's look the same way the game makes its bots (or pick the name yourself). Other players then see you with the bot's name and look, a blue name and the BOT tag, in the lobby, the casino, chat bubbles and matches (you still play as yourself; only the name and look change). Your own screen shows the disguise too. **Stop the disguise** goes back to normal. It is saved on your account until you stop it.
 Staff still see the real account in the admin panel, and the audit log records every change.
 
 ## Staff item spawns
-The **Hold to spawn** and **Rain** staff effects are made on the server for signed-in players: while the effect is on, the page asks for items, the server makes each one (place, gem or present, value) and pays only for items it made, once, within 35 seconds. Up to 20,000 coins a day can come from spawned items. Guests (whose coins only live in their browser) still get them locally.
+The **Hold to spawn** and **Rain** staff effects are made on the server for signed-in players: while the effect is on, the page asks for items, the server makes each one (place, gem or gold chest, value) and pays only for items it made, once, within 35 seconds. Up to 20,000 coins a day can come from spawned items. Guests (whose coins only live in their browser) still get them locally.
 
 ## Testing the anti-cheat
-`hackmenu.js` (not part of the site) is a test kit: paste it into an Apple Shortcuts **Run JavaScript on Webpage** action (Safari share sheet on the site), or into a desktop browser's console. It opens a panel with one button per cheat (coins, speed, fly/god, fake owner flag, reward and jackpot claims, unowned items, clock speed-up, rigged random, teleporting, fake host messages, replaced functions, injected script) and says whether each change stuck or was undone. **Use a normal test account**: staff accounts are never flagged. Results show up in Admin > 🛡️ Anti-cheat.
+`hackmenu.js` (not part of the site) is a test kit: paste it into an Apple Shortcuts **Run JavaScript on Webpage** action (Safari share sheet on the site), or into a desktop browser's console. It opens a panel with one button per cheat (coins, speed, fly/god, fake owner flag, reward and jackpot claims, unowned items, clock speed-up, rigged random, teleporting, fake host messages, replaced functions, injected script) and says whether each change stuck or was undone. **Use a normal test account**: staff accounts are never flagged. Results show up in Admin > Anti-cheat.
 
 ## Coins live on the server
 Signed in, the browser never decides a balance. Coins, XP, owned items, crates, the daily streak and level rewards are stored only on the server, and the page keeps them in memory (nothing about an account's wallet is written to the browser's storage).
 - **New accounts start fresh with 100 coins.** A guest's coins stay with the guest, so the old trick (pile up coins, sign out, make a new account, gift them to your main) is gone.
-- Games *ask* for rewards with `econ.earn {why, n}`. Each kind has a most-per-claim, a shortest gap between claims and a total of 6,000 coins a day from games: playing 2 every 25 s; a match 600 every 20 s; Parkour 1,200 every 25 s; chess 50; lobby gems 15 (75 with the staff gold effect), 800 a day; Survival advancements 300, once each; quests 200, three a day.
+- Games *ask* for rewards with `econ.earn {why, n}`. Each kind has a most-per-claim, a shortest gap between claims and a total of 6,000 coins a day from games: playing 2 every 25 s; a match 600 every 20 s; Parkour 1,200 every 25 s; chess 50; lobby gems 15 (75 with the staff gold effect), 800 a day; quests 200, three a day.
 - The shop (`econ.buy`, prices in `server.js` → `COSP`), crates (`econ.crate`), the daily streak (`econ.daily`) and level rewards (`econ.level`) are decided on the server.
 - The casino runs on the server: slots, roulette, coin flip and blackjack are dealt, spun and flipped there (`casino.*`). Poker is played against bots in the browser, so a table can pay back at most 4× the buy-in and 2,000 coins of winnings a day. Staff jackpots only work when staff turned them on for that player.
 - The Wheel of Fortune prize (1,500) is paid by the server when the owner's game names the winner, and only to someone in the event room.
@@ -227,14 +218,14 @@ Asking for more than a reward allows, or claiming much too fast, is flagged in A
 ## Anti-cheat
 **Replays recorded by the server.** When something looks like cheating, the server saves 30 seconds of what the room saw: every position, game message (match snapshots, the suspect's aim and fire inputs, kills), chat line, and who joined or left, exactly as it relayed them to the other players. Nothing runs in the suspect's browser for this, so they cannot see it, turn it off or fake it. If they are not in a game when flagged, it starts as soon as they join one (within 10 minutes). One replay per player every 10 minutes; the newest 30 are kept in `DATA_DIR/clips` (gzipped JSON, tens of KB each; on a free Render server they disappear on restart, the flags are saved with the accounts).
 
-**Watching one.** Admin > 🛡️ Anti-cheat > **▶ Watch replay**. The game's own code redraws **the room's real map** (the same seed and round: the Gun Game warehouse, the Battle Royale island with its houses open, the Parkour course of that round, the lobby island, the casino floor), and the recorded players are put back on it with their looks, names, health and trails. The camera follows the suspect like the game does, with a minimap of the whole map. The suspect is ringed in red; their speed is shown next to the game's normal top speed and turns red when it is too fast. In shooters a line shows where everyone aims (yellow and bright for the suspect while firing), with the kill feed and chat along the bottom. Pause, scrub, ½×/1×/2×, zoom (game view, zoomed out, whole map), and **💾 Save video** makes a .webm. **Ban…** opens the ban form with Cheating picked; **✕** dismisses it (the replay is deleted).
-Survival World and the Wheel of Fortune island are shown on a plain grid for now.
+**Watching one.** Admin > Anti-cheat > **▶ Watch replay**. The game's own code redraws **the room's real map** (the same seed and round: the Gun Game warehouse, the Battle Royale island with its houses open, the Parkour course of that round, the lobby island, the casino floor), and the recorded players are put back on it with their looks, names, health and trails. The camera follows the suspect like the game does, with a minimap of the whole map. The suspect is ringed in red; their speed is shown next to the game's normal top speed and turns red when it is too fast. In shooters a line shows where everyone aims (yellow and bright for the suspect while firing), with the kill feed and chat along the bottom. Pause, scrub, ½×/1×/2×, zoom (game view, zoomed out, whole map), and **Save video** makes a .webm. **Ban…** opens the ban form with Cheating picked; **** dismisses it (the replay is deleted).
+The Wheel of Fortune island is shown on a plain grid for now.
 
 **What starts a replay**
 - Server checks: coins asked for beyond a reward's limit or too fast; a casino jackpot nobody gave; wearing items you do not own; non-staff sending staff commands; game messages only the host sends (match snapshots, rounds, results) coming from someone who is not the host.
 - Other players' games: someone moving far faster than the game allows, or teleporting again and again (lobby, casino, Parkour; players who had speed or flying from staff in the last hour are ignored).
 - The page's own integrity checks (every 2 seconds): coins, XP, items or staff effects changed in the browser (they are put back to the server's values); the staff flag turned on in the browser; game functions such as `setCoins` or the network sender replaced; browser functions replaced (`performance.now`, `Date.now`, `requestAnimationFrame`, `Math.random`, `WebSocket.send` and others: what speed hacks and packet editors do); game functions called from the developer console, a userscript or an extension; `<script>` tags injected into the page.
-- A **Cheating** report against a player in your room, or staff pressing **🎥 Record** in Admin > Overview.
+- A **Cheating** report against a player in your room, or staff pressing **Record** in Admin > Overview.
 Several reasons within 10 minutes are combined into one entry that lists all of them.
 These checks only report; staff decide. The page checks can be removed by someone who rewrites the page, which is why the server's own checks and the replays do not depend on them. Browser extensions that add scripts to every page (some wallets and password managers do) can show up as "script injected", so look at the details before banning.
 
@@ -248,13 +239,13 @@ Staff ban from Players (**Ban…**), Reports or Anti-cheat with a form: category
 **Appeals:** the player writes why the ban should be lifted. **Admin > Appeals** shows it with **Lift the ban** or **Keep banned**; keeping it can change the category and reason, and an optional reply is shown to the player. They can appeal again 24 hours later.
 
 ## Clicking a player
-Click a player's name in chat, a name in the People list, a character in the lobby or casino, or the **👥** button at the top of any online game, and a menu opens with their avatar, **Add friend**, **Message**, **Invite to party** (makes a party if you have none), **Gift coins**, **Mute voice**, **Report**, **Block**, and **Buy their look** (buys the skin, hat, trail and kill effect they wear that you do not own, then puts them on).
+Click a player's name in chat, a name in the People list, a character in the lobby or casino, or the **** button at the top of any online game, and a menu opens with their avatar, **Add friend**, **Message**, **Invite to party** (makes a party if you have none), **Gift coins**, **Mute voice**, **Report**, **Block**, and **Buy their look** (buys the skin, hat, trail and kill effect they wear that you do not own, then puts them on).
 
 ## Staff tools inside games
-Owner and admin accounts get a 🛠 button in every game. Pick who an action applies to (**Me**, **Everyone**, or your **Whitelist**) and for how long, then use:
+Owner and admin accounts get a button in every game. Pick who an action applies to (**Me**, **Everyone**, or your **Whitelist**) and for how long, then use:
 - **Mods:** speed (x1-x5), fly, size (other players see it), aimbot (in the shooters), gold rush (items pay 5x), and a reset. **Casino jackpot** (owner only) makes slots, roulette, blackjack and Texas Hold'em always win.
-- **Events:** rain presents and diamonds, gold rush, speed day, fly party, giant day, tiny day, bot party.
-- **Items:** hold the mouse in the lobby to spawn diamonds and presents that fly to you; spawn or remove roaming bots.
+- **Events:** rain gold chests and gems, gold rush, speed day, fly party, giant day, tiny day, bot party.
+- **Items:** hold the mouse in the lobby to spawn gems and gold chests that fly to you; spawn or remove roaming bots.
 - **Poll:** write a question and two options, choose what happens if A or B wins, and everyone sees a voting machine pop up in the lobby with live counts. The winning outcome is applied to everyone.
 - **Players:** kick players in your room, and manage the whitelist.
 
@@ -281,7 +272,7 @@ Open `/admin`, paste your `ADMIN_TOKEN`, and you can Dismiss, Mute for an hour, 
 
 ## Voice chat
 Peer to peer WebRTC; the server only passes the set-up messages, so audio never goes through it. Each player connects to up to 9 others.
-**Voice works in every mode**: the floating **🎤 Voice** button next to Exit in every online game, and the room bar in the Hub and Casino. All voice is **proximity voice**: each voice comes from the speaker's side (left or right) and gets quieter with distance, until it is silent. In **Hide and Seek** hiders only hear hiders and seekers only hear seekers, and your microphone is not sent to the other team at all. In Survival World players in another dimension cannot hear you.
+**Voice works in every mode**: the floating **Voice** button next to Exit in every online game, and the room bar in the Hub and Casino. All voice is **proximity voice**: each voice comes from the speaker's side (left or right) and gets quieter with distance, until it is silent. In **Hide and Seek** hiders only hear hiders and seekers only hear seekers, and your microphone is not sent to the other team at all.
 By default only Google's free **STUN** server is used, which works on many home connections but **not on strict networks (many schools, offices and mobile carriers)**. Those need a **TURN** server to relay the audio.
 
 Easiest free option, Metered:

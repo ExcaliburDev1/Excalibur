@@ -53,7 +53,7 @@ async function refreshIce(){
   }catch(e){console.error('Voice: could not get TURN servers: '+e.message)}
 }
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:8},royale:{label:'Battle Royale',max:12},survival:{label:'Wave Survival',max:4},gungame:{label:'Gun Game',max:8},hideseek:{label:'Hide and Seek',max:8},world:{label:'Survival World',max:8},event:{label:'Wheel of Fortune',max:40}};
+const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:16},royale:{label:'Battle Royale',max:50},gungame:{label:'Gun Game',max:16},hideseek:{label:'Hide and Seek',max:16},event:{label:'Wheel of Fortune',max:40}};
 const GCH=['general','lfg','casino'];
 const LIM={maxPayload:32768,rpcMax:24000,perIp:+process.env.PER_IP||8,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
   accounts:5000,authPerMin:+process.env.AUTH_PER_MIN||10,giftMax:5000,giftDay:5000,tokenDays:30,startCoinsMax:20000};
@@ -542,7 +542,7 @@ const dmView=(cv,a)=>cv.m.map(x=>({...x,f:(db.accounts[x.f]||{}).name||x.f}));
 function dmMsg(c,m){
   const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to send messages.'});
   const o=m.with?db.accounts[key(clean(m.with,24))]:null;
-  if(m.t==='dm.list'){const list=[];for(const k in db.dm){const cv=db.dm[k];if(!cv.a.includes(a.key))continue;const ok=cv.a[0]===a.key?cv.a[1]:cv.a[0],ob=db.accounts[ok];if(!ob)continue;const last=cv.m[cv.m.length-1];list.push({with:ob.name,last:last?{f:(db.accounts[last.f]||{}).name,t:last.k==='party'?'🎉 Party invite':last.t,ts:last.ts}:null,unread:dmUnread(a,ob)})}
+  if(m.t==='dm.list'){const list=[];for(const k in db.dm){const cv=db.dm[k];if(!cv.a.includes(a.key))continue;const ok=cv.a[0]===a.key?cv.a[1]:cv.a[0],ob=db.accounts[ok];if(!ob)continue;const last=cv.m[cv.m.length-1];list.push({with:ob.name,last:last?{f:(db.accounts[last.f]||{}).name,t:last.k==='party'?'Party invite':last.t,ts:last.ts}:null,unread:dmUnread(a,ob)})}
     list.sort((x,y)=>(y.last?y.last.ts:0)-(x.last?x.last.ts:0));return c.send({t:'dm.list',list})}
   if(!o)return c.send({t:'notice',text:'No player with that username.'});
   if(o===a)return;
@@ -559,7 +559,7 @@ const GC_MAX=12,GC_KEEP=100,GC_PER=30;
 const gcName=k=>(db.accounts[k]||{}).name||k;
 function gcUnread(g,a){const seen=(g.seen&&g.seen[a.key])||0;let n=0;for(const x of g.m)if(x.ts>seen&&x.f&&x.f!==a.key)n++;return n}
 const gcView=(g,a)=>{const last=g.m[g.m.length-1];return{id:g.id,name:g.name,owner:gcName(g.owner),members:g.members.map(gcName),unread:gcUnread(g,a),
-  last:last?{f:last.f?gcName(last.f):'',t:last.k==='party'?'🎉 Party invite':last.t,ts:last.ts}:null,call:callOf('gc:'+g.id)?callInfo(callOf('gc:'+g.id)):null}};
+  last:last?{f:last.f?gcName(last.f):'',t:last.k==='party'?'Party invite':last.t,ts:last.ts}:null,call:callOf('gc:'+g.id)?callInfo(callOf('gc:'+g.id)):null}};
 function gcLists(g){for(const k of g.members){const x=online.get(k);if(x&&x.acct)gcSendList(x)}}
 function gcSendList(c){const a=c.acct;if(!a)return;const list=Object.values(db.gc).filter(g=>g.members.includes(a.key)).map(g=>gcView(g,a)).sort((x,y)=>(y.last?y.last.ts:0)-(x.last?x.last.ts:0));c.send({t:'gc.list',list})}
 function gcPush(g,msg){g.m.push(msg);if(g.m.length>GC_KEEP)g.m.splice(0,g.m.length-GC_KEEP);g.at=msg.ts;if(msg.f)g.seen[msg.f]=msg.ts;touch();
@@ -755,67 +755,6 @@ const staffLevel=c=>!c.acct?0:staffOf(c.acct)==='owner'?2:(c.acct.admin?1:0);   
 let curActor='';
 function audit(action,target,detail){db.audit.push({t:Date.now(),a:action,x:String(target||''),d:String(detail||''),by:curActor});if(db.audit.length>300)db.audit.splice(0,db.audit.length-300);touch()}
 const pushTo=(a,o)=>{const c=online.get(a.key);if(c)c.send(o)};
-/* ---------- Survival World: hosted worlds, the server list and staff review ---------- */
-const WORLD_MAX=450000;   /* characters of (usually gzip + base64) save data per world */
-const WGM=v=>v==='c'?'c':'s',WDF=(v,gm)=>gm==='c'?'n':(['e','n','h','x'].includes(v)?v:'n');
-function newWorldRoom(o){const id='r'+crypto.randomBytes(5).toString('hex'),room={id,kind:'world',name:o.name,max:8,priv:!!o.priv,code:code(),members:new Set(),master:null,chat:[],wseed:o.seed,srv:o.srv||'',rand:!!o.rand,gm:WGM(o.gm),df:WDF(o.df,WGM(o.gm))};rooms.set(id,room);return room}
-const worldPub=w=>{const r=[...rooms.values()].find(x=>x.srv===w.id);return{id:w.id,name:w.name,desc:w.desc,owner:w.owner,seed:w.seed,gm:WGM(w.gm),df:WDF(w.df,WGM(w.gm)),dead:!!w.dead,count:r?r.members.size:0,max:8,online:!!r}};
-function worldMsg(c,m,t){
-  const a=c.acct,res=(ok,msg)=>c.send({t:'world.res',ok,msg});
-  if(t==='world.list')return c.send({t:'world.servers',list:db.worlds.filter(w=>w.status==='live').map(worldPub)});
-  if(t==='world.mine')return c.send({t:'world.mine',list:a?db.worlds.filter(w=>w.ownerKey===a.key).map(w=>({id:w.id,name:w.name,status:w.status,note:w.note||'',gm:WGM(w.gm),df:WDF(w.df,WGM(w.gm)),dead:!!w.dead})):[]});
-  if(t==='world.request'){
-    if(!a)return res(false,'Sign in to request a server.');
-    const name=clean(m.name,24),desc=clean(m.desc,120);
-    if(name.length<3)return res(false,'Give your server a name (at least 3 letters).');
-    const low=(name+' '+desc).toLowerCase();if(BAD.some(b=>low.includes(b)))return res(false,'Please keep the name and description friendly.');
-    if(db.worlds.filter(w=>w.ownerKey===a.key&&w.status!=='denied').length>=3)return res(false,'You can have up to 3 servers (pending or live). Remove one first.');
-    if(db.worlds.filter(w=>w.status==='pending').length>=60)return res(false,'Too many requests are waiting. Try again later.');
-    db.worlds.push({id:'w'+crypto.randomBytes(4).toString('hex'),name,desc,owner:a.name,ownerKey:a.key,seed:crypto.randomInt(1,2e9),status:'pending',note:'',created:Date.now(),data:'',gm:WGM(m.gm),df:WDF(m.df,WGM(m.gm)),dead:false});touch();
-    res(true,'Request sent! An admin will review it. Check "My requests" for the answer.');return worldMsg(c,m,'world.mine');
-  }
-  if(t==='world.remove'){const w=db.worlds.find(x=>x.id===String(m.id||''));if(!w||!a)return;if(w.ownerKey!==a.key&&!staffOf(a))return;db.worlds.splice(db.worlds.indexOf(w),1);touch();res(true,'Server removed.');return worldMsg(c,m,'world.mine')}
-  if(t==='world.reset'){const w=db.worlds.find(x=>x.id===String(m.id||'')&&x.status==='live');if(!w||!a)return;if(w.ownerKey!==a.key&&!staffOf(a))return;
-    if([...rooms.values()].some(x=>x.srv===w.id))return res(false,'People are playing on it right now. Try again when everyone has left.');
-    w.data='';w.dead=false;w.seed=crypto.randomInt(1,2e9);touch();res(true,'The world was reset with a brand new map.');return worldMsg(c,m,'world.mine')}
-  if(t==='world.pending'){if(!staffOf(a))return;return c.send({t:'world.pending',list:db.worlds.filter(w=>w.status==='pending').map(w=>({id:w.id,name:w.name,desc:w.desc,owner:w.owner,created:w.created,gm:WGM(w.gm),df:WDF(w.df,WGM(w.gm))}))})}
-  if(t==='world.review'){
-    if(!staffOf(a))return;const w=db.worlds.find(x=>x.id===String(m.id||'')&&x.status==='pending');if(!w)return res(false,'That request is already handled.');
-    const yes=!!m.ok;w.status=yes?'live':'denied';w.note=clean(m.note,80);curActor=a.name;audit(yes?'world approved':'world denied',w.name,w.owner);touch();
-    const oc=online.get(w.ownerKey);if(oc)oc.send({t:'notice',text:yes?'Your server "'+w.name+'" was approved and is now in the server list!':'Your server request "'+w.name+'" was declined'+(w.note?': '+w.note:'.')});
-    res(true,yes?'Approved.':'Declined.');return worldMsg(c,m,'world.pending');
-  }
-  if(c.acct&&c.acct.ban>Date.now()&&/^world\.(host|random|start)$/.test(t))return c.send({t:'deny',req:m.req,ban:c.acct.ban,err:'You are banned from multiplayer for '+banLeft(c.acct.ban-Date.now())+'.'});
-  if(t==='world.host'){
-    if(rooms.size>=200)return c.send({t:'deny',req:m.req,err:'The server is busy. Try again soon.'});
-    const rand=!!m.rand,room=newWorldRoom({name:clean(m.name,24)||'World',seed:Math.floor(num(m.seed,1,2e9))||1,priv:!rand,rand,gm:m.gm,df:m.df});enter(c,room,m.p,m.req);return;
-  }
-  if(t==='world.random'){
-    const r=[...rooms.values()].filter(x=>x.kind==='world'&&x.rand&&open(x)).sort((p,q)=>q.members.size-p.members.size)[0];
-    if(!r)return c.send({t:'deny',req:m.req,err:'No public worlds are open right now. Host one with "random joins" on, or try again soon.'});
-    enter(c,r,m.p,m.req);return;
-  }
-  if(t==='world.start'){
-    const w=db.worlds.find(x=>x.id===String(m.id||'')&&x.status==='live');if(!w)return c.send({t:'deny',req:m.req,err:'That server is not available.'});
-    let r=[...rooms.values()].find(x=>x.srv===w.id);
-    if(!r&&w.dead)return c.send({t:'deny',req:m.req,err:'This hardcore server is over. The owner can start it over from "My requests".'});
-    if(!r){if(rooms.size>=200)return c.send({t:'deny',req:m.req,err:'The server is busy. Try again soon.'});r=newWorldRoom({name:w.name,seed:w.seed,srv:w.id,priv:false,gm:w.gm,df:w.df})}
-    enter(c,r,m.p,m.req);return;
-  }
-  const room=c.room&&rooms.get(c.room);if(!room||room.kind!=='world'||!room.srv)return;
-  const w=db.worlds.find(x=>x.id===room.srv);if(!w)return;
-  if(t==='world.get'){if(room.master!==c)return;return c.send({t:'world.data',id:w.id,data:w.data||''})}
-  if(t==='world.save'){
-    if(room.master!==c)return;const n=Math.floor(num(m.n,1,30)),i=Math.floor(num(m.i,0,29)),rid=clean(m.rid,10),d=typeof m.d==='string'?m.d.slice(0,20000):'';
-    if(!c.wbuf||c.wbuf.rid!==rid)c.wbuf={rid,n,parts:[],at:Date.now()};c.wbuf.parts[i]=d;
-    if(c.wbuf.parts.filter(x=>x!=null).length===n){const all=c.wbuf.parts.join('');c.wbuf=null;if(all.length>WORLD_MAX)return c.send({t:'notice',text:'This world is too big to save on the server.'});
-      try{/* new saves are gzip + base64 ("z1:"); old ones are plain JSON. Either way it must be this server's world. */
-        const txt=all.slice(0,3)==='z1:'?zlib.gunzipSync(Buffer.from(all.slice(3),'base64'),{maxOutputLength:12e6}).toString('utf8'):all;
-        const o=JSON.parse(txt);if(!o||o.seed!==w.seed||!Array.isArray(o.d))return;
-        w.data=all;w.v=2;if(o.dead)w.dead=true;if(!w.dead&&['e','n','h'].includes(o.df)&&o.gm!=='c')w.df=o.df;touch()}catch(e){}}
-    return;
-  }
-}
 /* ---------- parties: a group that plays together ---------- */
 const parties=new Map();
 function pcode(){let s;do{s=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[crypto.randomInt(31)]).join('')}while(parties.has(s));return s}
@@ -946,7 +885,6 @@ async function handle(c,m){
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
-  if(t.startsWith('world.')){worldMsg(c,m,t);return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}
   if(t==='party.leave'){partyLeave(c);return}
@@ -1052,10 +990,10 @@ const MIME={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',js:'t
   mp3:'audio/mpeg',ogg:'audio/ogg',oga:'audio/ogg',wav:'audio/wav',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',mp4:'video/mp4',webm:'video/webm',ogv:'video/ogg',
   wasm:'application/wasm',swf:'application/x-shockwave-flash',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',glb:'model/gltf-binary',gltf:'model/gltf+json'};
 const NEVER=new Set(['data','.git','node_modules','server.js','package.json','package-lock.json','.env','render.yaml','supabase.sql','README.md']);
-let libCache={at:0,games:[],dirs:new Set(['icons'])};
+let libCache={at:0,games:[],dirs:new Set(['icons','sounds'])};
 function library(){
   if(Date.now()-libCache.at<15e3)return libCache;
-  const dirs=new Set(['icons']);let games=[],err='';
+  const dirs=new Set(['icons','sounds']);let games=[],err='';
   try{const j=JSON.parse(fs.readFileSync(path.join(LIB,'games.json'),'utf8'));
     games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.path==='string'&&typeof x.name==='string').slice(0,500).map(x=>({
       id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:String(x.path).replace(/^\/+/,''),
