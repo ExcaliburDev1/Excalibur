@@ -22,28 +22,28 @@
       "path": "drift-boss/driftboss.html",
       "thumb": "drift-boss/icon.png",
       "cat": "Racing",
-      "price": 0
+      "price": 50
     },
     {
       "name": "Poly Track",
       "path": "polytrack/poly.html",
       "thumb": "polytrack/icon.png",
       "cat": "Racing",
-      "price": 750
+      "price": 100
     },
     {
       "name": "Five Nights at Epstein's",
       "path": "fnae/fnae.html",
       "thumb": "fnae/icon.png",
       "cat": "Horror",
-      "price": 400
+      "price": 1000
     },
     {
       "name": "Yohoho.io",
       "path": "cookieclicker/cc.html",
       "thumb": "cookieclicker/icon.png",
       "cat": "Action",
-      "price": 0
+      "price": 50
     }
   ]
 }
