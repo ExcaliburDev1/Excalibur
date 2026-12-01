@@ -114,6 +114,7 @@ async function loadDb(){
     if(!Array.isArray(a.owned)||!a.owned.length)a.owned=cosList(a.owned);
     if(!a.eq||typeof a.eq!=='object')a.eq=eqObj(a.eq);
     if(!Array.isArray(a.ledger))a.ledger=[];
+    if(!Array.isArray(a.games))a.games=[];
     if(!a.friends||typeof a.friends!=='object')a.friends={};
     if(!a.gift||typeof a.gift!=='object')a.gift={d:'',n:0};
     if(typeof a.coins!=='number'||!isFinite(a.coins))a.coins=0;
@@ -177,7 +178,7 @@ const maskEmail=e=>{if(!e)return'';const[u,d]=e.split('@');return u[0]+'***@'+d}
 const mkCode=()=>String(crypto.randomInt(0,1000000)).padStart(6,'0');
 const hCode=(c,salt)=>sha(c+':'+salt);
 const timingEq=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
-const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:!!a.admin,staff:staffOf(a),email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off'});
+const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:!!a.admin,staff:staffOf(a),email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off'});
 const revokeTokens=a=>{for(const h in db.tokens)if(db.tokens[h].k===a.key)delete db.tokens[h]};
 const kickAccount=(a,reason)=>{const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason});oc.kill(1000,'signed out')}};
 function ledger(a,text){a.ledger.push({t:Date.now(),text});if(a.ledger.length>50)a.ledger.shift()}
@@ -403,7 +404,7 @@ const EARN_DAY=6000,STREAK=[50,75,100,150,200,250,400],lvOf=x=>Math.floor(Math.s
 const dayStr=t=>{const d=new Date(t||Date.now());return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()};
 function rewOf(a){if(!a.rew||typeof a.rew!=='object')a.rew={};const r=a.rew;if(r.day!==today()){r.day=today();r.earned=0;r.by={};r.quests=0}r.by=r.by||{};r.crates=r.crates|0;r.lv=r.lv|0;r.advs=Array.isArray(r.advs)?r.advs:[];r.streak=r.streak||{last:'',n:0};r.poker=r.poker||{d:'',p:0};return r}
 const rewView=a=>{const r=rewOf(a),d=dayStr(),y=dayStr(Date.now()-864e5);return{crates:r.crates,lv:r.lv,quests:r.quests,daily:r.streak.last!==d,sn:r.streak.last===d||r.streak.last===y?r.streak.n:0,advs:r.advs,earned:r.earned|0,cap:EARN_DAY}};
-function walletPush(c,a,extra){c.send({t:'wallet.set',coins:a.coins,xp:a.xp,owned:a.owned,rew:rewView(a),...extra})}
+function walletPush(c,a,extra){c.send({t:'wallet.set',coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],rew:rewView(a),...extra})}
 function addCoins(a,n,note){a.coins=Math.max(0,Math.min(1e9,a.coins+n));if(n>0)a.xp=Math.min(1e7,(a.xp||0)+n);if(note)ledger(a,note);touch()}
 function acFlag(c,why,detail){try{acReport(c,why,detail)}catch(e){console.log('acFlag',e)}}
 const SLOT=[['🍒',5,30],['🍋',8,26],['🔔',12,20],['⭐',20,14],['7️⃣',50,7],['💎',100,3]],SLOTP=SLOT.flatMap(([x,,w])=>Array(w).fill(x));
@@ -416,7 +417,7 @@ function econMsg(c,m){
   if(!a)return reply(false,'Sign in first.');
   if(m.jack&&!staffOf(a)&&!((c.jack||0)>Date.now()))acFlag(c,'economy','asked the casino for a jackpot staff did not give');
   const r=rewOf(a),now=Date.now(),staff=staffOf(a),jack=(c.jack||0)>now||(!!m.jack&&!!staff);   /* a jackpot only counts when staff turned it on for this player */
-  const ok=(extra)=>reply(true,null,{coins:a.coins,xp:a.xp,owned:a.owned,rew:rewView(a),...extra});
+  const ok=(extra)=>reply(true,null,{coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||(a.games=[]),rew:rewView(a),...extra});
   switch(m.t){
     case'econ.earn':{const why=String(m.why),R=ECON[why];if(!R)return reply(false,'Unknown reward.');
       let n=Math.floor(+m.n);const cap=why==='gem'&&(staff||(c.gold||0)>now)?R.max*5:R.max;
@@ -432,6 +433,15 @@ function econMsg(c,m){
     case'econ.daily':{const y=dayStr(now-864e5),d=dayStr(now);if(r.streak.last===d)return reply(false,'Already claimed today.');
       const n=r.streak.last===y?r.streak.n+1:1,amt=STREAK[(n-1)%7];r.streak={last:d,n};if(n%7===0)r.crates++;addCoins(a,amt,'Daily reward (day '+n+')');return ok({n:amt,day:n})}
     case'econ.level':{const L=Math.floor(+m.L);if(L%5||L>lvOf(a.xp)||L<=r.lv||L!==r.lv-(r.lv%5)+5)return reply(false,'Not yet.');r.lv=L;r.crates++;addCoins(a,100*L,'Level '+L+' reward');return ok({n:100*L})}
+    case'econ.game':{   /* buy a library game with coins; the price comes from games.json on the server, never from the page */
+      const g=library().games.find(x=>x.id===String(m.id));if(!g)return reply(false,'That game is not in the store.');
+      if(!a.games)a.games=[];if(!(g.price>0))return reply(false,'That game is free.');if(a.games.includes(g.id))return reply(false,'You already own it.');
+      if(a.coins<g.price)return reply(false,'Not enough coins. It costs '+g.price.toLocaleString('en-US')+'.');
+      addCoins(a,-g.price,'Bought '+g.name);a.games.push(g.id);touch();return ok({id:g.id})}
+    case'econ.ticket':{  /* a short pass that lets the browser load a paid game's folder */
+      const g=library().games.find(x=>x.id===String(m.id));if(!g)return reply(false,'That game is not in the library.');
+      if(g.price>0&&!staff&&!(a.games||[]).includes(g.id))return reply(false,'Buy this game in the Store first.');
+      return ok({ticket:mkTicket(g.id)})}
     case'econ.spend':{const n=Math.floor(+m.n);if(!(n>0&&n<=1e7))return reply(false,'Bad amount.');if(a.coins<n)return reply(false,'Not enough coins.');addCoins(a,-n);return ok({})}
     case'econ.buy':{const id=String(m.id);const p=COSP[id];if(p==null)return reply(false,'No such item.');if(a.owned.includes(id))return reply(false,'You already own it.');
       if(a.coins<p)return reply(false,'Not enough coins.');addCoins(a,-p,'Bought '+id);a.owned.push(id);touch();return ok({id})}
@@ -990,18 +1000,28 @@ const MIME={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',js:'t
   mp3:'audio/mpeg',ogg:'audio/ogg',oga:'audio/ogg',wav:'audio/wav',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',mp4:'video/mp4',webm:'video/webm',ogv:'video/ogg',
   wasm:'application/wasm',swf:'application/x-shockwave-flash',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',glb:'model/gltf-binary',gltf:'model/gltf+json'};
 const NEVER=new Set(['data','.git','node_modules','server.js','package.json','package-lock.json','.env','render.yaml','supabase.sql','README.md']);
-let libCache={at:0,games:[],dirs:new Set(['icons','sounds'])};
+let libCache={at:0,games:[],dirs:new Set(['icons','sounds']),paid:new Map(),thumbs:new Set()};
+const TSEC=crypto.randomBytes(32);
+function mkTicket(id){const exp=Date.now()+12*3600e3,s=crypto.createHmac('sha256',TSEC).update(id+'.'+exp).digest('base64url').slice(0,32);return exp+'.'+s}
+function okTicket(tk,id){const m=/^(\d{10,16})\.([A-Za-z0-9_-]{32})$/.exec(String(tk||''));if(!m||+m[1]<Date.now())return false;
+  const s=crypto.createHmac('sha256',TSEC).update(id+'.'+m[1]).digest('base64url').slice(0,32);return crypto.timingSafeEqual(Buffer.from(s),Buffer.from(m[2]))}
+const cookieOf=(req,name)=>{for(const part of String(req.headers.cookie||'').split(';')){const i=part.indexOf('=');if(i>0&&part.slice(0,i).trim()===name)return part.slice(i+1).trim()}return''};
 function library(){
   if(Date.now()-libCache.at<15e3)return libCache;
   const dirs=new Set(['icons','sounds']);let games=[],err='';
-  try{const j=JSON.parse(fs.readFileSync(path.join(LIB,'games.json'),'utf8'));
+  let j0={};
+  try{const j=JSON.parse(fs.readFileSync(path.join(LIB,'games.json'),'utf8'));j0=j&&typeof j==='object'?j:{};
     games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.path==='string'&&typeof x.name==='string').slice(0,500).map(x=>({
       id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:String(x.path).replace(/^\/+/,''),
-      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]}));
+      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:Math.max(0,Math.min(1e7,Math.floor(+x.price)||0)),desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]}));
     for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}   /* extra folders the games load from */
     for(const g of games)for(const f of[g.path,g.thumb]){const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
   catch(e){err=e.code==='ENOENT'?'':e.message}
-  libCache={at:Date.now(),games,dirs,err};return libCache}
+  /* a top folder is locked when every game that lives in it costs coins (shared folders like js stay open) */
+  const by=new Map();for(const g of games){const top=g.path.includes('/')?g.path.split('/')[0]:'';if(!top)continue;(by.get(top)||by.set(top,[]).get(top)).push(g)}
+  const paid=new Map(),thumbs=new Set(games.map(g=>g.thumb).filter(Boolean));
+  for(const[top,L]of by)if(L.length===1&&L[0].price>0&&!(Array.isArray(j0.folders)&&j0.folders.some(f=>String(f).replace(/^\/+|\/+$/g,'').split('/')[0]===top)))paid.set(top,L[0]);
+  libCache={at:Date.now(),games,dirs,err,paid,thumbs};return libCache}
 function iconList(){try{return fs.readdirSync(path.join(LIB,'icons')).filter(f=>/\.(ico|png|svg|gif|jpe?g|webp)$/i.test(f)).sort().slice(0,200)}catch(e){return[]}}
 /* streams a file with caching (ETag, 304), byte ranges for audio and video, and the right content type */
 function sendFile(req,res,file,st){
@@ -1018,7 +1038,13 @@ function serveLib(req,res,p){
   let rel;try{rel=decodeURIComponent(p).replace(/^\/+/,'')}catch(e){return false}
   if(!rel||rel.includes('\0')||rel.includes('\\'))return false;
   const parts=rel.split('/');if(parts.some(x=>x==='..'||x==='.'||x.startsWith('.')))return false;
-  if(!library().dirs.has(parts[0]))return false;
+  const LB=library();if(!LB.dirs.has(parts[0]))return false;
+  const pg=LB.paid.get(parts[0]);
+  if(pg&&!LB.thumbs.has(rel)){   /* a paid game: the page needs a ticket from the site, then a cookie covers the rest of its files */
+    const ck='xg_'+pg.id,q=new URL(req.url,'http://x').searchParams.get('xt');
+    if(q&&okTicket(q,pg.id))res.setHeader('Set-Cookie',ck+'='+q+'; Path=/'+encodeURIComponent(parts[0])+'/; Max-Age=43200; HttpOnly; SameSite=Lax');
+    else if(!okTicket(cookieOf(req,ck),pg.id)){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      res.end('<!doctype html><meta charset="utf-8"><title>Locked</title><body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#F4F4F5;font:16px system-ui,sans-serif;text-align:center"><div><h1 style="font-size:22px">This game is in the Store</h1><p style="color:#8F8F98">Buy it with coins on Excalibur, then open it from your Library.</p></div>');return true}}
   const file=path.resolve(LIB,rel);if(!file.startsWith(LIB+path.sep))return false;
   fs.stat(file,(e,st)=>{
     if(e){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found')}

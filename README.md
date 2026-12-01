@@ -10,7 +10,7 @@ the parties and the host-run multiplayer for Parkour and the shooter modes.
 - **Intro:** the first time someone opens the site, the name EXCALIBUR fades in letter by letter over black with a gold line; any key, click, tap or controller button continues. Later visits play a shorter version. **Settings > Start screen** turns it off or plays it again.
 - **Tour:** after the first intro, five short steps point at the game row, Play, the sections, coins and the profile button. **Settings > Start screen > Show the tour again** repeats it.
 - **Home** is a console-style menu. The row at the top holds every game. Move along it with the arrow keys, a controller (d-pad or stick; A plays, Y opens details) or by tapping. The background is the selected game's own map, painted by the game with a few players standing in it (library games use their picture). **Play** starts the game; the round button opens its page with how to play. Below: today's streak, quests and cosmetics.
-- **Top bar:** Games, Library, Social (friends, group chats, calls and public chat) and Rewards. On the right: search, sound, Settings, your coins (opens Rewards), your profile (a gold ring shows level progress; the menu has Account, your name, Cosmetics, Settings and Admin for staff) and the clock. Phones get a bottom bar instead.
+- **Top bar:** Games, Library, Store, Web, Social (friends, group chats, calls and public chat) and Rewards. On the right: search, sound, Settings, your coins (opens Rewards), your profile (a gold ring shows level progress; the menu has Account, your name, Cosmetics, Settings and Admin for staff) and the clock. Phones get a bottom bar instead.
 - **Look:** black and near-black surfaces with gold for whatever is selected or is the main action. The header is just the word EXCALIBUR. Big titles use Unbounded, everything else Figtree (both from Google Fonts). Icons are drawn as SVG. The site and the games no longer use emoji: items, animals, slot symbols, trails, kill effects and the battle bus are drawn.
 - **Menu sounds:** the site plays PS5-style menu sounds from a folder named `sounds` next to `server.js` (see *Menu sounds* below).
 - **Game art:** every map is drawn in a bright cartoon style: thick dark outlines, flat colours, puffy trees and bushes, cobblestone, wooden planks and tiles. The ground is painted in 512-pixel pieces as you move and kept in memory, so big maps stay smooth.
@@ -165,16 +165,26 @@ Game folders sit next to `server.js` (or in the folder named by `GAMES_DIR`), an
     {
       "folders": ["js"],
       "games": [
-        {"name": "Drift Boss", "path": "drift-boss/driftboss.html", "thumb": "drift-boss/icon.png", "cat": "Racing"},
-        {"name": "Cookie Clicker", "path": "realcookieclicker/index.html", "thumb": "realcookieclicker/icon.png", "cat": "Casual"}
+        {"name": "Drift Boss", "path": "drift-boss/driftboss.html", "thumb": "drift-boss/icon.png", "cat": "Racing", "price": 0},
+        {"name": "Gun Mayhem 2", "path": "gunmayhem/gunmayhem.html", "thumb": "gunmayhem/icon.png", "cat": "Action", "price": 500}
       ]
     }
 
 - **The game folders must be in the repo** next to `server.js` (or in `GAMES_DIR`). A game whose folder is missing shows "Not Found".
+- `price` is what the game costs in coins in the **Store**. `0` (or no `price`) means free.
 - `path` is the page that starts the game, `thumb` is its picture, `cat` puts it in a category chip on the Games page (optional), `desc` is optional.
 - Each game shows as a card with its picture; clicking it opens the game full page in a frame, with Exit at the top. Old V1 game pages have their header, stars and footer hidden automatically, so only the game shows.
 - The server only serves the folders that `games.json` names (plus `folders`, which is for shared folders the games load from, like `js`), the `icons` folder and the site itself. `server.js`, the data folder, `.git` and every other file stay private.
 - Files are sent with caching (repeat visits load from the browser) and byte ranges (big audio and video start quickly). Edit `games.json` and the site picks it up within 15 seconds, no restart needed.
+
+## Store (buying games with coins)
+- The **Store** tab lists every library game: the ones that cost coins under *For sale*, and the free and bought ones under *Free and owned*. Buying needs an account; the server checks the price in `games.json`, takes the coins and saves the game on the account (`econ.game`). A game that costs coins shows a lock and its price on its Library card until it is bought.
+- **Paid games are locked on the server too.** The folder of a game with a price only loads with a short pass the site asks for when an owner opens the game (`econ.ticket`; the pass lasts 12 hours and is kept as a cookie for that folder). Without it the page shows "This game is in the Store". Pictures (`thumb`) stay public so the Store can show them. A folder that is listed in `folders` or used by more than one game is never locked.
+- The owner and admins can open every game without buying it.
+- Changing a price in `games.json` takes effect within 15 seconds. Players who already bought a game keep it.
+
+## Web
+The **Web** tab is a simple tabbed browser: up to 8 tabs, back and forward (for addresses you opened from the bar), reload, a button that opens the page in a normal browser tab, and shortcuts you add with **+** (shown on a new tab). Type an address or words to search (DuckDuckGo). Pages load straight from their own site inside Excalibur, so many big sites (Google, YouTube, most social and banking sites) refuse to show inside another page; use the open-in-a-new-tab button for those. Tabs and shortcuts are remembered in your browser.
 
 ## Settings
 **Settings** (the sliders button in the top bar):
