@@ -53,7 +53,7 @@ async function refreshIce(){
   }catch(e){console.error('Voice: could not get TURN servers: '+e.message)}
 }
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:16},royale:{label:'Battle Royale',max:50},gungame:{label:'Gun Game',max:16},hideseek:{label:'Hide and Seek',max:16},event:{label:'Wheel of Fortune',max:40}};
+const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:16},royale:{label:'Battle Royale',max:50},bedwars:{label:'Bed Wars',max:8},racing:{label:'Kart Racing',max:8},gungame:{label:'Gun Game',max:16},hideseek:{label:'Hide and Seek',max:16},event:{label:'Wheel of Fortune',max:40}};
 const GCH=['general','lfg','casino'];
 const LIM={maxPayload:32768,rpcMax:24000,perIp:+process.env.PER_IP||8,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
   accounts:5000,authPerMin:+process.env.AUTH_PER_MIN||10,giftMax:5000,giftDay:5000,tokenDays:30,startCoinsMax:20000};
@@ -410,6 +410,10 @@ function acFlag(c,why,detail){try{acReport(c,why,detail)}catch(e){console.log('a
 const SLOT=[['🍒',5,30],['🍋',8,26],['🔔',12,20],['⭐',20,14],['7️⃣',50,7],['💎',100,3]],SLOTP=SLOT.flatMap(([x,,w])=>Array(w).fill(x));
 const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],ROUT={red:[n=>RED.includes(n),1],black:[n=>n>0&&!RED.includes(n),1],even:[n=>n>0&&n%2===0,1],odd:[n=>n%2===1,1],low:[n=>n>=1&&n<=18,1],high:[n=>n>=19,1],d1:[n=>n>=1&&n<=12,2],d2:[n=>n>=13&&n<=24,2],d3:[n=>n>=25,2]};
 const rnd=n=>crypto.randomInt(n);
+/* Plinko pays by the bin the ball lands in (12 rows); every table returns about 99% */
+const PLINKO={low:[10,3,1.6,1.4,1.1,1,.5,1,1.1,1.4,1.6,3,10],mid:[33,11,4,2,1.1,.6,.3,.6,1.1,2,4,11,33],high:[170,24,8.1,2,.7,.2,.2,.2,.7,2,8.1,24,170]};
+/* Mines: the fair multiplier for k safe tiles with n mines on 25, less 3% */
+const minesMul=(k,n)=>{let x=.97;for(let j=0;j<k;j++)x*=(25-j)/(25-n-j);return Math.floor(x*100)/100};
 const mkDeck=()=>{const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
 const bjv=h=>{let t=0,x=0;for(const q of h){if(q.r===14){x++;t+=11}else t+=Math.min(10,q.r)}while(t>21&&x){t-=10;x--}return t};
 function econMsg(c,m){
@@ -476,6 +480,32 @@ function econMsg(c,m){
       if(act==='hit'){B.ph.push(B.deck.pop());if(bjv(B.ph)>21)return end(0,'Bust. Dealer wins.');return ok(view())}
       if(act==='stand')return stand();
       if(act==='double'){if(B.ph.length!==2||a.coins<B.bet)return reply(false,'You cannot double now.');addCoins(a,-B.bet);B.bet*=2;B.ph.push(B.deck.pop());if(bjv(B.ph)>21)return end(0,'Bust. Dealer wins.');return stand()}
+      return reply(false,'Bad move.')}
+    /* ---- Crash, Plinko and Mines: the server holds the crash point, the drop path and the mines ---- */
+    case'casino.crash':{const C=c.crash,lite=x=>c.send({t:'econ.res',req:m.req,ok:true,...x}),mAt=C0=>Math.floor(100*Math.exp(.08*(now-C0.t0)/1000))/100;
+      if(m.act==='start'){const bet=Math.floor(+m.bet);if(![10,50,100,500].includes(bet))return reply(false,'Bad bet.');if(a.coins<bet)return reply(false,'Not enough coins');
+        const u=rnd(1e6)/1e6;let cp=Math.max(1,Math.floor(99/(1-u))/100);if(cp>100)cp=100;if(jack)cp=100;addCoins(a,-bet);c.crash={bet,cp,t0:now};return ok({})}
+      if(!C)return lite({none:true});
+      const mm=mAt(C);
+      if(mm>=C.cp){c.crash=null;return lite({crashed:true,cp:C.cp})}
+      if(m.act==='tick')return lite({crashed:false,m:mm});
+      if(m.act==='cash'){c.crash=null;const win=Math.floor(C.bet*mm);addCoins(a,win);return ok({won:true,m:mm,win,cp:C.cp})}
+      return reply(false,'Bad move.')}
+    case'casino.plinko':{const bet=Math.floor(+m.bet),risk=String(m.risk);if(![10,50,100,500].includes(bet)||!PLINKO[risk])return reply(false,'Bad bet.');if(a.coins<bet)return reply(false,'Not enough coins');
+      let path=Array.from({length:12},()=>rnd(2));if(jack){const s=rnd(2);path=path.map(()=>s)}const bin=path.reduce((s,x)=>s+x,0),mul=PLINKO[risk][bin],win=Math.floor(bet*mul);
+      addCoins(a,win-bet);return ok({path,bin,mul,win})}
+    case'casino.mines':{const M=c.mines;
+      if(m.act==='start'){const bet=Math.floor(+m.bet),n=Math.floor(+m.n);if(![10,50,100,500].includes(bet)||![1,3,5,10].includes(n))return reply(false,'Bad bet.');if(a.coins<bet)return reply(false,'Not enough coins');
+        const cells=[...Array(25).keys()];for(let i=24;i>0;i--){const j=rnd(i+1);[cells[i],cells[j]]=[cells[j],cells[i]]}
+        addCoins(a,-bet);c.mines={bet,n,mines:cells.slice(0,n),picks:[],jack};return ok({})}
+      if(!M)return reply(false,'Start a round first.');
+      const layout=()=>{if(M.jack){const free=[...Array(25).keys()].filter(i=>!M.picks.includes(i));M.mines=free.slice(0,M.n)}return M.mines};
+      if(m.act==='pick'){const i=Math.floor(+m.i);if(!(i>=0&&i<25)||M.picks.includes(i))return reply(false,'Bad pick.');
+        if(!M.jack&&M.mines.includes(i)){c.mines=null;return ok({boom:true,mines:M.mines})}
+        M.picks.push(i);const mul=minesMul(M.picks.length,M.n);
+        if(M.picks.length>=25-M.n){c.mines=null;const win=Math.floor(M.bet*mul);addCoins(a,win);return ok({boom:false,m:mul,done:true,win,mines:layout()})}
+        return ok({boom:false,m:mul})}
+      if(m.act==='cash'){if(!M.picks.length)return reply(false,'Open at least one tile first.');c.mines=null;const mul=minesMul(M.picks.length,M.n),win=Math.floor(M.bet*mul);addCoins(a,win);return ok({win,m:mul,mines:layout()})}
       return reply(false,'Bad move.')}
     case'casino.poker':{   /* poker is against bots in the browser, so a table can pay back at most 4x what you sat down with (all four stacks), and 2000 coins of winnings a day */
       const P=r.poker.d===today()?r.poker:(r.poker={d:today(),p:0});
@@ -1001,6 +1031,8 @@ const MIME={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',js:'t
   wasm:'application/wasm',swf:'application/x-shockwave-flash',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',glb:'model/gltf-binary',gltf:'model/gltf+json'};
 const NEVER=new Set(['data','.git','node_modules','server.js','package.json','package-lock.json','.env','render.yaml','supabase.sql','README.md']);
 let libCache={at:0,games:[],dirs:new Set(['icons','sounds']),paid:new Map(),thumbs:new Set()};
+/* the web game player: loads a game page from its web address into a sealed frame (see README, Game library) */
+const PLAYHTML="<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Game</title>\n<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}\n#msg{position:fixed;inset:0;display:grid;place-items:center;color:#F4F4F5;font:15px system-ui,sans-serif;text-align:center;padding:24px}\n#msg i{width:34px;height:34px;border-radius:50%;border:3px solid #232327;border-top-color:#FFC933;display:inline-block;animation:s .8s linear infinite;margin-bottom:12px}@keyframes s{to{transform:rotate(1turn)}}</style></head>\n<body><div id=\"msg\"><div><i></i><div>Loading the game</div></div></div>\n<script>\n/* Excalibur web game player. It downloads the game's page straight from where it is hosted (jsDelivr), and runs it in a sealed frame:\n   the game cannot read Excalibur's storage or your account. Its saves are kept for it under its own name. */\n(async function(){\n  var q=new URLSearchParams(location.search),url=q.get('u')||'',id=(q.get('id')||'game').replace(/[^a-z0-9-]/gi,'').slice(0,60),msg=document.getElementById('msg');\n  function fail(t){msg.innerHTML='';var d=document.createElement('div');d.textContent=t;msg.appendChild(d)}\n  if(!/^https:\\/\\//i.test(url)){fail('This game has no address.');return}\n  var KEY='wg:'+id,saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}\n  var text='';\n  try{var ac=new AbortController(),t=setTimeout(function(){ac.abort()},20000);var r=await fetch(url,{cache:'force-cache',signal:ac.signal});clearTimeout(t);if(!r.ok)throw new Error(r.status);text=await r.text()}\n  catch(e){fail('The game could not be downloaded. Check your connection and try again.');return}\n  var html='',m=text.match(/<Content[^>]*type=[\"']html[\"'][^>]*>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i)||text.match(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i);\n  if(m)html=m[1].trim();else{var i=text.search(/<!DOCTYPE\\s+html|<html[\\s>]/i);html=i>=0?text.slice(i):text}\n  var dir=url.replace(/[?#].*$/,'').replace(/[^\\/]*$/,'');\n  /* the game's saves live in memory inside the frame and are copied back here, under this game's own key */\n  var shim='<script>(function(){var D='+JSON.stringify(saved).replace(/</g,'\\\\u003c')+';function S(o,k){return{getItem:function(n){n=String(n);return Object.prototype.hasOwnProperty.call(o,n)?o[n]:null},setItem:function(n,v){o[String(n)]=String(v);k&&parent.postMessage({wgSave:o},\"*\")},removeItem:function(n){delete o[String(n)];k&&parent.postMessage({wgSave:o},\"*\")},clear:function(){for(var n in o)delete o[n];k&&parent.postMessage({wgSave:o},\"*\")},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}'+\n    'try{Object.defineProperty(window,\"localStorage\",{value:S(D,1),configurable:true})}catch(e){}try{Object.defineProperty(window,\"sessionStorage\",{value:S({},0),configurable:true})}catch(e){}'+\n    'var C=\"\";try{Object.defineProperty(Document.prototype,\"cookie\",{get:function(){return C},set:function(v){var p=String(v).split(\";\")[0];C=C?C+\"; \"+p:p},configurable:true})}catch(e){}})();\\x3c/script>';\n  var swf=html.match(/(?:src|value|data)=['\"]((?:https?:)?\\/\\/[^'\"]+\\.swf(?:\\?[^'\"]*)?)['\"]/i)||html.match(/(https?:\\/\\/[^\"'\\s]+\\.swf)/i);\n  if(swf){var su=swf[1];if(su.indexOf('//')===0)su='https:'+su;\n    html='<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><script src=\"https://unpkg.com/@ruffle-rs/ruffle\">\\x3c/script></head><body><script>'+\n      'addEventListener(\"load\",function(){if(!window.RufflePlayer){document.body.innerHTML=\"<p style=\\\\\"color:#fff;font:15px sans-serif;padding:20px\\\\\">This Flash game needs Ruffle, which did not load.</p>\";return}var p=RufflePlayer.newest().createPlayer();p.style.cssText=\"position:absolute;inset:0;width:100%;height:100%\";document.body.appendChild(p);p.load('+JSON.stringify(su)+')})\\x3c/script></body></html>'}\n  var base=/<base\\s/i.test(html)?'':'<base href=\"'+dir.replace(/\"/g,'%22')+'\">';\n  if(/<head[^>]*>/i.test(html))html=html.replace(/<head[^>]*>/i,function(h){return h+base+shim});else html=base+shim+html;\n  addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data&&e.data.wgSave&&typeof e.data.wgSave==='object'){try{var s=JSON.stringify(e.data.wgSave);if(s.length<4e6)localStorage.setItem(KEY,s)}catch(x){}}});\n  var f=document.createElement('iframe');\n  f.setAttribute('sandbox','allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals allow-orientation-lock');\n  f.allow='autoplay; fullscreen; gamepad; clipboard-write';f.allowFullscreen=true;f.srcdoc=html;\n  f.onload=function(){msg.remove()};document.body.appendChild(f);\n})();\n</script></body></html>\n";
 const TSEC=crypto.randomBytes(32);
 function mkTicket(id){const exp=Date.now()+12*3600e3,s=crypto.createHmac('sha256',TSEC).update(id+'.'+exp).digest('base64url').slice(0,32);return exp+'.'+s}
 function okTicket(tk,id){const m=/^(\d{10,16})\.([A-Za-z0-9_-]{32})$/.exec(String(tk||''));if(!m||+m[1]<Date.now())return false;
@@ -1011,14 +1043,15 @@ function library(){
   const dirs=new Set(['icons','sounds']);let games=[],err='';
   let j0={};
   try{const j=JSON.parse(fs.readFileSync(path.join(LIB,'games.json'),'utf8'));j0=j&&typeof j==='object'?j:{};
-    games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.path==='string'&&typeof x.name==='string').slice(0,500).map(x=>({
-      id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:String(x.path).replace(/^\/+/,''),
-      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:Math.max(0,Math.min(1e7,Math.floor(+x.price)||0)),desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]}));
+    const seen=new Set();
+    games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.name==='string'&&(typeof x.path==='string'||(typeof x.url==='string'&&/^https:\/\/[^\s"'<>]+$/i.test(x.url)))).slice(0,3000).map(x=>({
+      id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:typeof x.path==='string'?String(x.path).replace(/^\/+/,''):'',url:typeof x.path==='string'?'':String(x.url).slice(0,500),
+      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:Math.max(0,Math.min(1e7,Math.floor(+x.price)||0)),desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]})).filter(g=>!seen.has(g.id)&&seen.add(g.id));
     for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}   /* extra folders the games load from */
-    for(const g of games)for(const f of[g.path,g.thumb]){const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
+    for(const g of games)for(const f of[g.path,g.thumb]){if(!f)continue;const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
   catch(e){err=e.code==='ENOENT'?'':e.message}
   /* a top folder is locked when every game that lives in it costs coins (shared folders like js stay open) */
-  const by=new Map();for(const g of games){const top=g.path.includes('/')?g.path.split('/')[0]:'';if(!top)continue;(by.get(top)||by.set(top,[]).get(top)).push(g)}
+  const by=new Map();for(const g of games){if(!g.path)continue;const top=g.path.includes('/')?g.path.split('/')[0]:'';if(!top)continue;(by.get(top)||by.set(top,[]).get(top)).push(g)}
   const paid=new Map(),thumbs=new Set(games.map(g=>g.thumb).filter(Boolean));
   for(const[top,L]of by)if(L.length===1&&L[0].price>0&&!(Array.isArray(j0.folders)&&j0.folders.some(f=>String(f).replace(/^\/+|\/+$/g,'').split('/')[0]===top)))paid.set(top,L[0]);
   libCache={at:Date.now(),games,dirs,err,paid,thumbs};return libCache}
@@ -1057,6 +1090,7 @@ const server=http.createServer((req,res)=>{
   secure(res);const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')}
   if(p.startsWith('/clip/'))return clipServe(res,p.slice(6).replace(/[^0-9a-f]/g,''));
+  if(p==='/play.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(PLAYHTML)}
   if(p==='/games.json'){const L=library();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});return res.end(JSON.stringify({games:L.games,err:L.err||undefined}))}
   if(p==='/icons.json'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});return res.end(JSON.stringify({icons:iconList()}))}
   if(p==='/favicon.ico'){const f=path.join(LIB,'favicon.ico');return fs.stat(f,(e,st)=>{if(e){res.writeHead(404);return res.end()}sendFile(req,res,f,st)})}

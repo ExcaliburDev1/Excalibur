@@ -1,49 +1,4402 @@
 {
-  "folders": [
-    "js"
-  ],
-  "games": [
-    {
-      "name": "Gun Mayhem 2",
-      "path": "gunmayhem/gunmayhem.html",
-      "thumb": "gunmayhem/icon.png",
-      "cat": "Action",
-      "price": 500
-    },
-    {
-      "name": "Tiny Fishing",
-      "path": "tinyfishing/tinyfishing.html",
-      "thumb": "tinyfishing/icon.png",
-      "cat": "Casual",
-      "price": 0
-    },
-    {
-      "name": "Drift Boss",
-      "path": "drift-boss/driftboss.html",
-      "thumb": "drift-boss/icon.png",
-      "cat": "Racing",
-      "price": 50
-    },
-    {
-      "name": "Poly Track",
-      "path": "polytrack/poly.html",
-      "thumb": "polytrack/icon.png",
-      "cat": "Racing",
-      "price": 100
-    },
-    {
-      "name": "Five Nights at Epstein's",
-      "path": "fnae/fnae.html",
-      "thumb": "fnae/icon.png",
-      "cat": "Horror",
-      "price": 1000
-    },
-    {
-      "name": "Yohoho.io",
-      "path": "cookieclicker/cc.html",
-      "thumb": "cookieclicker/icon.png",
-      "cat": "Action",
-      "price": 50
-    }
-  ]
+ "folders": [
+  "js"
+ ],
+ "games": [
+  {
+   "name": "Gun Mayhem 2",
+   "path": "gunmayhem/gunmayhem.html",
+   "thumb": "gunmayhem/icon.png",
+   "cat": "Action",
+   "price": 500
+  },
+  {
+   "name": "Tiny Fishing",
+   "path": "tinyfishing/tinyfishing.html",
+   "thumb": "tinyfishing/icon.png",
+   "cat": "Casual",
+   "price": 0
+  },
+  {
+   "name": "Drift Boss",
+   "path": "drift-boss/driftboss.html",
+   "thumb": "drift-boss/icon.png",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Poly Track",
+   "path": "polytrack/poly.html",
+   "thumb": "polytrack/icon.png",
+   "cat": "Racing",
+   "price": 750
+  },
+  {
+   "name": "Five Nights at Epstein's",
+   "path": "fnae/fnae.html",
+   "thumb": "fnae/icon.png",
+   "cat": "Horror",
+   "price": 400
+  },
+  {
+   "name": "Yohoho.io",
+   "path": "cookieclicker/cc.html",
+   "thumb": "cookieclicker/icon.png",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "1v1.lol",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl1v1lol.html",
+   "thumb": "webgames/cl1v1lol.webp",
+   "cat": "Shooter",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Burrito Bison",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clburritobison.html",
+   "thumb": "webgames/clburritobison.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "100 Skibidi",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl100skibidistillwaterthosewhoknow.html",
+   "thumb": "webgames/cl100skibidistillwaterthosewhoknow.webp",
+   "cat": "Arcade",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "10 Bullets",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl10bullets.html",
+   "thumb": "webgames/cl10bullets.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "12 Mini Battles",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl12minibattles.html",
+   "thumb": "webgames/cl12minibattles.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "1 on 1 Tennis",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl1on1tennis.html",
+   "thumb": "webgames/cl1on1tennis.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "2D Shooting",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl2dshooting(1).html",
+   "thumb": "webgames/cl2dshooting(1).webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "3 Slices 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl3slices2.html",
+   "thumb": "webgames/cl3slices2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "4th and Goal",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl4thandgoal.html",
+   "thumb": "webgames/cl4thandgoal.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "60 Seconds Burger Run",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl60secondsburgerrun.html",
+   "thumb": "webgames/cl60secondsburgerrun.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "60 Seconds Santa Run",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl60secondssantarun.html",
+   "thumb": "webgames/cl60secondssantarun.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "8 Ball Classic",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cl8ballclassic.html",
+   "thumb": "webgames/cl8ballclassic.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Abandoned",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clabandoned.html",
+   "thumb": "webgames/clabandoned.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Ace Gangster Taxi",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clacegangstertaxi.html",
+   "thumb": "webgames/clacegangstertaxi.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Achilles 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clachillies2.html",
+   "thumb": "webgames/clachillies2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "A Day in the Office",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cladayintheoffice.html",
+   "thumb": "webgames/cladayintheoffice.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "A Dance of Fire and Ice",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clADOFAI.html",
+   "thumb": "webgames/clADOFAI.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Advent Neon",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cladventneon.html",
+   "thumb": "webgames/cladventneon.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Ages of Conflict",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clagesofconflict.html",
+   "thumb": "webgames/clagesofconflict.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Ahoy Survival",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clahoysurvival.html",
+   "thumb": "webgames/clahoysurvival.webp",
+   "cat": "Survival",
+   "price": 0
+  },
+  {
+   "name": "Akumanor Gaiden",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clakumanorgaiden.html",
+   "thumb": "webgames/clakumanorgaiden.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Alien Hominid",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clalienhominid.html",
+   "thumb": "webgames/clalienhominid.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Alien Sky Invasion",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clalienskyinvasion.html",
+   "thumb": "webgames/clalienskyinvasion.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Alien Transporter",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clalientransporter.html",
+   "thumb": "webgames/clalientransporter.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Alien vs Predator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clalienvspredator.html",
+   "thumb": "webgames/clalienvspredator.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Allocation",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clallocation.html",
+   "thumb": "webgames/clallocation.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Amaze",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamaze.html",
+   "thumb": "webgames/clamaze.webp",
+   "cat": "Maze",
+   "price": 0
+  },
+  {
+   "name": "Amidst the Sky",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamidstthesky.html",
+   "thumb": "webgames/clamidstthesky.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho.html",
+   "thumb": "webgames/clamigopancho.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho2.html",
+   "thumb": "webgames/clamigopancho2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho3.html",
+   "thumb": "webgames/clamigopancho3.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho4.html",
+   "thumb": "webgames/clamigopancho4.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho5.html",
+   "thumb": "webgames/clamigopancho5.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho 6",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho6.html",
+   "thumb": "webgames/clamigopancho6.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amigo Pancho 7",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamigopancho7.html",
+   "thumb": "webgames/clamigopancho7.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Amorphous+",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clamorphous.html",
+   "thumb": "webgames/clamorphous.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Ancient Sins",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clancientsins.html",
+   "thumb": "webgames/clancientsins.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Another World",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clanotherworld.html",
+   "thumb": "webgames/clanotherworld.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Apotris",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clapotris.html",
+   "thumb": "webgames/clapotris.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Apple Shooter",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clappleshooter.html",
+   "thumb": "webgames/clappleshooter.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Apple Worm",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clappleworm.html",
+   "thumb": "webgames/clappleworm.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Aquapark.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/claquaparkio.html",
+   "thumb": "webgames/claquaparkio.webp",
+   "cat": "IO Game",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Archery World Tour",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clarcheryworldtour.html",
+   "thumb": "webgames/clarcheryworldtour.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Are We There Yet?",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clarewethereyet.html",
+   "thumb": "webgames/clarewethereyet.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Armor Mayhem 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clarmormayhem2.html",
+   "thumb": "webgames/clarmormayhem2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Asteroids",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clasteroids.html",
+   "thumb": "webgames/clasteroids.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Attack Hole",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clattackhole.html",
+   "thumb": "webgames/clattackhole.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Awesome Pirates",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clAwesomePirates.html",
+   "thumb": "webgames/clAwesomePirates.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Awesome Planes",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clawesomeplanes.html",
+   "thumb": "webgames/clawesomeplanes.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "B3313",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clB3313.html",
+   "thumb": "webgames/clB3313.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Babel Tower",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbabeltower.html",
+   "thumb": "webgames/clbabeltower.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Baby Chicco Adventure",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbabychiccoadventure.html",
+   "thumb": "webgames/clbabychiccoadventure.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Baby Kaizo",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbabykaizo.html",
+   "thumb": "webgames/clbabykaizo.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Backrooms",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbackrooms.html",
+   "thumb": "webgames/clbackrooms.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Bad Monday Simulator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbadmondaysimulator.html",
+   "thumb": "webgames/clbadmondaysimulator.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Ball Blast",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clballblast.html",
+   "thumb": "webgames/clballblast.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Balls and Bricks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clballsandbricks.html",
+   "thumb": "webgames/clballsandbricks.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Banana Simulator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbananasimulator.html",
+   "thumb": "webgames/clbananasimulator.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Bandit Gunslingers",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbanditgunslingers.html",
+   "thumb": "webgames/clbanditgunslingers.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Bank Breakout 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbankbreakout2.html",
+   "thumb": "webgames/clbankbreakout2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Bank Robbery 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbankrobbery2.html",
+   "thumb": "webgames/clbankrobbery2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Barry Has a Secret",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbarryhasasecret.html",
+   "thumb": "webgames/clbarryhasasecret.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "BAS",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbas.html",
+   "thumb": "webgames/clbas.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Baseball Bros",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbaseballbros.html",
+   "thumb": "webgames/clbaseballbros.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Basketball Legends",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbasketballlegends.html",
+   "thumb": "webgames/clbasketballlegends.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Basket Battle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbasketbattle.html",
+   "thumb": "webgames/clbasketbattle.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Basket Slam Dunk 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbasketslamdunk2.html",
+   "thumb": "webgames/clbasketslamdunk2.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Batter Up",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbatterup.html",
+   "thumb": "webgames/clbatterup.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Battles",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbattles.html",
+   "thumb": "webgames/clbattles.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Bazooka Boy",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbazookaboy.html",
+   "thumb": "webgames/clbazookaboy.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Bearbarians",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbearbarians.html",
+   "thumb": "webgames/clbearbarians.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Big Ice Tower Tiny Square",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbigicetowertinysquare.html",
+   "thumb": "webgames/clbigicetowertinysquare.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Big Neon Tower Tiny Square",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbigneontowertinysquare.html",
+   "thumb": "webgames/clbigneontowertinysquare.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Big Shot Boxing",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbigshotboxing.html",
+   "thumb": "webgames/clbigshotboxing.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Big Tower Tiny Square",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbigtowertinysquare.html",
+   "thumb": "webgames/clbigtowertinysquare.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Big Tower Tiny Square 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbigtowertinysquare2.html",
+   "thumb": "webgames/clbigtowertinysquare2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Big Time Butter Baron",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clBig_Time_Butter_Baron.html",
+   "thumb": "webgames/clBig_Time_Butter_Baron.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Blackjack",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblackjack.html",
+   "thumb": "webgames/clblackjack.webp",
+   "cat": "Card Game",
+   "price": 0
+  },
+  {
+   "name": "Blackjack Battle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblackjackbattle.html",
+   "thumb": "webgames/clblackjackbattle.webp",
+   "cat": "Card Game",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Blacksmith Lab",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblacksmithlab.html",
+   "thumb": "webgames/clblacksmithlab.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Blastronaut",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblastronaut.html",
+   "thumb": "webgames/clblastronaut.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Blob's Story 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblobsstory2.html",
+   "thumb": "webgames/clblobsstory2.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Blockcraft Parkour",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblockcraftparkour.html",
+   "thumb": "webgames/clblockcraftparkour.webp",
+   "cat": "Parkour",
+   "price": 0
+  },
+  {
+   "name": "Blockcraft Shooter",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblockcraftshooter.html",
+   "thumb": "webgames/clblockcraftshooter.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Block the Pig",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clblockthepig.html",
+   "thumb": "webgames/clblockthepig.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Bubble Tanks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbubbletanks.html",
+   "thumb": "webgames/clbubbletanks.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Bubble Tanks 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbubbletanks3.html",
+   "thumb": "webgames/clbubbletanks3.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Bubble Tanks Arenas",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbubbletanksarenas.html",
+   "thumb": "webgames/clbubbletanksarenas.webp",
+   "cat": "Arcade",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Bubble Tanks TD",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbubbletankstd.html",
+   "thumb": "webgames/clbubbletankstd.webp",
+   "cat": "Tower Defense",
+   "price": 0
+  },
+  {
+   "name": "Bunny Land",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbunnyland.html",
+   "thumb": "webgames/clbunnyland.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Burrito Bison 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clburritobison2.html",
+   "thumb": "webgames/clburritobison2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Burrito Bison: Launcha Libre",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clburritobisonlaunchalibre.html",
+   "thumb": "webgames/clburritobisonlaunchalibre.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Burrito Bison Revenge",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clburritobisonrevenge.html",
+   "thumb": "webgames/clburritobisonrevenge.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Bushido Blade",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbushidoblade.html",
+   "thumb": "webgames/clbushidoblade.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Cannon Balls 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcannonballs3d.html",
+   "thumb": "webgames/clcannonballs3d.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Cannon Fodder",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcannonfodder.html",
+   "thumb": "webgames/clcannonfodder.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Capybara Clicker",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcapybaraclicker.html",
+   "thumb": "webgames/clcapybaraclicker.webp",
+   "cat": "Idle",
+   "price": 0
+  },
+  {
+   "name": "Car Crash 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcarcrash3.html",
+   "thumb": "webgames/clcarcrash3.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Car Drawing",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcardrawing.html",
+   "thumb": "webgames/clcardrawing.webp",
+   "cat": "Casual",
+   "price": 0
+  },
+  {
+   "name": "Car Eats Car 2 Deluxe",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcareatscar2deluxe.html",
+   "thumb": "webgames/clcareatscar2deluxe.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Car King Arena",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcarkingarena.html",
+   "thumb": "webgames/clcarkingarena.webp",
+   "cat": "Racing",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Car Mods",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcarmods.html",
+   "thumb": "webgames/clcarmods.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Car Stunts Driving",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcarstuntsdriving.html",
+   "thumb": "webgames/clcarstuntsdriving.webp",
+   "cat": "Driving",
+   "price": 0
+  },
+  {
+   "name": "Castle Wars: Modern",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcastlewarsmodern.html",
+   "thumb": "webgames/clcastlewarsmodern.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Cats Love Cake 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcatslovecake2.html",
+   "thumb": "webgames/clcatslovecake2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Cellar Door",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcellardoor.html",
+   "thumb": "webgames/clcellardoor.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Chaos Faction 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clchaosfaction2.html",
+   "thumb": "webgames/clchaosfaction2.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Cheshire in a Chatroom",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcheshireinachatroom.html",
+   "thumb": "webgames/clcheshireinachatroom.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Chess Classic",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clchessclassic.html",
+   "thumb": "webgames/clchessclassic.webp",
+   "cat": "Board Game",
+   "price": 0
+  },
+  {
+   "name": "Chicken Scream",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clchickenscream.html",
+   "thumb": "webgames/clchickenscream.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Chicken War",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clchickenwar.html",
+   "thumb": "webgames/clchickenwar.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "CircloO 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clCircloO2.html",
+   "thumb": "webgames/clCircloO2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Civiballs",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clciviballs.html",
+   "thumb": "webgames/clciviballs.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Civiballs 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clciviballs2.html",
+   "thumb": "webgames/clciviballs2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Clear Vision",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clclearvision.html",
+   "thumb": "webgames/clclearvision.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Clear Vision 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clclearvision2.html",
+   "thumb": "webgames/clclearvision2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Clear Vision 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clclearvision3.html",
+   "thumb": "webgames/clclearvision3.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Clear Vision 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clclearvision4.html",
+   "thumb": "webgames/clclearvision4.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Clear Vision 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clclearvision5.html",
+   "thumb": "webgames/clclearvision5.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Coffee Maker",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcoffeemaker.html",
+   "thumb": "webgames/clcoffeemaker.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Color Burst 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcolorburst3d.html",
+   "thumb": "webgames/clcolorburst3d.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Color Match",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcolormatch.html",
+   "thumb": "webgames/clcolormatch.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Color Water Sort 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcolorwatersort3d.html",
+   "thumb": "webgames/clcolorwatersort3d.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Combo Pool",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcombopool.html",
+   "thumb": "webgames/clcombopool.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Counter Snipe",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcountersnipe.html",
+   "thumb": "webgames/clcountersnipe.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Crazy Chicken 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcrazychicken3D.html",
+   "thumb": "webgames/clcrazychicken3D.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Crunchball 3000",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcrunchball3000.html",
+   "thumb": "webgames/clcrunchball3000.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Curveball",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcurveball.html",
+   "thumb": "webgames/clcurveball.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Cyber Bun Racing",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clcyberbungracing.html",
+   "thumb": "webgames/clcyberbungracing.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Dad N Me",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldadnme.html",
+   "thumb": "webgames/cldadnme.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Dank Tomb",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldanktomb.html",
+   "thumb": "webgames/cldanktomb.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Dead Estate",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldeadestate.html",
+   "thumb": "webgames/cldeadestate.webp",
+   "cat": "Survival",
+   "price": 0
+  },
+  {
+   "name": "Decision",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldecision.html",
+   "thumb": "webgames/cldecision.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Decision 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldecision2.html",
+   "thumb": "webgames/cldecision2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Decision 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldecision3.html",
+   "thumb": "webgames/cldecision3.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Decision: Medieval",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldecisionmedieval.html",
+   "thumb": "webgames/cldecisionmedieval.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Deeper Sleep",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldeepersleep.html",
+   "thumb": "webgames/cldeepersleep.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Deep Sleep",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldeepsleep.html",
+   "thumb": "webgames/cldeepsleep.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Defend Your Castle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldefendyourcastle.html",
+   "thumb": "webgames/cldefendyourcastle.webp",
+   "cat": "Defense",
+   "price": 0
+  },
+  {
+   "name": "Defend Your Nuts",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldefendyournuts.html",
+   "thumb": "webgames/cldefendyournuts.webp",
+   "cat": "Defense",
+   "price": 0
+  },
+  {
+   "name": "Defend Your Nuts 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldefendyournuts2.html",
+   "thumb": "webgames/cldefendyournuts2.webp",
+   "cat": "Defense",
+   "price": 0
+  },
+  {
+   "name": "Diamond Hollow",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldiamondhollow.html",
+   "thumb": "webgames/cldiamondhollow.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Diamond Hollow 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldiamondhollow2.html",
+   "thumb": "webgames/cldiamondhollow2.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Die in the Dungeon",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldieinthedungeon.html",
+   "thumb": "webgames/cldieinthedungeon.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Dig Deep",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldigdeep.html",
+   "thumb": "webgames/cldigdeep.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Dig to China",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldigtochina.html",
+   "thumb": "webgames/cldigtochina.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Dino Dudes",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldinodudes.html",
+   "thumb": "webgames/cldinodudes.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Dire Decks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldiredecks.html",
+   "thumb": "webgames/cldiredecks.webp",
+   "cat": "Card Game",
+   "price": 0
+  },
+  {
+   "name": "Don't Escape",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldontescape.html",
+   "thumb": "webgames/cldontescape.webp",
+   "cat": "Escape",
+   "price": 0
+  },
+  {
+   "name": "Don't Escape 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldontescape2.html",
+   "thumb": "webgames/cldontescape2.webp",
+   "cat": "Escape",
+   "price": 0
+  },
+  {
+   "name": "Don't Escape 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldontescape3.html",
+   "thumb": "webgames/cldontescape3.webp",
+   "cat": "Escape",
+   "price": 0
+  },
+  {
+   "name": "Douchebag Life",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldouchebaglife.html",
+   "thumb": "webgames/cldouchebaglife.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Douchebag Workout",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldouchebagworkout.html",
+   "thumb": "webgames/cldouchebagworkout.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Down the Mountain",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldownthemountain.html",
+   "thumb": "webgames/cldownthemountain.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Draw the Line",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldrawtheline.html",
+   "thumb": "webgames/cldrawtheline.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Dreader",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldreader.html",
+   "thumb": "webgames/cldreader.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Driven Wild",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldrivenwild.html",
+   "thumb": "webgames/cldrivenwild.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Dubstep",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldubstep.html",
+   "thumb": "webgames/cldubstep.webp",
+   "cat": "Music",
+   "price": 0
+  },
+  {
+   "name": "Dud",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldud.html",
+   "thumb": "webgames/cldud.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Dungeon Raid",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldungeonraid.html",
+   "thumb": "webgames/cldungeonraid.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Dunk Shot",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldunkshot.html",
+   "thumb": "webgames/cldunkshot.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Dusk Child",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clduskchild.html",
+   "thumb": "webgames/clduskchild.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Dying Dreams",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cldyingdreams.html",
+   "thumb": "webgames/cldyingdreams.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Eagle Ride",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cleagleride.html",
+   "thumb": "webgames/cleagleride.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Earth Taken",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clearthtaken.html",
+   "thumb": "webgames/clearthtaken.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Earth Taken 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clearthtaken2.html",
+   "thumb": "webgames/clearthtaken2.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Earth Taken 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clearthtaken3.html",
+   "thumb": "webgames/clearthtaken3.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Edelweiss",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cledelweiss.html",
+   "thumb": "webgames/cledelweiss.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Edy's Car Simulator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cledyscarsimulator.html",
+   "thumb": "webgames/cledyscarsimulator.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Effing Hail",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cleffinghail.html",
+   "thumb": "webgames/cleffinghail.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Effing Machines",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cleffingmachines.html",
+   "thumb": "webgames/cleffingmachines.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Eggy Car",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cleggycar.html",
+   "thumb": "webgames/cleggycar.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Elastic Face",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clelasticface.html",
+   "thumb": "webgames/clelasticface.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Enchain",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clenchain.html",
+   "thumb": "webgames/clenchain.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Endless War 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clendlesswar4.html",
+   "thumb": "webgames/clendlesswar4.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Endless War 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clendlesswar5.html",
+   "thumb": "webgames/clendlesswar5.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Endless War 7",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clendlesswar7.html",
+   "thumb": "webgames/clendlesswar7.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Epic Battle Fantasy 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clepicbattlefantasy5.html",
+   "thumb": "webgames/clepicbattlefantasy5.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Escalating Duel",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clescalatingduel.html",
+   "thumb": "webgames/clescalatingduel.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Escape Road",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clescaperoad.html",
+   "thumb": "webgames/clescaperoad.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Escape Road 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clescaperoad2.html",
+   "thumb": "webgames/clescaperoad2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Evil Glitch",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clevilglitch.html",
+   "thumb": "webgames/clevilglitch.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Evolution",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clevolution.html",
+   "thumb": "webgames/clevolution.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Fami Dash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfamidash.html",
+   "thumb": "webgames/clfamidash.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Fancy Pants Adventure",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfancypantsadventure.html",
+   "thumb": "webgames/clfancypantsadventure.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fancy Pants Adventure 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfancypantsadventure2.html",
+   "thumb": "webgames/clfancypantsadventure2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fancy Pants Adventure 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfancypantsadventure3.html",
+   "thumb": "webgames/clfancypantsadventure3.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fancy Snowboarding",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfancysnowboarding.html",
+   "thumb": "webgames/clfancysnowboarding.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Fashion Battle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfashionbattle.html",
+   "thumb": "webgames/clfashionbattle.webp",
+   "cat": "Casual",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Fatty Genius",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfattygenius.html",
+   "thumb": "webgames/clfattygenius.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Feed Us",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfeedus.html",
+   "thumb": "webgames/clfeedus.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Feed Us 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfeedus2.html",
+   "thumb": "webgames/clfeedus2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Feed Us 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfeedus3.html",
+   "thumb": "webgames/clfeedus3.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Feed Us 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfeedus4.html",
+   "thumb": "webgames/clfeedus4.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Feed Us 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfeedus5.html",
+   "thumb": "webgames/clfeedus5.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Final Earth 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfinalearth2.html",
+   "thumb": "webgames/clfinalearth2.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Fire Blob",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfireblob.html",
+   "thumb": "webgames/clfireblob.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Fireboy and Watergirl",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfireboyandwatergirl.html",
+   "thumb": "webgames/clfireboyandwatergirl.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fireboy and Watergirl 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfireboyandwatergirl2.html",
+   "thumb": "webgames/clfireboyandwatergirl2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fireboy and Watergirl 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfireboyandwatergirl3.html",
+   "thumb": "webgames/clfireboyandwatergirl3.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fireboy and Watergirl 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfireboyandwatergirl5.html",
+   "thumb": "webgames/clfireboyandwatergirl5.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fireboy and Watergirl 6",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfireboyandwatergirl6.html",
+   "thumb": "webgames/clfireboyandwatergirl6.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fisquarium",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfisquarium.html",
+   "thumb": "webgames/clfisquarium.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Five Nights at Baldi's Redone",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfivenightsatbaldisredone.html",
+   "thumb": "webgames/clfivenightsatbaldisredone.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Five Nights at Shrek's Hotel",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfivenightsatshrekshotel.html",
+   "thumb": "webgames/clfivenightsatshrekshotel.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Flappy Dunk",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clflappydunk.html",
+   "thumb": "webgames/clflappydunk.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Flood Runner",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfloodrunner.html",
+   "thumb": "webgames/clfloodrunner.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Flood Runner 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfloodrunner4.html",
+   "thumb": "webgames/clfloodrunner4.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Fluidism",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfluidism.html",
+   "thumb": "webgames/clfluidism.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': B-Side",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfnfbside.html",
+   "thumb": "webgames/clfnfbside.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': Hex",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfnfhex.html",
+   "thumb": "webgames/clfnfhex.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': Mid-Fight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfnfmidfight.html",
+   "thumb": "webgames/clfnfmidfight.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': Miku",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfnfmiku.html",
+   "thumb": "webgames/clfnfmiku.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': Tricky",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfnftricky.html",
+   "thumb": "webgames/clfnftricky.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': Whitty",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfnfwhitty.html",
+   "thumb": "webgames/clfnfwhitty.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Focus",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfocus.html",
+   "thumb": "webgames/clfocus.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Folder Dungeon",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfolderdungeon.html",
+   "thumb": "webgames/clfolderdungeon.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Football Legends",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfootballlegends.html",
+   "thumb": "webgames/clfootballlegends.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Fork N Sausage",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clforknsausage.html",
+   "thumb": "webgames/clforknsausage.webp",
+   "cat": "Cooking",
+   "price": 0
+  },
+  {
+   "name": "Fort Zone",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfortzone.html",
+   "thumb": "webgames/clfortzone.webp",
+   "cat": "Building",
+   "price": 0
+  },
+  {
+   "name": "Fancy Pants Adventure 4 Part 1",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfpa4p1.html",
+   "thumb": "webgames/clfpa4p1.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Fancy Pants Adventure 4 Part 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfpa4p2.html",
+   "thumb": "webgames/clfpa4p2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Free Gemas",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfreegemas.html",
+   "thumb": "webgames/clfreegemas.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Free Rider",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfreerider.html",
+   "thumb": "webgames/clfreerider.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Free Rider 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfreerider2.html",
+   "thumb": "webgames/clfreerider2.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Free Rider 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clfreerider3.html",
+   "thumb": "webgames/clfreerider3.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Gangster Bros",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgangsterbros.html",
+   "thumb": "webgames/clgangsterbros.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Friday Night Funkin': Garcello",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgarcello.html",
+   "thumb": "webgames/clgarcello.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "Geometry Vibes",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgeometryvibes.html",
+   "thumb": "webgames/clgeometryvibes.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Getaway Shootout",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgetawayshootout.html",
+   "thumb": "webgames/clgetawayshootout.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Get on Top",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgetontop.html",
+   "thumb": "webgames/clgetontop.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Get to the Top",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clGettothetopalthoughthereisnotop.html",
+   "thumb": "webgames/clGettothetopalthoughthereisnotop.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Gimmie the Airpod",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgimmietheairpod.html",
+   "thumb": "webgames/clgimmietheairpod.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Glory Hunters",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgloryhunters.html",
+   "thumb": "webgames/clgloryhunters.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Goal South Africa",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgoalsouthafrica.html",
+   "thumb": "webgames/clgoalsouthafrica.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Golf Orbit",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgolforbit.html",
+   "thumb": "webgames/clgolforbit.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Golf Sunday",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgolfsunday.html",
+   "thumb": "webgames/clgolfsunday.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Good Big Tower Tiny Square",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgoodbigtowertinysquare.html",
+   "thumb": "webgames/clgoodbigtowertinysquare.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Good Big Tower Tiny Square 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgoodbigtowertinysquare2.html",
+   "thumb": "webgames/clgoodbigtowertinysquare2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Good Boy Galaxy",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgoodboygalaxy.html",
+   "thumb": "webgames/clgoodboygalaxy.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Good Monkey Mart",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgoodmonkeymart.html",
+   "thumb": "webgames/clgoodmonkeymart.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Google Baseball",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgooglebaseball.html",
+   "thumb": "webgames/clgooglebaseball.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Google Dino",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgoogledino.html",
+   "thumb": "webgames/clgoogledino.webp",
+   "cat": "Runner",
+   "price": 0
+  },
+  {
+   "name": "Gravity Mod",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgravitymod.html",
+   "thumb": "webgames/clgravitymod.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Grey Box Testing",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgrey-box-testing.html",
+   "thumb": "webgames/clgrey-box-testing.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Grimace Birthday",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgrimacebirthday.html",
+   "thumb": "webgames/clgrimacebirthday.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Grindcraft",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgrindcraft.html",
+   "thumb": "webgames/clgrindcraft.webp",
+   "cat": "Idle",
+   "price": 0
+  },
+  {
+   "name": "GRN",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgrn.html",
+   "thumb": "webgames/clgrn.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Guess Their Answer",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clguesstheiranswer.html",
+   "thumb": "webgames/clguesstheiranswer.webp",
+   "cat": "Trivia",
+   "price": 0
+  },
+  {
+   "name": "Guncho",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clguncho.html",
+   "thumb": "webgames/clguncho.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Gun Night",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgunnight.html",
+   "thumb": "webgames/clgunnight.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Gunspin",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgunspin.html",
+   "thumb": "webgames/clgunspin.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Gym Stack",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgymstack.html",
+   "thumb": "webgames/clgymstack.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Handulum",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhandulum.html",
+   "thumb": "webgames/clhandulum.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Harold's Bad Day",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clHaroldsbadday.html",
+   "thumb": "webgames/clHaroldsbadday.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Harvest.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clharvestio.html",
+   "thumb": "webgames/clharvestio.webp",
+   "cat": "Idle",
+   "price": 0
+  },
+  {
+   "name": "Haunt the House",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhauntthehouse.html",
+   "thumb": "webgames/clhauntthehouse.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Hei$t",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhei$t.html",
+   "thumb": "webgames/clhei$t.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "High Stakes",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhighstakes.html",
+   "thumb": "webgames/clhighstakes.webp",
+   "cat": "Card Game",
+   "price": 0
+  },
+  {
+   "name": "Highway Traffic 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhighwaytraffic3d.html",
+   "thumb": "webgames/clhighwaytraffic3d.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Hipster Kickball",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhipsterkickball.html",
+   "thumb": "webgames/clhipsterkickball.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Hit 8 Ox",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhit8ox.html",
+   "thumb": "webgames/clhit8ox.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Hit Single Real",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhitsinglereal.html",
+   "thumb": "webgames/clhitsinglereal.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Hover Racer Drive",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhoverracerdrive.html",
+   "thumb": "webgames/clhoverracerdrive.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Hungry Knight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhungryknight.html",
+   "thumb": "webgames/clhungryknight.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Ice Dodo",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clicedodo.html",
+   "thumb": "webgames/clicedodo.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Icy Purple Head",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clicypurplehead.html",
+   "thumb": "webgames/clicypurplehead.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Idle Idle Game Dev",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clidleidlegamedev.html",
+   "thumb": "webgames/clidleidlegamedev.webp",
+   "cat": "Idle",
+   "price": 0
+  },
+  {
+   "name": "Impossible Quiz 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/climpossiblequiz2.html",
+   "thumb": "webgames/climpossiblequiz2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Indian Truck Simulator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clindiantrucksimiulator.html",
+   "thumb": "webgames/clindiantrucksimiulator.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Innkeeper",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clinnkeeper.html",
+   "thumb": "webgames/clinnkeeper.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Inside Story",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clinsidestory.html",
+   "thumb": "webgames/clinsidestory.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Into Ruins",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clintoruins.html",
+   "thumb": "webgames/clintoruins.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Into Space",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clintospace.html",
+   "thumb": "webgames/clintospace.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Into Space 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clintospace2.html",
+   "thumb": "webgames/clintospace2.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Into Space 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clintospace3.html",
+   "thumb": "webgames/clintospace3.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Intrusion",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clintrusion.html",
+   "thumb": "webgames/clintrusion.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "IQ Ball",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cliqball.html",
+   "thumb": "webgames/cliqball.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Iron Soldier",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clironsoldier.html",
+   "thumb": "webgames/clironsoldier.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Jailbreak",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cljailbreakobbbobob.html",
+   "thumb": "webgames/cljailbreakobbbobob.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Jefflings",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cljefflings.html",
+   "thumb": "webgames/cljefflings.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Jet Rush",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cljetrush.html",
+   "thumb": "webgames/cljetrush.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Johnny Upgrade",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cljohnnyupgrade.html",
+   "thumb": "webgames/cljohnnyupgrade.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Jumping Shell",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cljumpingshell.html",
+   "thumb": "webgames/cljumpingshell.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Kalikan",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clkalikan.html",
+   "thumb": "webgames/clkalikan.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Karate Bros",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clkaratebros.html",
+   "thumb": "webgames/clkaratebros.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Kart Bros",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clkartbros.html",
+   "thumb": "webgames/clkartbros.webp",
+   "cat": "Racing",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Klifur",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clklifur.html",
+   "thumb": "webgames/clklifur.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Knightmare Tower",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clknightmaretower.html",
+   "thumb": "webgames/clknightmaretower.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Leader Strike",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clleaderstrike.html",
+   "thumb": "webgames/clleaderstrike.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Lever Warriors",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clleverwarriors.html",
+   "thumb": "webgames/clleverwarriors.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Light It Up",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllightitup.html",
+   "thumb": "webgames/cllightitup.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Lil Runmo",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllilrunmo.html",
+   "thumb": "webgames/cllilrunmo.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Little Runmo",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllittlerunmo.html",
+   "thumb": "webgames/cllittlerunmo.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Lock the Door",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllockthedoor.html",
+   "thumb": "webgames/cllockthedoor.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Lone Wolf",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllonewolf.html",
+   "thumb": "webgames/cllonewolf.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Los Angeles Shark",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllosangelesshark.html",
+   "thumb": "webgames/cllosangelesshark.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Low Knight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cllowknight.html",
+   "thumb": "webgames/cllowknight.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Lucky Blocks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clluckyblocks.html",
+   "thumb": "webgames/clluckyblocks.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Madalin Stunt Cars",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmadalinstuntcars.html",
+   "thumb": "webgames/clmadalinstuntcars.webp",
+   "cat": "Driving",
+   "price": 0
+  },
+  {
+   "name": "Mad Skills Motocross 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmadskillsmotocross2.html",
+   "thumb": "webgames/clmadskillsmotocross2.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Make Sure It's Closed",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmakesureitsclosed.html",
+   "thumb": "webgames/clmakesureitsclosed.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Mana God",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmanagod.html",
+   "thumb": "webgames/clmanagod.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Masked Forces Unlimited",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmaskedforcesunlimited.html",
+   "thumb": "webgames/clmaskedforcesunlimited.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Mastermind: World Conqueror",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmastermindworldconquerer.html",
+   "thumb": "webgames/clmastermindworldconquerer.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Meat Boy",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmeatboy.html",
+   "thumb": "webgames/clmeatboy.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Meat Boy Flash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmeatboyflash.html",
+   "thumb": "webgames/clmeatboyflash.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Medieval Shark",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmedievalshark.html",
+   "thumb": "webgames/clmedievalshark.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Mega Miner",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmegaminer.html",
+   "thumb": "webgames/clmegaminer.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Merge Round Racers",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmergeroundracers.html",
+   "thumb": "webgames/clmergeroundracers.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Miami Shark",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmiamishark.html",
+   "thumb": "webgames/clmiamishark.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Micro Mages",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmicromages.html",
+   "thumb": "webgames/clmicromages.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Mighty Knight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmightyknight.html",
+   "thumb": "webgames/clmightyknight.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Mighty Knight 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmightyknight2.html",
+   "thumb": "webgames/clmightyknight2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Mimic",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmimic.html",
+   "thumb": "webgames/clmimic.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Mindscape",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmindscape.html",
+   "thumb": "webgames/clmindscape.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Minhero",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clminhero.html",
+   "thumb": "webgames/clminhero.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Mini Crossword",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clminicrossword.html",
+   "thumb": "webgames/clminicrossword.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Mini Mart",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clminimart.html",
+   "thumb": "webgames/clminimart.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Mini Tooth",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clminitooth.html",
+   "thumb": "webgames/clminitooth.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Miragine War",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmiraginewar.html",
+   "thumb": "webgames/clmiraginewar.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Mob Control HTML5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmobcontrolhtml5.html",
+   "thumb": "webgames/clmobcontrolhtml5.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Mobius Revolution",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmobiusrevolution.html",
+   "thumb": "webgames/clmobiusrevolution.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Monkey Mart Encrypted",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmonkeymartenc.html",
+   "thumb": "webgames/clmonkeymartenc.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Monster Truck Port Stunt",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmonstertruckportstunt.html",
+   "thumb": "webgames/clmonstertruckportstunt.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Motherload",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmotherload.html",
+   "thumb": "webgames/clmotherload.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Moto Road Rash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmotoroadrash.html",
+   "thumb": "webgames/clmotoroadrash.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Moto X3M Spooky Land",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmotox3mspookyland.html",
+   "thumb": "webgames/clmotox3mspookyland.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Mountain Bike Racer",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clmountainbikeracer.html",
+   "thumb": "webgames/clmountainbikeracer.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "N",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cln.html",
+   "thumb": "webgames/cln.webp",
+   "cat": "Casual",
+   "price": 0
+  },
+  {
+   "name": "Neon Blaster",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clneonblaster.html",
+   "thumb": "webgames/clneonblaster.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Net Attack",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnetattack.html",
+   "thumb": "webgames/clnetattack.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Newgrounds Rumble",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnewgroundsrumble.html",
+   "thumb": "webgames/clnewgroundsrumble.webp",
+   "cat": "Fighting",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "New York Shark",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnewyorkshark.html",
+   "thumb": "webgames/clnewyorkshark.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Ninja Brawl",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clninjabrawl.html",
+   "thumb": "webgames/clninjabrawl.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "No More Game",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnomoregameasdsadfagfggdfs.html",
+   "thumb": "webgames/clnomoregameasdsadfagfggdfs.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Noob Miner",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnoobminer.html",
+   "thumb": "webgames/clnoobminer.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Not Your Pawn",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnotyourpawn.html",
+   "thumb": "webgames/clnotyourpawn.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "N+",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnplus.html",
+   "thumb": "webgames/clnplus.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Null Kevin",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clnullkevin.html",
+   "thumb": "webgames/clnullkevin.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Nuts and Bolts: Screwing Puzzle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clNutsandBoltsScrewingPuzzle.html",
+   "thumb": "webgames/clNutsandBoltsScrewingPuzzle.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Obby: 99% Will Lose",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clobby-99-will-lose.html",
+   "thumb": "webgames/clobby-99-will-lose.webp",
+   "cat": "Obstacle Course",
+   "price": 0
+  },
+  {
+   "name": "Obby Only Up",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clobbyonlyup.html",
+   "thumb": "webgames/clobbyonlyup.webp",
+   "cat": "Obstacle Course",
+   "price": 0
+  },
+  {
+   "name": "Obey the Game",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clobeythegame.html",
+   "thumb": "webgames/clobeythegame.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Omega Nugget Clicker",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clomeganuggetclicker.html",
+   "thumb": "webgames/clomeganuggetclicker.webp",
+   "cat": "Clicker",
+   "price": 0
+  },
+  {
+   "name": "One Bit Adventure",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clonebitadventure.html",
+   "thumb": "webgames/clonebitadventure.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Only Up",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clonlyup.html",
+   "thumb": "webgames/clonlyup.webp",
+   "cat": "Obstacle Course",
+   "price": 0
+  },
+  {
+   "name": "Operius",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cloperius.html",
+   "thumb": "webgames/cloperius.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Opposite Day",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cloppositeday.html",
+   "thumb": "webgames/cloppositeday.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Opossum Country",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clopposumcountry.html",
+   "thumb": "webgames/clopposumcountry.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Orb of Creation",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clorbofcreation.html",
+   "thumb": "webgames/clorbofcreation.webp",
+   "cat": "Building",
+   "price": 0
+  },
+  {
+   "name": "osu!",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/closu.html",
+   "thumb": "webgames/closu.webp",
+   "cat": "Rhythm",
+   "price": 0
+  },
+  {
+   "name": "OvO Fixed",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clovofixed.html",
+   "thumb": "webgames/clovofixed.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Papa Louie: Night Hunt 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpapalouienighthunt2.html",
+   "thumb": "webgames/clpapalouienighthunt2.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Papa Louie: When Burgers Attack",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpapalouiewhenburgersattack.html",
+   "thumb": "webgames/clpapalouiewhenburgersattack.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Papa Louie: When Pizzas Attack",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpapalouiewhenpizzasattack.html",
+   "thumb": "webgames/clpapalouiewhenpizzasattack.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Papa Louie: When Sundaes Attack",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpapalouiewhensundaesattack.html",
+   "thumb": "webgames/clpapalouiewhensundaesattack.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Papa's Pizzeria: Mamma Mia",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpapapizzamamamia.html",
+   "thumb": "webgames/clpapapizzamamamia.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Paper.io 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpaperio3d.html",
+   "thumb": "webgames/clpaperio3d.webp",
+   "cat": "IO Game",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Paper.io Mania",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpaperiomania.html",
+   "thumb": "webgames/clpaperiomania.webp",
+   "cat": "IO Game",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Parking Rush",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clparkingrush.html",
+   "thumb": "webgames/clparkingrush.webp",
+   "cat": "Driving",
+   "price": 0
+  },
+  {
+   "name": "Peacekeeper",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpeacekeeper.html",
+   "thumb": "webgames/clpeacekeeper.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Penalty Kicks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpenaltykicks.html",
+   "thumb": "webgames/clpenaltykicks.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Penguin Diner",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpenguindiner.html",
+   "thumb": "webgames/clpenguindiner.webp",
+   "cat": "Cooking",
+   "price": 0
+  },
+  {
+   "name": "Penguin Pass",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpenguinpass.html",
+   "thumb": "webgames/clpenguinpass.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Perfect Hotel",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clperfecthotel.html",
+   "thumb": "webgames/clperfecthotel.webp",
+   "cat": "Building",
+   "price": 0
+  },
+  {
+   "name": "Phasma",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clphasma.html",
+   "thumb": "webgames/clphasma.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "PICO-8",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpico8.html",
+   "thumb": "webgames/clpico8.webp",
+   "cat": "Casual",
+   "price": 0
+  },
+  {
+   "name": "Pico Driller",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpicodriller.html",
+   "thumb": "webgames/clpicodriller.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Pico Hot",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpicohot.html",
+   "thumb": "webgames/clpicohot.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Pico Life",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpicolife.html",
+   "thumb": "webgames/clpicolife.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Pico Night Punkin",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpiconightpunkin.html",
+   "thumb": "webgames/clpiconightpunkin.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Pico vs Bear DX",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpicovsbeardx.html",
+   "thumb": "webgames/clpicovsbeardx.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Pieces of Cake",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpiecesofcake.html",
+   "thumb": "webgames/clpiecesofcake.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Pikwip",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpikwip.html",
+   "thumb": "webgames/clpikwip.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Ping Pong Chaos",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpingpongchaos.html",
+   "thumb": "webgames/clpingpongchaos.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Pink Bike",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpinkbike.html",
+   "thumb": "webgames/clpinkbike.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Pixel Battlegrounds.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpixelbattlegroundsio.html",
+   "thumb": "webgames/clpixelbattlegroundsio.webp",
+   "cat": "Shooter",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Pixel Combat 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpixelcombat2.html",
+   "thumb": "webgames/clpixelcombat2.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Pixel Quest: Lost Idols",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpixelquestlostidols.html",
+   "thumb": "webgames/clpixelquestlostidols.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Pixel Shooter",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpixelshooter.html",
+   "thumb": "webgames/clpixelshooter.webp",
+   "cat": "Shooter",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Pixel Speedrun",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpixelspeedrun.html",
+   "thumb": "webgames/clpixelspeedrun.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Hangman",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clplangman.html",
+   "thumb": "webgames/clplangman.webp",
+   "cat": "Word Game",
+   "price": 0
+  },
+  {
+   "name": "Pogo 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpogo3D.html",
+   "thumb": "webgames/clpogo3D.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Polytrack Alt",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpolytrackalt.html",
+   "thumb": "webgames/clpolytrackalt.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Porklike",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clporklike.html",
+   "thumb": "webgames/clporklike.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Portal Defenders: Fast Break",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clportaldefendersfastbreak.html",
+   "thumb": "webgames/clportaldefendersfastbreak.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "Portal Defenders TD",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clportaldefendersTD.html",
+   "thumb": "webgames/clportaldefendersTD.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Porter",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clporter.html",
+   "thumb": "webgames/clporter.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Potatoman Seeks the Troof",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpotatomanseeksthetroof.html",
+   "thumb": "webgames/clpotatomanseeksthetroof.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Praxis Fighter X",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpraxisfighterx.html",
+   "thumb": "webgames/clpraxisfighterx.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Pre-Bronze Age",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clprebronzeage.html",
+   "thumb": "webgames/clprebronzeage.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Pre-Civilization: Bronze Age",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clprecivilationbronzeage.html",
+   "thumb": "webgames/clprecivilationbronzeage.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Prehistoric Shark",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clprehistoricshark.html",
+   "thumb": "webgames/clprehistoricshark.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Primary",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clprimary.html",
+   "thumb": "webgames/clprimary.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Pull Frog",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpullfrog.html",
+   "thumb": "webgames/clpullfrog.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Puppet Hockey",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clpuppethockey.html",
+   "thumb": "webgames/clpuppethockey.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Quickie World",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clquickieworld.html",
+   "thumb": "webgames/clquickieworld.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "QWOP",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clqwop.html",
+   "thumb": "webgames/clqwop.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Race Master 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clracemaster3d.html",
+   "thumb": "webgames/clracemaster3d.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Racing Arena",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clracingarena.html",
+   "thumb": "webgames/clracingarena.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Ragdoll.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clragdollio.html",
+   "thumb": "webgames/clragdollio.webp",
+   "cat": "IO Game",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Ragdoll Soccer",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clragdollsoccer.html",
+   "thumb": "webgames/clragdollsoccer.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Ray Part 1",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clray1.html",
+   "thumb": "webgames/clray1.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Ray Part 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clray2.html",
+   "thumb": "webgames/clray2.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Raze",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clraze.html",
+   "thumb": "webgames/clraze.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Raze 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clraze2.html",
+   "thumb": "webgames/clraze2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Raze 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clraze3.html",
+   "thumb": "webgames/clraze3.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Reach the Core",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clreachthecore.html",
+   "thumb": "webgames/clreachthecore.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Real Flight Simulator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrealflightsim.html",
+   "thumb": "webgames/clrealflightsim.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Red Handed",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clredhanded.html",
+   "thumb": "webgames/clredhanded.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Red Tie Runner",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clredtierunner.html",
+   "thumb": "webgames/clredtierunner.webp",
+   "cat": "Runner",
+   "price": 0
+  },
+  {
+   "name": "Red vs Blue 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clredvsblue2.html",
+   "thumb": "webgames/clredvsblue2.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Red vs Blue War",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clredvsbluewar.html",
+   "thumb": "webgames/clredvsbluewar.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Reign of Centipede",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clreignofcentipede.html",
+   "thumb": "webgames/clreignofcentipede.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Renegades",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrenegades.html",
+   "thumb": "webgames/clrenegades.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Resizer",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clresizer.html",
+   "thumb": "webgames/clresizer.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Resort Empire",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clresortempire.html",
+   "thumb": "webgames/clresortempire.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Retro Ping Pong",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clretropingpong.html",
+   "thumb": "webgames/clretropingpong.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Return Man",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clreturnman.html",
+   "thumb": "webgames/clreturnman.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Return Man 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clreturnman2.html",
+   "thumb": "webgames/clreturnman2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Return to Riddle School",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clreturntoriddleschool.html",
+   "thumb": "webgames/clreturntoriddleschool.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Revolution Idle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrevolutionidle.html",
+   "thumb": "webgames/clrevolutionidle.webp",
+   "cat": "Idle",
+   "price": 0
+  },
+  {
+   "name": "Ricochet Kills 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clricochetkills2.html",
+   "thumb": "webgames/clricochetkills2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Riddle Middle School",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clriddlemiddleschool.html",
+   "thumb": "webgames/clriddlemiddleschool.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Road of Fury",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clroadoffury.html",
+   "thumb": "webgames/clroadoffury.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Rocket Jump",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrocketjump.html",
+   "thumb": "webgames/clrocketjump.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Rocketpult",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrocketpult.html",
+   "thumb": "webgames/clrocketpult.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Rodha",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrodha.html",
+   "thumb": "webgames/clrodha.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Rogue Soul",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clroguesoul.html",
+   "thumb": "webgames/clroguesoul.webp",
+   "cat": "Roguelike",
+   "price": 0
+  },
+  {
+   "name": "Rogue Soul 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clroguesoul2.html",
+   "thumb": "webgames/clroguesoul2.webp",
+   "cat": "Roguelike",
+   "price": 0
+  },
+  {
+   "name": "Room Clicker",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clroomclicker.html",
+   "thumb": "webgames/clroomclicker.webp",
+   "cat": "Clicker",
+   "price": 0
+  },
+  {
+   "name": "Rotate",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrotate.html",
+   "thumb": "webgames/clrotate.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Roulette Knight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clrouletteknight.html",
+   "thumb": "webgames/clrouletteknight.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Sands of the Coliseum",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsandsofthecoliseum.html",
+   "thumb": "webgames/clsandsofthecoliseum.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "Sandtris",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsandtris.html",
+   "thumb": "webgames/clsandtris.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Scrap Metal 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clscrapmetal3.html",
+   "thumb": "webgames/clscrapmetal3.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Scuba Bear",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clscubabear.html",
+   "thumb": "webgames/clscubabear.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Sea Mongrel",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clseamongrel.html",
+   "thumb": "webgames/clseamongrel.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Sentry Fortress",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsentryfortress.html",
+   "thumb": "webgames/clsentryfortress.webp",
+   "cat": "Defense",
+   "price": 0
+  },
+  {
+   "name": "Stick Hero Collection 1",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clshc1.html",
+   "thumb": "webgames/clshc1.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Stick Hero Collection 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clshc2.html",
+   "thumb": "webgames/clshc2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Stick Hero Collection 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clshc3.html",
+   "thumb": "webgames/clshc3.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Shredmill",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clshredmill.html",
+   "thumb": "webgames/clshredmill.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Showdown Ultimate M",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clshwultimatem.html",
+   "thumb": "webgames/clshwultimatem.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Sierra 7",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsierra7.html",
+   "thumb": "webgames/clsierra7.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Silk",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsilk.html",
+   "thumb": "webgames/clsilk.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Silo Showdown",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsiloshowdow.html",
+   "thumb": "webgames/clsiloshowdow.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Skibidi in the Backrooms",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clskibidiinthebackrooms.html",
+   "thumb": "webgames/clskibidiinthebackrooms.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Sky Race 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clskyrace3d.html",
+   "thumb": "webgames/clskyrace3d.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Slice It All",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsliceitall.html",
+   "thumb": "webgames/clsliceitall.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Slide in the Woods",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clslideinthewoods.html",
+   "thumb": "webgames/clslideinthewoods.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Slime Laboratory",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clslimelabratory.html",
+   "thumb": "webgames/clslimelabratory.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Slipways",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clslipways.html",
+   "thumb": "webgames/clslipways.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Slope 2 Player",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clslope2player.html",
+   "thumb": "webgames/clslope2player.webp",
+   "cat": "Arcade",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Slot or Not",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clslotornot.html",
+   "thumb": "webgames/clslotornot.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Snail Bob",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsnailbob.html",
+   "thumb": "webgames/clsnailbob.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Snake.is",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsnakeis.html",
+   "thumb": "webgames/clsnakeis.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Snakelike",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsnakelike.html",
+   "thumb": "webgames/clsnakelike.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Sniper Shot",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsnipershot.html",
+   "thumb": "webgames/clsnipershot.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Sniper V2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsniperv2.html",
+   "thumb": "webgames/clsniperv2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Snow Rider",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsnowrid.html",
+   "thumb": "webgames/clsnowrid.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Snow Road",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsnowroad.html",
+   "thumb": "webgames/clsnowroad.webp",
+   "cat": "Driving",
+   "price": 0
+  },
+  {
+   "name": "Soccer Bros",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsoccerbros.html",
+   "thumb": "webgames/clsoccerbros.webp",
+   "cat": "Soccer",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Sonny 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsonny2.html",
+   "thumb": "webgames/clsonny2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Soul Jumper",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsouljumper.html",
+   "thumb": "webgames/clsouljumper.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Space is Key",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clspaceiskey.html",
+   "thumb": "webgames/clspaceiskey.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Space is Key 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clspaceiskey2.html",
+   "thumb": "webgames/clspaceiskey2.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Space is Key Xmas",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clspaceiskeyxmas.html",
+   "thumb": "webgames/clspaceiskeyxmas.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Space Waves",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clspacewaves.html",
+   "thumb": "webgames/clspacewaves.webp",
+   "cat": "Shooter",
+   "price": 0
+  },
+  {
+   "name": "Spewer",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clspewer.html",
+   "thumb": "webgames/clspewer.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "Spiral Roll",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clspiralroll.html",
+   "thumb": "webgames/clspiralroll.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Sprunked",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsprunked.html",
+   "thumb": "webgames/clsprunked.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Sprunki",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsprunki.html",
+   "thumb": "webgames/clsprunki.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Sprunki Clicker",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsprunkiclicker.html",
+   "thumb": "webgames/clsprunkiclicker.webp",
+   "cat": "Clicker",
+   "price": 0
+  },
+  {
+   "name": "Stack Ball.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstackballio.html",
+   "thumb": "webgames/clstackballio.webp",
+   "cat": "Arcade",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Stacktris",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstacktris.html",
+   "thumb": "webgames/clstacktris.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Stacky Dash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstackydash.html",
+   "thumb": "webgames/clstackydash.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Steal a Brainrot",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstealabrainrot.html",
+   "thumb": "webgames/clstealabrainrot.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stealth Master",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstealthmaster.html",
+   "thumb": "webgames/clstealthmaster.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stick Archers Battle",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickarchersbattle.html",
+   "thumb": "webgames/clstickarchersbattle.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Stickman Duel",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickmanduel.html",
+   "thumb": "webgames/clstickmanduel.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Stickman Kingdom Clash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clStickmanKingdomclash.html",
+   "thumb": "webgames/clStickmanKingdomclash.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Stickman Stealing Diamond",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickmanstealingdiamond.html",
+   "thumb": "webgames/clstickmanstealingdiamond.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stickmin: Infiltrating the Airship",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickminairship.html",
+   "thumb": "webgames/clstickminairship.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stickmin: Breaking the Bank",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickminbreakingbank.html",
+   "thumb": "webgames/clstickminbreakingbank.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stickmin: Escaping the Prison",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickminescapingprison.html",
+   "thumb": "webgames/clstickminescapingprison.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stickmin: Fleeing the Complex",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickminfleecomplex.html",
+   "thumb": "webgames/clstickminfleecomplex.webp",
+   "cat": "Stealth",
+   "price": 0
+  },
+  {
+   "name": "Stick RPG Complete",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstickrpgcomplete.html",
+   "thumb": "webgames/clstickrpgcomplete.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Stickman Rope Police",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstreangeropepolice.html",
+   "thumb": "webgames/clstreangeropepolice.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Strike Force Heroes",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstrikeforceheroes.html",
+   "thumb": "webgames/clstrikeforceheroes.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Strike Force Heroes 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstrikeforceheroes2.html",
+   "thumb": "webgames/clstrikeforceheroes2.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Strike Force Heroes 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clstrikeforceheroes3.html",
+   "thumb": "webgames/clstrikeforceheroes3.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Sugar Sugar",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsugarsugar.html",
+   "thumb": "webgames/clsugarsugar.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Suika Pico",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsuikapico.html",
+   "thumb": "webgames/clsuikapico.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Sun and Moon",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsunandmoon.html",
+   "thumb": "webgames/clsunandmoon.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Super Car Rush",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsupercarrush.html",
+   "thumb": "webgames/clsupercarrush.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Super Chibi Knight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsuperchibiknight.html",
+   "thumb": "webgames/clsuperchibiknight.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Super Fighters",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsuperfighters.html",
+   "thumb": "webgames/clsuperfighters.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Supreme Duelist",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsupremeduelist.html",
+   "thumb": "webgames/clsupremeduelist.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Survev.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsurvevio.html",
+   "thumb": "webgames/clsurvevio.webp",
+   "cat": "IO Game",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Survival Race V2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsurvivalracev2.html",
+   "thumb": "webgames/clsurvivalracev2.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Sushi Cat",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsushicat.html",
+   "thumb": "webgames/clsushicat.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Sushi Cat 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsushicat2.html",
+   "thumb": "webgames/clsushicat2.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Swerve",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clswerve.html",
+   "thumb": "webgames/clswerve.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Switchblade",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clswitchblade.html",
+   "thumb": "webgames/clswitchblade.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Sword and Shield Ultimate Plus",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clswordandshieldultimateplus.html",
+   "thumb": "webgames/clswordandshieldultimateplus.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Sword Fight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clswordfight.html",
+   "thumb": "webgames/clswordfight.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Swordplay",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clswordplay.html",
+   "thumb": "webgames/clswordplay.webp",
+   "cat": "Fighting",
+   "price": 0
+  },
+  {
+   "name": "Swords and Souls",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clswordsandsouls.html",
+   "thumb": "webgames/clswordsandsouls.webp",
+   "cat": "RPG",
+   "price": 0
+  },
+  {
+   "name": "Sydney Shark",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clsydneyshark.html",
+   "thumb": "webgames/clsydneyshark.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Table Tanks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltabletanks.html",
+   "thumb": "webgames/cltabletanks.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Taisei",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltaisei.html",
+   "thumb": "webgames/cltaisei.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Takeover",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltakeover.html",
+   "thumb": "webgames/cltakeover.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Tall Man Run",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltallmanrun.html",
+   "thumb": "webgames/cltallmanrun.webp",
+   "cat": "Runner",
+   "price": 0
+  },
+  {
+   "name": "Tank Mayhem",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltankmayhem.html",
+   "thumb": "webgames/cltankmayhem.webp",
+   "cat": "Action",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Tank Pixel",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltankpixel.html",
+   "thumb": "webgames/cltankpixel.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Tapper",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltapper.html",
+   "thumb": "webgames/cltapper.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Tasty Planet",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltastyplanet.html",
+   "thumb": "webgames/cltastyplanet.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Telephone Trouble",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltelephonetrouble.html",
+   "thumb": "webgames/cltelephonetrouble.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Telocation",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltelocation.html",
+   "thumb": "webgames/cltelocation.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Tempo Verdose",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltempoverdose.html",
+   "thumb": "webgames/cltempoverdose.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Terra",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clterra.html",
+   "thumb": "webgames/clterra.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Territory War",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clterritorywar.html",
+   "thumb": "webgames/clterritorywar.webp",
+   "cat": "Strategy",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "The Classroom",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltheclassroom.html",
+   "thumb": "webgames/cltheclassroom.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "The Classroom 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltheclassroom2.html",
+   "thumb": "webgames/cltheclassroom2.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "The Classroom 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltheclassroom3.html",
+   "thumb": "webgames/cltheclassroom3.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "The Deepest Sleep",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthedeepestsleep.html",
+   "thumb": "webgames/clthedeepestsleep.webp",
+   "cat": "Horror",
+   "price": 0
+  },
+  {
+   "name": "The Pit",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthepit.html",
+   "thumb": "webgames/clthepit.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "There Is No File",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthereisnofile.html",
+   "thumb": "webgames/clthereisnofile.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Thermomorph",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthermomorph.html",
+   "thumb": "webgames/clthermomorph.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "This Is the Only Level Too",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthisistheonlyleveltoo.html",
+   "thumb": "webgames/clthisistheonlyleveltoo.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Three Goblets",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthreegoblets.html",
+   "thumb": "webgames/clthreegoblets.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Throw a Potato",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthrowapotato.html",
+   "thumb": "webgames/clthrowapotato.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Throw a Potato Again",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clthrowapotatoagain.html",
+   "thumb": "webgames/clthrowapotatoagain.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Time Warriors",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltimewarriors.html",
+   "thumb": "webgames/cltimewarriors.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Toast Arling",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltoastarling.html",
+   "thumb": "webgames/cltoastarling.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Toasterball",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltoasterball.html",
+   "thumb": "webgames/cltoasterball.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Too Many Types",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltoomanytypes.html",
+   "thumb": "webgames/cltoomanytypes.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Top Speed Racing 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltopspeedracing3d.html",
+   "thumb": "webgames/cltopspeedracing3d.webp",
+   "cat": "Racing",
+   "price": 0
+  },
+  {
+   "name": "Tower Blocks",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltowerblocks.html",
+   "thumb": "webgames/cltowerblocks.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Tower Crash 3D",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltowercrash3d.html",
+   "thumb": "webgames/cltowercrash3d.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Trace",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrace.html",
+   "thumb": "webgames/cltrace.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trap the Cat",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrapthecat.html",
+   "thumb": "webgames/cltrapthecat.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 1",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest1.html",
+   "thumb": "webgames/cltrollfacequest1.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 10",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest10.html",
+   "thumb": "webgames/cltrollfacequest10.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 11",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest11.html",
+   "thumb": "webgames/cltrollfacequest11.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 12",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest12.html",
+   "thumb": "webgames/cltrollfacequest12.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 13",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest13.html",
+   "thumb": "webgames/cltrollfacequest13.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest2.html",
+   "thumb": "webgames/cltrollfacequest2.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest3.html",
+   "thumb": "webgames/cltrollfacequest3.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest4.html",
+   "thumb": "webgames/cltrollfacequest4.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest5.html",
+   "thumb": "webgames/cltrollfacequest5.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 6",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest6.html",
+   "thumb": "webgames/cltrollfacequest6.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 7",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest7.html",
+   "thumb": "webgames/cltrollfacequest7.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 8",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest8.html",
+   "thumb": "webgames/cltrollfacequest8.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Trollface Quest 9",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrollfacequest9.html",
+   "thumb": "webgames/cltrollfacequest9.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Truck Sim",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cltrucksim.html",
+   "thumb": "webgames/cltrucksim.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Turbo Stars",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clturbostars.html",
+   "thumb": "webgames/clturbostars.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "UCDS",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clucds.html",
+   "thumb": "webgames/clucds.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Lucky Block Obby",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/cluckyblockobbyEUOPHRATESRIVER.html",
+   "thumb": "webgames/cluckyblockobbyEUOPHRATESRIVER.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "UFO Swamp Odyssey",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clufoswampoddysey.html",
+   "thumb": "webgames/clufoswampoddysey.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Ultimate Car Driving Simulator",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clUltimatecardrivingsimulator.html",
+   "thumb": "webgames/clUltimatecardrivingsimulator.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Stickman Game",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clumstickmangameidkiforgor.html",
+   "thumb": "webgames/clumstickmangameidkiforgor.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Underneath",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clunderneath.html",
+   "thumb": "webgames/clunderneath.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Upgrade Complete",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clupgradecomplete.html",
+   "thumb": "webgames/clupgradecomplete.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Upgrade Complete 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clupgradecomplete2.html",
+   "thumb": "webgames/clupgradecomplete2.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Up Slash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clupslash.html",
+   "thumb": "webgames/clupslash.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "UZG",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clUZG.html",
+   "thumb": "webgames/clUZG.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Vanguard",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clvanguard.html",
+   "thumb": "webgames/clvanguard.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Vapor Trails",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clvaportrails.html",
+   "thumb": "webgames/clvaportrails.webp",
+   "cat": "Adventure",
+   "price": 0
+  },
+  {
+   "name": "Vex 3 Xmas",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clvex3xmas.html",
+   "thumb": "webgames/clvex3xmas.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Villager",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clvillager.html",
+   "thumb": "webgames/clvillager.webp",
+   "cat": "Simulation",
+   "price": 0
+  },
+  {
+   "name": "Volleyball Challenge",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clvollyballchallenge.html",
+   "thumb": "webgames/clvollyballchallenge.webp",
+   "cat": "Sports",
+   "price": 0
+  },
+  {
+   "name": "VVVVVV",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clvvvvvv.html",
+   "thumb": "webgames/clvvvvvv.webp",
+   "cat": "Platformer",
+   "price": 0
+  },
+  {
+   "name": "Warfare 1944",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwarfare1944.html",
+   "thumb": "webgames/clwarfare1944.webp",
+   "cat": "Strategy",
+   "price": 0
+  },
+  {
+   "name": "War the Knight",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwartheknight.html",
+   "thumb": "webgames/clwartheknight.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Water Polo.io",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwaterpoolio.html",
+   "thumb": "webgames/clwaterpoolio.webp",
+   "cat": "Sports",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Wave Dash",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwavedash.html",
+   "thumb": "webgames/clwavedash.webp",
+   "cat": "Runner",
+   "price": 0
+  },
+  {
+   "name": "Wave Run",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwaverun.html",
+   "thumb": "webgames/clwaverun.webp",
+   "cat": "Runner",
+   "price": 0
+  },
+  {
+   "name": "Whack Your Computer",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwhackyourcomputer.html",
+   "thumb": "webgames/clwhackyourcomputer.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Wheely",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwheely.html",
+   "thumb": "webgames/clwheely.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Wheely 5",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwheely5.html",
+   "thumb": "webgames/clwheely5.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Wheely 6",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwheely6.html",
+   "thumb": "webgames/clwheely6.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Wheely 7",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwheely7.html",
+   "thumb": "webgames/clwheely7.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Wheely 8",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwheely8.html",
+   "thumb": "webgames/clwheely8.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Windows Doors",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwindowsdoors.html",
+   "thumb": "webgames/clwindowsdoors.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Winter Falling",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwinterfalling.html",
+   "thumb": "webgames/clwinterfalling.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Witchcraft TD",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwitchcrafttd.html",
+   "thumb": "webgames/clwitchcrafttd.webp",
+   "cat": "Tower Defense",
+   "price": 0
+  },
+  {
+   "name": "Woodworm",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwoodworm.html",
+   "thumb": "webgames/clwoodworm.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "World's Hardest Game 3",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clworldshardestgame3.html",
+   "thumb": "webgames/clworldshardestgame3.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "World's Hardest Game 4",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clworldshardestgame4.html",
+   "thumb": "webgames/clworldshardestgame4.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "Wrestle Bros",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clwrestlebros.html",
+   "thumb": "webgames/clwrestlebros.webp",
+   "cat": "Fighting",
+   "price": 0,
+   "tags": [
+    "Multiplayer"
+   ]
+  },
+  {
+   "name": "Yellow",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clyellow.html",
+   "thumb": "webgames/clyellow.webp",
+   "cat": "Arcade",
+   "price": 0
+  },
+  {
+   "name": "You Are Lucky",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clyouarelucky.html",
+   "thumb": "webgames/clyouarelucky.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Zen Word",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clzenword.html",
+   "thumb": "webgames/clzenword.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Zombie Road",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clzombieroad.html",
+   "thumb": "webgames/clzombieroad.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Zombocalypse 2",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clzombopaclypse2.html",
+   "thumb": "webgames/clzombopaclypse2.webp",
+   "cat": "Action",
+   "price": 0
+  },
+  {
+   "name": "Zrist",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clzrist.html",
+   "thumb": "webgames/clzrist.webp",
+   "cat": "Puzzle",
+   "price": 0
+  },
+  {
+   "name": "Zuma Shooter",
+   "url": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clzumashooter.html",
+   "thumb": "webgames/clzumashooter.webp",
+   "cat": "Puzzle",
+   "price": 0
+  }
+ ]
 }
