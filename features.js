@@ -195,7 +195,7 @@ module.exports=function(X){
      a paid channel pass with custom emotes, moderators, bans and scheduled streams.
      ===================================================================== */
   const fs=X.fs,path=X.path,MEDIA=path.join(X.DATA,'media');try{fs.mkdirSync(MEDIA,{recursive:true})}catch(e){}
-  const MEDIA_MAX=(+process.env.MEDIA_MAX_MB||2048)*1048576;
+  const MEDIA_MAX=(+process.env.MEDIA_MAX_MB||10240)*1048576,MAXV=(+process.env.MAX_VIDEO_MB||500)*1048576,MAXS=(+process.env.MAX_SHORT_MB||150)*1048576;
   if(!db.vids||typeof db.vids!=='object')db.vids={};
   if(!Array.isArray(db.sched))db.sched=[];
   if(!db.site||typeof db.site!=='object')db.site={};
@@ -304,7 +304,7 @@ module.exports=function(X){
      SITE EVENTS: themes, a banner, coin rain, giveaways, codes, word filter, featured pick, verified channels
      ===================================================================== */
   const THEMES=['none','winter','halloween','love','neon','gold','party','spring','space','summer'];
-  const siteState=()=>({t:'site.state',theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
+  const siteState=()=>({t:'site.state',lim:{v:MAXV,s:MAXS},theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
   const everyone=o=>{for(const x of conns.values())x.send(o)};
   let rain=null;
   function siteMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'site.res',req:m.req,ok,err,...(extra||{})});
@@ -436,6 +436,11 @@ module.exports=function(X){
   function acctOfReq(req){const t=String(req.headers['x-token']||'');if(!/^[0-9a-f]{64}$/.test(t))return null;const r=db.tokens[X.sha(t)];if(!r||r.exp<now())return null;return db.accounts[r.k]||null}
   const upLog=new Map();
   function readBody(req,max,cb){let n=0,parts=[],done=false;req.on('data',d=>{if(done)return;n+=d.length;if(n>max){done=true;cb(new Error('too big'));req.destroy();return}parts.push(d)});req.on('end',()=>{if(!done){done=true;cb(null,Buffer.concat(parts))}});req.on('error',e=>{if(!done){done=true;cb(e)}})}
+  function saveBody(req,file,max,cb){let n=0,head=Buffer.alloc(0),done=false;const ws=fs.createWriteStream(file);
+    const fail=e=>{if(done)return;done=true;try{ws.destroy()}catch(_){}fs.unlink(file,()=>{});cb(e)};
+    req.on('data',d=>{if(done)return;if(head.length<16)head=Buffer.concat([head,d.subarray(0,16)]);n+=d.length;if(n>max){fail(new Error('too big'));req.resume();return}
+      if(!ws.write(d)){req.pause();ws.once('drain',()=>req.resume())}});
+    req.on('end',()=>{if(done)return;ws.end(()=>{if(done)return;done=true;cb(null,n,head)})});req.on('error',fail);req.on('aborted',()=>fail(new Error('aborted')));ws.on('error',fail)}
   const json=(res,code,o)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
   const IMG={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'},VID={'video/webm':'webm','video/mp4':'mp4','video/quicktime':'mov','video/x-matroska':'webm'};
   function sniffVideo(b){if(b.length<12)return'';if(b[0]===0x1a&&b[1]===0x45&&b[2]===0xdf&&b[3]===0xa3)return'webm';if(b.toString('latin1',4,8)==='ftyp')return'mp4';return''}
@@ -443,6 +448,7 @@ module.exports=function(X){
   const svgEsc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   function http(req,res,p){
     const u=new URL(req.url,'http://x');
+    if(p==='/xbridge.js'){fs.readFile(path.join(__dirname,'xbridge.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300'});res.end(d)});return true}
     if(p==='/place.bin'){res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Length':board.length});res.end(Buffer.from(board));return true}
     if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){const f=p.slice(7);if(!/^[a-z0-9_]{4,40}\.(webm|mp4|mov|jpg|png|gif|webp)$/.test(f)){res.writeHead(404);res.end();return true}
       const file=path.join(MEDIA,f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404,{'Cache-Control':'max-age=60'});return res.end()}X.sendFile(req,res,file,st)});return true}
@@ -458,10 +464,14 @@ module.exports=function(X){
       if(p==='/api/video'){
         if(L.length>=12){json(res,429,{ok:false,err:'You uploaded a lot this hour. Try again later.'});return true}
         const type=['video','short','clip'].includes(u.searchParams.get('type'))?u.searchParams.get('type'):'video';
-        const max=(type==='video'?80:40)*1048576;if(mediaUsed()>MEDIA_MAX){json(res,507,{ok:false,err:'The site is out of space for videos. Ask the owner.'});return true}
-        readBody(req,max,(e,b)=>{if(e)return json(res,413,{ok:false,err:'That file is too big (max '+(max/1048576)+' MB).'});const ext=sniffVideo(b);if(!ext)return json(res,415,{ok:false,err:'Upload a webm or mp4 video.'});
-          const dur=Math.max(0,Math.min(36000,+u.searchParams.get('dur')||0));if(type!=='video'&&dur>62)return json(res,400,{ok:false,err:'Shorts and clips can be up to 60 seconds.'});
-          const id='v'+rid(6);fs.writeFile(path.join(MEDIA,id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false,err:'Could not save the video.'});
+        const max=type==='video'?MAXV:MAXS,big='That file is too big (max '+Math.round(max/1048576)+' MB).';if(mediaUsed()>MEDIA_MAX){json(res,507,{ok:false,err:'The site is out of space for videos. Ask the owner.'});return true}
+        if(+req.headers['content-length']>max){json(res,413,{ok:false,err:big});req.resume();return true}
+        const dur=Math.max(0,Math.min(36000,+u.searchParams.get('dur')||0));if(type!=='video'&&dur>62){json(res,400,{ok:false,err:'Shorts and clips can be up to 60 seconds.'});req.resume();return true}
+        const id='v'+rid(6),tmp=path.join(MEDIA,id+'.part');
+        /* written straight to disk as it arrives, so big videos never sit in memory */
+        saveBody(req,tmp,max,(e,size,head)=>{if(e)return json(res,e.message==='too big'?413:500,{ok:false,err:e.message==='too big'?big:'Could not save the video.'});
+          const ext=sniffVideo(head);if(!ext){fs.unlink(tmp,()=>{});return json(res,415,{ok:false,err:'Upload a webm or mp4 video.'})}
+          const b={length:size};fs.rename(tmp,path.join(MEDIA,id+'.'+ext),er=>{if(er)return json(res,500,{ok:false,err:'Could not save the video.'});
             db.vids[id]={id,owner:a.key,type,title:filter(u.searchParams.get('title'),100)||'Untitled',desc:filter(u.searchParams.get('desc'),2000),at:now(),dur,w:Math.min(8000,+u.searchParams.get('w')|0),h:Math.min(8000,+u.searchParams.get('h')|0),
               size:b.length,views:0,likes:[],saves:0,cm:[],ext,thumb:false,game:filter(u.searchParams.get('game'),60)};
             L.push(t);upLog.set(a.key,L);touch();notifySubs(a,{kind:'video',text:a.name+' posted '+(type==='video'?'a video':'a short')+': '+db.vids[id].title,vid:id});json(res,200,{ok:true,id})})});return true}
