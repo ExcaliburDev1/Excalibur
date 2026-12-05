@@ -133,6 +133,17 @@ module.exports=function(X){
      ===================================================================== */
   const PAL=['#FFFFFF','#E4E4E4','#888888','#222222','#000000','#6D001A','#BE0039','#FF4500','#FFA800','#FFD635','#FFF8B8','#00A368','#00CC78','#7EED56',
     '#00756F','#009EAA','#00CCC0','#2450A4','#3690EA','#51E9F4','#493AC1','#6A5CFF','#94B3FF','#811E9F','#B44AC0','#E4ABFF','#DE107F','#FF3881','#FF99AA','#6D482F','#9C6926','#FFB470'];
+  /* the Canvas shop: special colors bought with coins. Board values 32 and up are these. */
+  const PREM=[
+    {id:'gold',name:'Gold',k:'solid',c:['#D4A017','#FFE680'],p:150},{id:'chrome',name:'Chrome',k:'grad',c:['#F5F7FA','#8A9099'],p:200},
+    {id:'sunset',name:'Sunset',k:'grad',c:['#FF5F6D','#FFC371'],p:250},{id:'ocean',name:'Ocean',k:'grad',c:['#00C6FF','#0072FF'],p:250},
+    {id:'aurora',name:'Aurora',k:'grad',c:['#00F5A0','#7B2FF7'],p:300},{id:'candy',name:'Cotton candy',k:'grad',c:['#FBC2EB','#A6C1EE'],p:250},
+    {id:'fire',name:'Fire',k:'grad',c:['#F83600','#F9D423'],p:300},{id:'mint',name:'Mint ice',k:'grad',c:['#D4FC79','#96E6A1'],p:200},
+    {id:'night',name:'Midnight',k:'grad',c:['#141E30','#4A6FA5'],p:250},{id:'berry',name:'Berry',k:'grad',c:['#8E2DE2','#FF0080'],p:300},
+    {id:'rainbow',name:'Rainbow',k:'anim',a:'rainbow',c:['#FF0000','#00FF00'],p:800},{id:'pulse',name:'Heartbeat',k:'anim',a:'pulse',c:['#FF1744','#5A0010'],p:500},
+    {id:'neon',name:'Neon flicker',k:'anim',a:'pulse',c:['#39FF14','#0B3D02'],p:500},{id:'glitter',name:'Glitter',k:'anim',a:'sparkle',c:['#E8C547','#FFFFFF'],p:600},
+    {id:'lava',name:'Lava',k:'anim',a:'flow',c:['#FF4E00','#8B0000'],p:650},{id:'galaxy',name:'Galaxy',k:'anim',a:'sparkle',c:['#1A0B3B','#C9B8FF'],p:700},
+    {id:'ice',name:'Ice shimmer',k:'anim',a:'flow',c:['#A5F2FF','#3A7BD5'],p:550},{id:'disco',name:'Disco',k:'anim',a:'disco',c:['#FF00CC','#00E5FF'],p:900}];
   const PW=256,PH=256;
   if(!db.place||typeof db.place!=='object')db.place={};
   const P=db.place;P.cd=Math.max(1,Math.min(3600,+P.cd||15));P.lock=!!P.lock;if(!P.n||typeof P.n!=='object')P.n={};if(!Array.isArray(P.names))P.names=[''];
@@ -148,7 +159,8 @@ module.exports=function(X){
   const top=()=>Object.entries(P.n).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>({name:nameOf(k),n}));
   const pcast=o=>{for(const x of conns.values())if(x.placeOn)x.send(o)};
   const nextFor=c=>{if(!c.acct)return 0;if(staffLevel(c)>=2)return 0;return Math.max(0,(last.get(c.acct.key)||0)+P.cd*1000-now())};
-  const pInfo=c=>({t:'place.info',w:PW,h:PH,pal:PAL,cd:P.cd,lock:P.lock,next:nextFor(c),watch:watchers(),top:top(),staff:staffLevel(c),total:Object.values(P.n).reduce((a,b)=>a+b,0)});
+  const pOwn=c=>c.acct&&Array.isArray(c.acct.plOwn)?c.acct.plOwn:[];
+  const pInfo=c=>({t:'place.info',w:PW,h:PH,pal:PAL,prem:PREM,own:staffLevel(c)>=2?PREM.map(x=>x.id):pOwn(c),cd:P.cd,lock:P.lock,next:nextFor(c),watch:watchers(),top:top(),staff:staffLevel(c),total:Object.values(P.n).reduce((a,b)=>a+b,0)});
   setInterval(()=>{const w=watchers();if(w)pcast({t:'place.watch',watch:w})},10000).unref();
   function placeMsg(c,m){
     switch(m.t){
@@ -158,10 +170,15 @@ module.exports=function(X){
       case'place.set':{
         const a=c.acct;if(!a)return c.send({t:'place.no',err:'Sign in to place pixels.'});if(silenced(c))return;
         if(P.lock&&staffLevel(c)<1)return c.send({t:'place.no',err:'The canvas is locked right now.'});
-        const x=m.x|0,y=m.y|0,col=m.c|0;if(x<0||y<0||x>=PW||y>=PH||col<0||col>=PAL.length)return;
+        const x=m.x|0,y=m.y|0,col=m.c|0;if(x<0||y<0||x>=PW||y>=PH||col<0)return;
+        if(col>=PAL.length){const it=PREM[col-32];if(col<32||!it)return;if(staffLevel(c)<2&&!pOwn(c).includes(it.id))return c.send({t:'place.no',err:'Buy '+it.name+' in the Canvas shop first.'})}
         const wait=nextFor(c);if(wait>0)return c.send({t:'place.no',err:'Wait '+Math.ceil(wait/1000)+'s',next:wait});
         const i=y*PW+x;board[i]=col;byIdx[i]=idxFor(a.key);last.set(a.key,now());P.n[a.key]=(P.n[a.key]||0)+1;pTouch();
         c.send({t:'place.ok',next:nextFor(c)});pcast({t:'place.px',x,y,c:col,by:a.name});return}
+      case'place.buy':{const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to buy colors.'});const it=PREM.find(x=>x.id===String(m.id));if(!it)return;
+        if(!Array.isArray(a.plOwn))a.plOwn=[];if(a.plOwn.includes(it.id))return c.send({t:'notice',text:'You already own '+it.name+'.'});
+        if(a.coins<it.p)return c.send({t:'notice',text:'You need '+it.p+' coins for '+it.name+'.'});
+        X.addCoins(a,-it.p,'Canvas color: '+it.name);a.plOwn.push(it.id);touch();X.walletPush(c,a);c.send(pInfo(c));return c.send({t:'notice',text:'You bought '+it.name+'! Pick it at the end of the palette.'})}
       case'place.admin':{
         if(staffLevel(c)<1)return c.send({t:'notice',text:'Staff only.'});const op=String(m.op);
         if(op==='cd'){P.cd=Math.max(1,Math.min(3600,m.v|0));touch();audit('canvas cooldown',P.cd+'s','');for(const x of conns.values())if(x.placeOn)x.send(pInfo(x));return c.send({t:'notice',text:'Cooldown is now '+P.cd+' seconds.'})}
@@ -174,80 +191,311 @@ module.exports=function(X){
   }
 
   /* =====================================================================
-     PLAY TOGETHER: a host plays a game from the library and shares it. Guests watch, and the host hands out
-     controllers (all keys, or the Player 1 / Player 2 side of a two-player game). Winner stays on: the loser
-     goes to the back of the line and the next person in line takes their controller.
-     Video and inputs go straight between the players (WebRTC); the server keeps the room, the line and the chat.
+     CHANNELS: every account is a channel (like YouTube): icon, banner, bio, subscribers, videos, shorts,
+     a paid channel pass with custom emotes, moderators, bans and scheduled streams.
      ===================================================================== */
-  const plRooms=new Map(),PL_MAX=12,SLOTS=['watch','all','p1','p2'];
+  const fs=X.fs,path=X.path,MEDIA=path.join(X.DATA,'media');try{fs.mkdirSync(MEDIA,{recursive:true})}catch(e){}
+  const MEDIA_MAX=(+process.env.MEDIA_MAX_MB||2048)*1048576;
+  if(!db.vids||typeof db.vids!=='object')db.vids={};
+  if(!Array.isArray(db.sched))db.sched=[];
+  if(!db.site||typeof db.site!=='object')db.site={};
+  const S=db.site;S.theme=S.theme||'none';S.codes=S.codes&&typeof S.codes==='object'?S.codes:{};S.words=Array.isArray(S.words)?S.words:[];
+  for(const w of S.words)if(!BAD.includes(w))BAD.push(w);
+  const BANNERS=12;
+  function prof(a){if(!a.prof||typeof a.prof!=='object')a.prof={};const p=a.prof;if(typeof p.bio!=='string')p.bio='';if(!Array.isArray(p.mods))p.mods=[];if(!Array.isArray(p.bans))p.bans=[];
+    if(!Array.isArray(p.emotes))p.emotes=[];if(typeof p.subN!=='number')p.subN=0;if(!p.pass||typeof p.pass!=='object')p.pass={on:false,price:200};return p}
+  const subTo=a=>Array.isArray(a.subTo)?a.subTo:(a.subTo=[]);
+  const iconMap={};   /* name -> version, for people who picked a custom icon */
+  const iconVer=a=>{const p=prof(a);return p.icon?p.icon.ver||1:0};
+  for(const a of Object.values(db.accounts)){if(a.prof&&a.prof.icon)iconMap[a.name]=iconVer(a)}
+  const acctByName=n=>db.accounts[key(clean(n,24))]||null;
+  const isStaff=c=>staffLevel(c)>=1;
+  const hasPass=(a,o)=>!!a&&(a.key===o.key||(a.passes&&a.passes[o.key]>now()));
+  const isChMod=(a,o)=>!!a&&(a.key===o.key||prof(o).mods.includes(a.key));
+  function liveOf(o){for(const R of plRooms.values())if(R.owner===o.key)return R;return null}
+  const refreshLive=o=>{const R=liveOf(o);if(R)plState(R)};
+  function chView(o,c){const a=c.acct,p=prof(o),vids=Object.values(db.vids).filter(v=>v.owner===o.key&&!v.hidden);
+    const likes=vids.reduce((n,v)=>n+v.likes.length,0),R=liveOf(o);
+    return{name:o.name,bio:p.bio,icon:p.icon||null,banner:p.banner|0,subs:p.subN,likes,views:vids.reduce((n,v)=>n+v.views,0),nv:vids.filter(v=>v.type==='video').length,ns:vids.filter(v=>v.type!=='video').length,
+      verified:!!p.verified,joined:o.created||0,staff:shownStaff(o)||'',pass:{on:!!p.pass.on,price:p.pass.price|0},emotes:p.emotes.map(e=>({id:e.id,name:e.name})),
+      mods:p.mods.map(nameOf),me:!!a&&a.key===o.key,subbed:!!a&&subTo(a).includes(o.key),hasPass:hasPass(a,o),isMod:isChMod(a,o),bans:a&&a.key===o.key?p.bans.map(nameOf):undefined,
+      live:R&&!R.priv?{code:R.code,title:R.title,n:R.members.size,game:R.game}:null,
+      sched:db.sched.filter(x=>x.owner===o.key&&x.at>now()-3600e3).map(x=>schView(x,a))}}
+  const schView=(x,a)=>({id:x.id,title:x.title,game:x.game,at:x.at,by:nameOf(x.owner),remind:!!a&&x.rem.includes(a.key),n:x.rem.length});
+  /* little pop-up notices with a button, to whoever is online */
+  const notify=(k,o)=>{const x=online.get(k);if(x)x.send({t:'nt',...o})};
+  function notifySubs(o,msg){for(const x of online.values())if(x.acct&&subTo(x.acct).includes(o.key))x.send({t:'nt',...msg})}
+  function chMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'ch.res',req:m.req,ok,err,...(extra||{})});
+    switch(m.t){
+      case'ch.get':{const o=acctByName(m.name);if(!o)return reply(false,'No channel with that name.');return reply(true,'',{ch:chView(o,c)})}
+      case'ch.list':{   /* channels to discover: most subscribers, and the ones you follow */
+        const all=Object.values(db.accounts).filter(o=>o.prof&&(o.prof.subN>0||Object.values(db.vids).some(v=>v.owner===o.key)));
+        const top=all.sort((x,y)=>(y.prof.subN|0)-(x.prof.subN|0)).slice(0,24).map(o=>({name:o.name,subs:o.prof.subN|0,verified:!!o.prof.verified,icon:o.prof.icon||null}));
+        const mine=a?subTo(a).map(k=>db.accounts[k]).filter(Boolean).map(o=>({name:o.name,subs:prof(o).subN,verified:!!prof(o).verified,live:!!(liveOf(o)&&!liveOf(o).priv)})):[];
+        return reply(true,'',{top,mine})}
+      case'ch.sub':{if(!a)return reply(false,'Sign in to subscribe.');const o=acctByName(m.name);if(!o||o===a)return;const L=subTo(a),i=L.indexOf(o.key);
+        if(m.on&&i<0){if(L.length>=500)return reply(false,'You follow a lot of channels already.');L.push(o.key);prof(o).subN++;notify(o.key,{kind:'sub',text:a.name+' subscribed to your channel'})}
+        else if(!m.on&&i>=0){L.splice(i,1);prof(o).subN=Math.max(0,prof(o).subN-1)}touch();return reply(true,'',{subs:prof(o).subN,subbed:L.includes(o.key)})}
+      case'ch.edit':{if(!a)return;if(silenced(c))return;const p=prof(a);
+        if(typeof m.bio==='string')p.bio=filter(m.bio,400);
+        if(m.banner!=null)p.banner=Math.max(0,Math.min(BANNERS-1,m.banner|0));
+        if(m.icon!==undefined){const ic=m.icon;if(!ic)p.icon=null;else if(ic.t==='emoji'||ic.t==='letter'){p.icon={t:ic.t,v:clean(ic.v,8),c:/^#[0-9a-f]{6}$/i.test(ic.c)?ic.c:'#F5B700',ver:((p.icon&&p.icon.ver)||0)+1}}
+          if(p.icon)iconMap[a.name]=p.icon.ver;else delete iconMap[a.name];for(const x of conns.values())x.send({t:'site.icon',name:a.name,v:iconMap[a.name]||0})}
+        if(m.pass){p.pass.on=!!m.pass.on;p.pass.price=Math.max(10,Math.min(10000,m.pass.price|0))}
+        touch();refreshLive(a);return reply(true,'',{ch:chView(a,c)})}
+      case'ch.mod':{if(!a)return;const o=acctByName(m.name);if(!o||o===a)return reply(false,'No player with that name.');const p=prof(a);p.mods=p.mods.filter(k=>k!==o.key);if(m.on){if(p.mods.length>=20)return reply(false,'Up to 20 moderators.');p.mods.push(o.key);notify(o.key,{kind:'mod',text:a.name+' made you a moderator of their channel'})}touch();return reply(true,'',{ch:chView(a,c)})}
+      case'ch.ban':{if(!a)return;const o=acctByName(m.name);if(!o||o===a)return reply(false,'No player with that name.');const p=prof(a);p.bans=p.bans.filter(k=>k!==o.key);if(m.on){p.bans.push(o.key);const R=liveOf(a);if(R){for(const x of R.members.values())if(x.c.acct&&x.c.acct.key===o.key){x.c.send({t:'pl.end',code:R.code,why:'You were banned from this channel.'});plLeave(x.c,true)}}}touch();return reply(true,'',{ch:chView(a,c)})}
+      case'ch.emdel':{if(!a)return;const p=prof(a);const e=p.emotes.find(x=>x.id===String(m.id));if(!e)return;p.emotes=p.emotes.filter(x=>x!==e);try{fs.unlinkSync(path.join(MEDIA,'e_'+e.id+'.'+e.ext))}catch(_){}touch();refreshLive(a);return reply(true,'',{ch:chView(a,c)})}
+      case'ch.pass':{if(!a)return reply(false,'Sign in first.');const o=acctByName(m.name);if(!o||o===a)return;const p=prof(o);if(!p.pass.on)return reply(false,'This channel has no pass.');
+        const price=p.pass.price|0;if(a.coins<price)return reply(false,'You need '+price+' coins.');
+        X.addCoins(a,-price,'Channel pass: '+o.name);X.addCoins(o,Math.floor(price*0.9),a.name+' bought your channel pass');a.passes=a.passes||{};a.passes[o.key]=Math.max(now(),a.passes[o.key]||0)+30*864e5;touch();
+        X.walletPush(c,a);const oc=online.get(o.key);if(oc){X.walletPush(oc,o);oc.send({t:'nt',kind:'pass',text:a.name+' bought your channel pass (+'+Math.floor(price*0.9)+' coins)'})}
+        refreshLive(o);return reply(true,'',{ch:chView(o,c)})}
+      case'ch.sched':{if(!a)return;if(silenced(c))return;const at=+m.at;if(!(at>now()&&at<now()+60*864e5))return reply(false,'Pick a time in the next 60 days.');
+        if(db.sched.filter(x=>x.owner===a.key&&x.at>now()).length>=5)return reply(false,'Up to 5 upcoming streams.');
+        const x={id:rid(4),owner:a.key,title:filter(m.title,80)||a.name+'\'s stream',game:filter(m.game,60),at,rem:[]};db.sched.push(x);db.sched=db.sched.filter(y=>y.at>now()-86400e3).slice(-300);touch();
+        notifySubs(a,{kind:'sched',text:a.name+' scheduled a stream: '+x.title,ch:a.name});return reply(true,'',{ch:chView(a,c)})}
+      case'ch.unsched':{if(!a)return;db.sched=db.sched.filter(x=>!(x.id===String(m.id)&&(x.owner===a.key||isStaff(c))));touch();return reply(true)}
+      case'ch.remind':{if(!a)return reply(false,'Sign in first.');const x=db.sched.find(y=>y.id===String(m.id));if(!x)return;x.rem=x.rem.filter(k=>k!==a.key);if(m.on)x.rem.push(a.key);touch();return reply(true,'',{s:schView(x,a)})}
+      case'ch.upcoming':return reply(true,'',{list:db.sched.filter(x=>x.at>now()-3600e3).sort((x,y)=>x.at-y.at).slice(0,30).map(x=>({...schView(x,a),icon:prof(db.accounts[x.owner]||{}).icon||null}))})
+    }}
+  /* the time a stream was scheduled for has come: remind people */
+  setInterval(()=>{const t=now();for(const x of db.sched){if(x.told||x.at>t)continue;x.told=true;for(const k of x.rem)notify(k,{kind:'sched',text:nameOf(x.owner)+'\'s stream "'+x.title+'" is starting',ch:nameOf(x.owner)})}},30000).unref();
+
+  /* =====================================================================
+     VIDEOS, SHORTS and CLIPS: uploaded over HTTP, listed and liked over the socket
+     ===================================================================== */
+  const vidView=(v,a)=>({id:v.id,type:v.type,title:v.title,by:nameOf(v.owner),icon:prof(db.accounts[v.owner]||{}).icon||null,verified:!!prof(db.accounts[v.owner]||{}).verified,
+    at:v.at,dur:v.dur,w:v.w,h:v.h,views:v.views,likes:v.likes.length,saves:v.saves|0,nc:v.cm.length,ext:v.ext,thumb:!!v.thumb,game:v.game||'',pick:!!(S.pick&&S.pick.kind==='video'&&S.pick.id===v.id),
+    liked:!!a&&v.likes.includes(a.key),saved:!!a&&Array.isArray(a.saved)&&a.saved.includes(v.id)});
+  function vdMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'vd.res',req:m.req,ok,err,...(extra||{})});
+    const v=m.id!=null?db.vids[String(m.id)]:null;
+    switch(m.t){
+      case'vd.list':{let L=Object.values(db.vids).filter(x=>!x.hidden);
+        if(m.type==='short')L=L.filter(x=>x.type!=='video');else if(m.type==='video')L=L.filter(x=>x.type==='video');
+        if(m.by){const o=acctByName(m.by);L=o?L.filter(x=>x.owner===o.key):[]}
+        if(m.subs){if(!a)return reply(true,'',{list:[]});const s2=subTo(a);L=L.filter(x=>s2.includes(x.owner))}
+        if(m.saved){if(!a)return reply(true,'',{list:[]});const s2=a.saved||[];L=L.filter(x=>s2.includes(x.id))}
+        if(m.liked){if(!a)return reply(true,'',{list:[]});L=L.filter(x=>x.likes.includes(a.key))}
+        if(m.q){const q=String(m.q).toLowerCase().slice(0,40);L=L.filter(x=>(x.title+' '+x.desc+' '+nameOf(x.owner)+' '+(x.game||'')).toLowerCase().includes(q))}
+        const hot=x=>(x.views+x.likes.length*8+(x.saves|0)*10)/Math.pow((now()-x.at)/3600e3+2,1.3);
+        L.sort(m.sort==='top'?(x,y)=>(y.views+y.likes.length*5)-(x.views+x.likes.length*5):m.sort==='hot'?(x,y)=>hot(y)-hot(x):(x,y)=>y.at-x.at);
+        return reply(true,'',{list:L.slice(0,Math.min(120,m.n|0||60)).map(x=>vidView(x,a))})}
+      case'vd.get':{if(!v||(v.hidden&&!isStaff(c)))return reply(false,'That video was removed.');
+        const vk=(a?a.key:c.ip)+'|'+v.id,t=now();if(!viewSeen.has(vk)||t-viewSeen.get(vk)>3600e3){viewSeen.set(vk,t);v.views++;touch()}
+        return reply(true,'',{v:{...vidView(v,a),desc:v.desc,cm:v.cm.slice(-200).map(x=>({id:x.id,f:nameOf(x.f),t:x.t,ts:x.ts,st:x.st||''})),ch:chView(db.accounts[v.owner]||{name:'?'},c)}})}
+      case'vd.like':{if(!a)return reply(false,'Sign in to like videos.');if(!v)return;const i=v.likes.indexOf(a.key);if(m.on&&i<0){v.likes.push(a.key);if(v.owner!==a.key&&v.likes.length%5===1)notify(v.owner,{kind:'like',text:a.name+' liked "'+v.title+'"',vid:v.id})}else if(!m.on&&i>=0)v.likes.splice(i,1);touch();return reply(true,'',{likes:v.likes.length,liked:v.likes.includes(a.key)})}
+      case'vd.save':{if(!a)return reply(false,'Sign in to save videos.');if(!v)return;a.saved=Array.isArray(a.saved)?a.saved:[];const i=a.saved.indexOf(v.id);
+        if(m.on&&i<0){a.saved.push(v.id);v.saves=(v.saves|0)+1}else if(!m.on&&i>=0){a.saved.splice(i,1);v.saves=Math.max(0,(v.saves|0)-1)}touch();return reply(true,'',{saves:v.saves,saved:a.saved.includes(v.id)})}
+      case'vd.comment':{if(!a)return reply(false,'Sign in to comment.');if(silenced(c))return;if(!v)return;const o=db.accounts[v.owner];if(o&&prof(o).bans.includes(a.key))return reply(false,'This channel blocked you from commenting.');
+        if(slow(c))return reply(false,'Slow down.');const t=filter(m.text,400);if(!t)return;const x={id:rid(4),f:a.key,t,ts:now(),st:shownStaff(a)||''};v.cm.push(x);if(v.cm.length>500)v.cm.shift();touch();
+        if(v.owner!==a.key)notify(v.owner,{kind:'comment',text:a.name+' commented on "'+v.title+'": '+t.slice(0,60),vid:v.id});return reply(true,'',{c:{id:x.id,f:a.name,t:x.t,ts:x.ts,st:x.st}})}
+      case'vd.cdel':{if(!a||!v)return;const i=v.cm.findIndex(x=>x.id===String(m.cid));if(i<0)return;const x=v.cm[i];const o=db.accounts[v.owner];
+        if(!(x.f===a.key||v.owner===a.key||isStaff(c)||(o&&isChMod(a,o))))return reply(false,'You cannot delete that comment.');v.cm.splice(i,1);touch();return reply(true)}
+      case'vd.edit':{if(!a||!v||v.owner!==a.key)return;if(m.title!=null)v.title=filter(m.title,100)||v.title;if(m.desc!=null)v.desc=filter(m.desc,2000);touch();return reply(true)}
+      case'vd.del':{if(!a||!v)return;if(!(v.owner===a.key||isStaff(c)))return reply(false,'Only the owner or staff can delete this.');
+        if(v.owner!==a.key)audit('video removed',nameOf(v.owner),v.title);delVid(v);return reply(true)}
+    }}
+  const viewSeen=new Map();setInterval(()=>{const t=now();for(const[k,x]of viewSeen)if(t-x>3600e3)viewSeen.delete(k)},600e3).unref();
+  function delVid(v){delete db.vids[v.id];for(const f of[v.id+'.'+v.ext,v.id+'.jpg'])try{fs.unlinkSync(path.join(MEDIA,f))}catch(_){}touch()}
+  function mediaUsed(){let n=0;for(const v of Object.values(db.vids))n+=v.size||0;return n}
+
+  /* =====================================================================
+     SITE EVENTS: themes, a banner, coin rain, giveaways, codes, word filter, featured pick, verified channels
+     ===================================================================== */
+  const THEMES=['none','winter','halloween','love','neon','gold','party','spring','space','summer'];
+  const siteState=()=>({t:'site.state',theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
+  const everyone=o=>{for(const x of conns.values())x.send(o)};
+  let rain=null;
+  function siteMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'site.res',req:m.req,ok,err,...(extra||{})});
+    if(m.t==='site.catch'){if(!a||!rain||rain.end<now()||String(m.id)!==rain.id)return;const got=rain.got.get(a.key)||{n:0,t:0};const t=now();if(t-got.t<180||got.n>=rain.max)return;
+      got.n++;got.t=t;rain.got.set(a.key,got);X.addCoins(a,rain.per,'Coin rain');X.walletPush(c,a);return}
+    if(m.t==='site.redeem'){if(!a)return reply(false,'Sign in to redeem codes.');const cd=clean(m.code,24).toUpperCase().replace(/\s+/g,'');const x=S.codes[cd];
+      if(!x||(x.exp&&x.exp<now()))return reply(false,'That code does not work.');if(x.used.includes(a.key))return reply(false,'You already used this code.');if(x.used.length>=x.uses)return reply(false,'That code has been used up.');
+      x.used.push(a.key);X.addCoins(a,x.coins,'Code '+cd);touch();X.walletPush(c,a);return reply(true,'',{coins:x.coins})}
+    if(m.t==='site.get')return c.send(siteState());}
+  function admMsg(c,m){const lvl=staffLevel(c);const reply=(ok,err,extra)=>c.send({t:'adm.res',req:m.req,ok,err,...(extra||{})});
+    if(lvl<1)return reply(false,'Staff only.');const own=()=>{if(lvl<2){reply(false,'Only the owner can do that.');return true}return false};
+    switch(m.t){
+      case'adm.theme':{if(own())return;const v=THEMES.includes(m.v)?m.v:'none';S.theme=v;touch();audit('site theme',v,'');everyone(siteState());return reply(true)}
+      case'adm.banner':{if(own())return;S.banner=m.text?{text:clean(m.text,160),color:/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#F5B700',link:['watch','place','friends','games','rewards'].includes(m.link)?m.link:''}:null;touch();audit('site banner',S.banner?S.banner.text:'cleared','');everyone(siteState());return reply(true)}
+      case'adm.rain':{if(own())return;const secs=Math.max(5,Math.min(60,m.secs|0||20)),per=Math.max(1,Math.min(100,m.per|0||5)),max=Math.max(1,Math.min(200,m.max|0||20));
+        rain={id:rid(3),end:now()+secs*1000,per,max,got:new Map()};audit('coin rain',secs+'s',per+' coins each, up to '+max);everyone({t:'site.rain',id:rain.id,left:secs*1000,per});return reply(true)}
+      case'adm.giveaway':{if(own())return;const coins=Math.max(1,Math.min(100000,m.coins|0));const pool=[...online.values()].filter(x=>x.acct&&staffLevel(x)<1);
+        if(!pool.length)return reply(false,'Nobody (who is not staff) is signed in right now.');const w=pool[crypto.randomInt(pool.length)];X.addCoins(w.acct,coins,'Giveaway');X.walletPush(w,w.acct);
+        audit('giveaway',w.acct.name,coins+' coins');everyone({t:'site.winner',name:w.acct.name,coins});return reply(true,'',{name:w.acct.name})}
+      case'adm.giveall':{if(own())return;const coins=Math.max(1,Math.min(100000,m.coins|0));let n=0;for(const x of online.values()){if(!x.acct)continue;X.addCoins(x.acct,coins,'Gift from the owner');X.walletPush(x,x.acct);x.send({t:'nt',kind:'gift',text:'The owner gave everyone online '+coins+' coins!'});n++}
+        audit('gave everyone online',n+' people',coins+' coins');return reply(true,'',{n})}
+      case'adm.fx':{const k=['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti';everyone({t:'site.fx',k});return reply(true)}
+      case'adm.codes':return reply(true,'',{codes:Object.entries(S.codes).map(([k,x])=>({code:k,coins:x.coins,uses:x.uses,used:x.used.length,exp:x.exp||0}))});
+      case'adm.code':{if(own())return;let cd=clean(m.code,20).toUpperCase().replace(/[^A-Z0-9]/g,'');if(!cd)cd=Array.from({length:8},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[crypto.randomInt(31)]).join('');
+        if(S.codes[cd])return reply(false,'That code already exists.');S.codes[cd]={coins:Math.max(1,Math.min(1e6,m.coins|0)),uses:Math.max(1,Math.min(100000,m.uses|0||1)),used:[],exp:m.days>0?now()+m.days*864e5:0};touch();audit('code made',cd,S.codes[cd].coins+' coins x'+S.codes[cd].uses);return reply(true,'',{code:cd})}
+      case'adm.codedel':{if(own())return;delete S.codes[clean(m.code,24)];touch();return reply(true)}
+      case'adm.words':{const w=clean(m.word,30).toLowerCase();if(!w)return reply(true,'',{words:S.words});
+        if(m.on){if(!S.words.includes(w)){S.words.push(w);if(!BAD.includes(w))BAD.push(w)}}else{S.words=S.words.filter(x=>x!==w);const i=BAD.indexOf(w);if(i>=0)BAD.splice(i,1)}touch();audit(m.on?'filter word added':'filter word removed',w,'');return reply(true,'',{words:S.words})}
+      case'adm.verify':{const o=acctByName(m.name);if(!o)return reply(false,'No channel with that name.');prof(o).verified=!!m.on;touch();audit(m.on?'channel verified':'verification removed',o.name,'');return reply(true)}
+      case'adm.pick':{if(!m.kind)S.pick=null;else if(m.kind==='video'){const v=db.vids[String(m.id)];if(!v)return reply(false,'No video with that id.');S.pick={kind:'video',id:v.id,title:v.title,by:nameOf(v.owner)}}
+        else if(m.kind==='channel'){const o=acctByName(m.id);if(!o)return reply(false,'No channel with that name.');S.pick={kind:'channel',id:o.name,title:o.name,by:o.name}}else return;touch();everyone(siteState());return reply(true)}
+      case'adm.media':return reply(true,'',{used:mediaUsed(),max:MEDIA_MAX,list:Object.values(db.vids).sort((x,y)=>y.at-x.at).slice(0,80).map(v=>({...vidView(v,null),size:v.size,hidden:!!v.hidden}))});
+      case'adm.vhide':{const v=db.vids[String(m.id)];if(!v)return;v.hidden=!!m.on;touch();audit(m.on?'video hidden':'video shown',nameOf(v.owner),v.title);return reply(true)}
+      case'adm.vdel':{const v=db.vids[String(m.id)];if(!v)return;audit('video deleted',nameOf(v.owner),v.title);delVid(v);return reply(true)}
+      case'adm.dm':{if(own())return;const o=acctByName(m.name);if(!o)return reply(false,'No player with that name.');const text=clean(m.text,300);if(!text)return;notify(o.key,{kind:'owner',text:'Message from the owner: '+text});audit('owner message',o.name,text);return reply(true,'',{online:online.has(o.key)})}
+      case'adm.stats':return reply(true,'',{servers:Object.keys(db.sv).length,rooms:plRooms.size,videos:Object.keys(db.vids).length,pixels:Object.values(P.n).reduce((x,y)=>x+y,0),online:online.size,conns:conns.size,accounts:Object.keys(db.accounts).length,used:mediaUsed()});
+    }}
+
+  /* =====================================================================
+     LIVE ROOMS: a host plays a game from the library and streams it. Viewers watch, talk in voice, chat and
+     send emoji. The host and moderators hand out controllers, remove and kick people. Winner stays on.
+     Rooms start unlisted (code and invites only); the host can make them public on Watch.
+     Video, voice and inputs go straight between the host and each viewer (WebRTC); the server keeps the room.
+     ===================================================================== */
+  const plRooms=new Map(),PL_MAX=16,SLOTS=['watch','all','p1','p2'];
   const plCode=()=>{let s;do{s=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[crypto.randomInt(23)]).join('')}while(plRooms.has(s));return s};
-  const plPub=R=>({code:R.code,game:R.game,host:R.host.acct?R.host.acct.name:R.hostName,n:R.members.size,max:PL_MAX,at:R.at,streak:R.streak,playing:R.hostPlays});
-  function plState(R){const mem=[...R.members.values()].map(x=>({id:x.c.id,name:x.name,slot:x.slot,host:x.c===R.host}));
-    const o={t:'pl.state',code:R.code,game:R.game,host:R.host.id,hostPlays:R.hostPlays,members:mem,queue:R.queue.slice(),streak:R.streak,priv:R.priv,max:PL_MAX};
-    for(const x of R.members.values())x.c.send(o)}
-  function plSay(R,from,text,sys){const msg={f:from,t:text,ts:now(),sys:!!sys};R.chat.push(msg);if(R.chat.length>60)R.chat.shift();for(const x of R.members.values())x.c.send({t:'pl.chat',code:R.code,m:msg})}
-  function plLeave(c,quiet){const R=c.pl&&plRooms.get(c.pl);c.pl=null;if(!R)return;const me=R.members.get(c.id);R.members.delete(c.id);R.queue=R.queue.filter(id=>id!==c.id);
-    if(c===R.host){plRooms.delete(R.code);for(const x of R.members.values()){x.c.pl=null;x.c.send({t:'pl.end',code:R.code,why:quiet?'':'The host closed the room.'})}return}
+  const plPub=R=>({code:R.code,game:R.game,title:R.title,host:R.hostName,icon:R.owner&&db.accounts[R.owner]?prof(db.accounts[R.owner]).icon||null:null,verified:!!(R.owner&&db.accounts[R.owner]&&prof(db.accounts[R.owner]).verified),
+    n:R.members.size,max:PL_MAX,at:R.at,streak:R.streak,playing:R.hostPlays});
+  const ownerOf=R=>db.accounts[R.owner]||null;
+  function canMod(R,c){if(c===R.host||R.mods.has(c.id)||isStaff(c))return true;const o=ownerOf(R);return!!(o&&c.acct&&prof(o).mods.includes(c.acct.key))}
+  function plState(R){const o=ownerOf(R),p=o?prof(o):null;const mem=[...R.members.values()].map(x=>({id:x.c.id,name:x.name,slot:x.slot,host:x.c===R.host,mod:x.c!==R.host&&canMod(R,x.c),pass:!!(o&&x.c.acct&&hasPass(x.c.acct,o)),mic:!!x.mic}));
+    const base={t:'pl.state',code:R.code,game:R.game,title:R.title,host:R.host.id,hostName:R.hostName,hostPlays:R.hostPlays,allCtl:R.allCtl,members:mem,queue:R.queue.slice(),streak:R.streak,priv:R.priv,max:PL_MAX,
+      emotes:p?p.emotes.map(e=>({id:e.id,name:e.name,ext:e.ext})):[],pass:p?{on:!!p.pass.on,price:p.pass.price}:null};
+    for(const x of R.members.values())x.c.send({...base,me:{mod:canMod(R,x.c),pass:!!(o&&x.c.acct&&hasPass(x.c.acct,o))}})}
+  function plSay(R,from,text,sys,st){const msg={id:rid(3),f:from,t:text,ts:now(),sys:!!sys,st:st||''};R.chat.push(msg);if(R.chat.length>80)R.chat.shift();for(const x of R.members.values())x.c.send({t:'pl.chat',code:R.code,m:msg})}
+  function plLeave(c,quiet){const R=c.pl&&plRooms.get(c.pl);c.pl=null;if(!R)return;const me=R.members.get(c.id);R.members.delete(c.id);R.queue=R.queue.filter(id=>id!==c.id);R.mods.delete(c.id);
+    if(c===R.host){plRooms.delete(R.code);for(const x of R.members.values()){x.c.pl=null;x.c.send({t:'pl.end',code:R.code,why:quiet?'':'The host ended the stream.'})}return}
     if(me&&me.slot!=='watch'){const nx=R.queue.shift();if(nx&&R.members.has(nx))R.members.get(nx).slot=me.slot}
     R.host.send({t:'pl.gone',peer:c.id});if(me)plSay(R,'',me.name+' left',true);plState(R)}
   const plName=c=>c.acct?c.acct.name:clean(c.guestName,20)||'Guest';
+  /* custom emotes (:name:) work only for the channel owner, its moderators and pass holders */
+  function emoteFilter(R,c,text){const o=ownerOf(R);if(!o)return text;const p=prof(o);if(!p.emotes.length)return text;const ok=c.acct&&(hasPass(c.acct,o)||isChMod(c.acct,o));
+    if(ok)return text;return text.replace(/:([a-z0-9_]{2,20}):/gi,(w,n)=>p.emotes.some(e=>e.name.toLowerCase()===n.toLowerCase())?n:w)}
   function plMsg(c,m){
     const reply=(ok,err,extra)=>c.send({t:'pl.res',req:m.req,ok,err,...(extra||{})});
     if(m.t==='pl.list'){return c.send({t:'pl.rooms',rooms:[...plRooms.values()].filter(R=>!R.priv).sort((a,b)=>b.members.size-a.members.size).slice(0,40).map(plPub)})}
     if(m.t==='pl.create'){
       if(c.acct&&c.acct.ban>now())return reply(false,'You are banned for '+banLeft(c.acct.ban-now())+'.');
-      if(!c.acct)return reply(false,'Sign in to host a room.');
+      if(!c.acct)return reply(false,'Sign in to go live.');
       plLeave(c,true);if(plRooms.size>=150)return reply(false,'Too many rooms are open. Try again soon.');
       const g=m.game||{};const game={id:clean(g.id,40),name:clean(g.name,60)||'A game',thumb:clean(g.thumb,200)};
-      const R={code:plCode(),host:c,hostName:plName(c),game,priv:!!m.priv,members:new Map(),queue:[],chat:[],at:now(),streak:null,hostPlays:true};
+      const R={code:plCode(),host:c,owner:c.acct.key,hostName:plName(c),game,title:filter(m.title,80)||game.name,priv:m.pub?false:true,members:new Map(),queue:[],chat:[],at:now(),streak:null,hostPlays:true,allCtl:false,mods:new Set(),muted:new Map(),kicked:new Set()};
       R.members.set(c.id,{c,name:plName(c),slot:'all'});plRooms.set(R.code,R);c.pl=R.code;
-      reply(true,'',{code:R.code});plState(R);plSay(R,'','Room open. Share the code '+R.code+' so friends can join.',true);return}
+      db.sched.forEach(x=>{if(x.owner===c.acct.key&&!x.live&&Math.abs(x.at-now())<3*3600e3){x.live=true;x.told=true;for(const k of x.rem)notify(k,{kind:'live',text:R.hostName+' is live: '+R.title,code:R.code})}});
+      if(!R.priv)notifySubs(c.acct,{kind:'live',text:R.hostName+' is live: '+R.title,code:R.code});
+      reply(true,'',{code:R.code});plState(R);plSay(R,'',R.priv?'You are live, but only people with the code '+R.code+' or an invite can join. Make it public to show it on Watch.':'You are live on Watch. Code: '+R.code,true);return}
     if(m.t==='pl.join'){
       if(c.acct&&c.acct.ban>now())return reply(false,'You are banned for '+banLeft(c.acct.ban-now())+'.');
-      const R=plRooms.get(clean(m.code,6).toUpperCase());if(!R)return reply(false,'No room with that code. It may have closed.');
+      const R=plRooms.get(clean(m.code,6).toUpperCase());if(!R)return reply(false,'No live room with that code. It may have ended.');
       if(R.members.has(c.id))return reply(true,'',{code:R.code});if(R.members.size>=PL_MAX)return reply(false,'That room is full.');
-      if((R.kicked||new Set()).has(c.acct?c.acct.key:c.ip))return reply(false,'The host removed you from this room.');
+      const o=ownerOf(R);if(c.acct&&o&&prof(o).bans.includes(c.acct.key))return reply(false,'You are banned from this channel.');
+      if(R.kicked.has(c.acct?c.acct.key:c.ip))return reply(false,'You were removed from this room.');
       plLeave(c,true);if(!c.acct)c.guestName=clean(m.name,20)||'Guest';
-      R.members.set(c.id,{c,name:plName(c),slot:'watch'});c.pl=R.code;
+      R.members.set(c.id,{c,name:plName(c),slot:R.allCtl?'all':'watch'});c.pl=R.code;
       reply(true,'',{code:R.code,chat:R.chat});R.host.send({t:'pl.joined',peer:c.id,name:plName(c)});plSay(R,'',plName(c)+' joined',true);plState(R);return}
     const R=c.pl&&plRooms.get(c.pl);if(!R)return;
     if(m.t==='pl.leave')return plLeave(c);
-    if(m.t==='pl.signal'){const to=R.members.get(String(m.to||''));if(!to||to.c===c)return;if(c!==R.host&&to.c!==R.host)return;   /* only host <-> guest */
+    if(m.t==='pl.signal'){const to=R.members.get(String(m.to||''));if(!to||to.c===c)return;if(c!==R.host&&to.c!==R.host)return;
       if(JSON.stringify(m.data||null).length>X.LIM.rpcMax)return;to.c.send({t:'pl.signal',from:c.id,data:m.data});return}
-    if(m.t==='pl.chat'){if(silenced(c)&&c.acct)return;if(!c.acct&&c.muteUntil>now())return;if(slow(c))return;const text=filter(m.text,200);if(!text)return;plSay(R,plName(c),text);return}
+    if(m.t==='pl.chat'){if(c.acct&&silenced(c))return;if(!c.acct&&c.muteUntil>now())return;if((R.muted.get(c.id)||0)>now())return c.send({t:'notice',text:'A moderator timed you out for a few minutes.'});if(slow(c))return;
+      let text=filter(m.text,200);if(!text)return;text=emoteFilter(R,c,text);plSay(R,plName(c),text,false,c===R.host?'host':canMod(R,c)?'mod':(ownerOf(R)&&c.acct&&hasPass(c.acct,ownerOf(R))?'pass':''));return}
+    if(m.t==='pl.react'){const t=now();c.rxT=(c.rxT||[]).filter(x=>t-x<2000);if(c.rxT.length>=8)return;c.rxT.push(t);let e=String(m.e||'').slice(0,24);
+      if(/^:[a-z0-9_]{2,20}:$/i.test(e)){const o=ownerOf(R);const em=o&&prof(o).emotes.find(x=>':'+x.name.toLowerCase()+':'===e.toLowerCase());if(!em||!(c.acct&&(hasPass(c.acct,o)||isChMod(c.acct,o))))return;e={id:em.id,ext:em.ext}}
+      else if(!/^[\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}]{1,8}$/u.test(e))return;
+      for(const x of R.members.values())x.c.send({t:'pl.fx',code:R.code,e,from:plName(c)});return}
     if(m.t==='pl.queue'){const me=R.members.get(c.id);if(!me||c===R.host)return;const i=R.queue.indexOf(c.id);if(m.on&&i<0&&me.slot==='watch')R.queue.push(c.id);else if(!m.on&&i>=0)R.queue.splice(i,1);plState(R);return}
-    /* everything below is the host's */
-    if(c!==R.host)return;
+    if(m.t==='pl.mic'){const me=R.members.get(c.id);if(me){me.mic=!!m.on;plState(R)}return}
+    /* host and moderators */
+    if(!canMod(R,c))return;
     if(m.t==='pl.slot'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;const sl=SLOTS.includes(m.slot)?m.slot:'watch';
-      if(sl!=='watch'&&sl!=='all')for(const y of R.members.values())if(y!==x&&y.slot===sl){y.slot='watch'}
-      x.slot=sl;R.queue=R.queue.filter(id=>id!==x.c.id);plState(R);return}
-    if(m.t==='pl.hostplays'){R.hostPlays=!!m.v;plState(R);return}
-    if(m.t==='pl.result'){   /* winner stays on: the side that lost hands its controller to the next in line */
-      const win=String(m.winner);const sides=[...R.members.values()].filter(x=>x.slot==='p1'||x.slot==='p2'||x.slot==='all');
-      const winner=win==='host'?{name:R.members.get(R.host.id).name}:R.members.get(win);if(!winner)return;
+      if(sl==='p1'||sl==='p2')for(const y of R.members.values())if(y!==x&&y.slot===sl){y.slot='watch'}
+      x.slot=sl;R.queue=R.queue.filter(id=>id!==x.c.id);if(sl!=='watch')x.c.send({t:'nt',kind:'ctl',text:'You have a controller now. Tap the game or press keys to play.'});plState(R);return}
+    if(m.t==='pl.result'){const win=String(m.winner);const sides=[...R.members.values()].filter(x=>x.slot==='p1'||x.slot==='p2'||x.slot==='all');
+      const winner=win==='host'?R.members.get(R.host.id):R.members.get(win);if(!winner)return;
       R.streak=R.streak&&R.streak.name===winner.name?{name:winner.name,n:R.streak.n+1}:{name:winner.name,n:1};
       for(const x of sides){if(x===winner||x.c===R.host)continue;const nx=R.queue.shift();if(nx&&R.members.has(nx)){const y=R.members.get(nx);y.slot=x.slot;x.slot='watch';R.queue.push(x.c.id);plSay(R,'',y.name+' is up next against '+winner.name,true)}}
-      plSay(R,'',winner.name+' wins'+(R.streak.n>1?' ('+R.streak.n+' in a row)':''),true);plState(R);return}
-    if(m.t==='pl.kick'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;R.kicked=R.kicked||new Set();R.kicked.add(x.c.acct?x.c.acct.key:x.c.ip);x.c.send({t:'pl.end',code:R.code,why:'The host removed you from the room.'});plLeave(x.c,true);return}
+      plSay(R,'',winner.name+' wins'+(R.streak.n>1?' ('+R.streak.n+' in a row)':''),true);for(const x of R.members.values())x.c.send({t:'pl.fx',code:R.code,e:'🏆',from:''});plState(R);return}
+    if(m.t==='pl.kick'||m.t==='pl.chban'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;if(canMod(R,x.c)&&c!==R.host&&!isStaff(c))return c.send({t:'notice',text:'Only the host can remove a moderator.'});
+      R.kicked.add(x.c.acct?x.c.acct.key:x.c.ip);if(m.t==='pl.chban'&&x.c.acct){const o=ownerOf(R);if(o){const p=prof(o);if(!p.bans.includes(x.c.acct.key))p.bans.push(x.c.acct.key);touch()}}
+      x.c.send({t:'pl.end',code:R.code,why:m.t==='pl.chban'?'You were banned from this channel.':'You were removed from the room.'});plSay(R,'',x.name+' was removed',true);plLeave(x.c,true);return}
+    if(m.t==='pl.timeout'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;R.muted.set(x.c.id,now()+5*60e3);plSay(R,'',x.name+' was timed out for 5 minutes',true);return}
+    if(m.t==='pl.chdel'){const i=R.chat.findIndex(x=>x.id===String(m.mid));if(i<0)return;R.chat.splice(i,1);for(const x of R.members.values())x.c.send({t:'pl.chdel',code:R.code,mid:String(m.mid)});return}
+    if(m.t==='pl.title'){R.title=filter(m.title,80)||R.title;plState(R);return}
+    /* the host only */
+    if(c!==R.host&&!isStaff(c))return;
+    if(m.t==='pl.mod'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;if(m.on)R.mods.add(x.c.id);else R.mods.delete(x.c.id);plSay(R,'',x.name+(m.on?' is now a moderator':' is no longer a moderator'),true);plState(R);return}
+    if(m.t==='pl.hostplays'){R.hostPlays=!!m.v;plState(R);return}
+    if(m.t==='pl.allctl'){R.allCtl=!!m.v;for(const x of R.members.values())if(x.c!==R.host)x.slot=R.allCtl?'all':'watch';R.queue=[];plSay(R,'',R.allCtl?'Everyone can control the game now':'Controls are back to the host',true);plState(R);return}
     if(m.t==='pl.game'){const g=m.game||{};R.game={id:clean(g.id,40),name:clean(g.name,60)||R.game.name,thumb:clean(g.thumb,200)};plState(R);return}
-    if(m.t==='pl.priv'){R.priv=!!m.v;plState(R);return}
+    if(m.t==='pl.priv'){const was=R.priv;R.priv=!!m.v;if(was&&!R.priv&&c.acct)notifySubs(c.acct,{kind:'live',text:R.hostName+' is live: '+R.title,code:R.code});plSay(R,'',R.priv?'The stream is unlisted now (code and invites only)':'The stream is public on Watch',true);plState(R);return}
   }
-  function plAdmin(c,m){if(staffLevel(c)<1)return;if(m.t==='pl.close'){const R=plRooms.get(String(m.code));if(!R)return;audit('play room closed',R.hostName,R.game.name);
+  function plAdmin(c,m){if(staffLevel(c)<1)return;if(m.t==='pl.close'){const R=plRooms.get(String(m.code));if(!R)return;audit('live room closed',R.hostName,R.game.name);
     for(const x of R.members.values()){x.c.pl=null;x.c.send({t:'pl.end',code:R.code,why:'Staff closed this room.'})}plRooms.delete(R.code)}
     if(m.t==='pl.all')c.send({t:'pl.rooms',all:true,rooms:[...plRooms.values()].map(R=>({...plPub(R),priv:R.priv}))})}
+
+  /* =====================================================================
+     HTTP: uploads (videos, thumbnails, icons, emotes) and serving them
+     ===================================================================== */
+  function acctOfReq(req){const t=String(req.headers['x-token']||'');if(!/^[0-9a-f]{64}$/.test(t))return null;const r=db.tokens[X.sha(t)];if(!r||r.exp<now())return null;return db.accounts[r.k]||null}
+  const upLog=new Map();
+  function readBody(req,max,cb){let n=0,parts=[],done=false;req.on('data',d=>{if(done)return;n+=d.length;if(n>max){done=true;cb(new Error('too big'));req.destroy();return}parts.push(d)});req.on('end',()=>{if(!done){done=true;cb(null,Buffer.concat(parts))}});req.on('error',e=>{if(!done){done=true;cb(e)}})}
+  const json=(res,code,o)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
+  const IMG={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'},VID={'video/webm':'webm','video/mp4':'mp4','video/quicktime':'mov','video/x-matroska':'webm'};
+  function sniffVideo(b){if(b.length<12)return'';if(b[0]===0x1a&&b[1]===0x45&&b[2]===0xdf&&b[3]===0xa3)return'webm';if(b.toString('latin1',4,8)==='ftyp')return'mp4';return''}
+  function sniffImg(b){if(b.length<12)return'';if(b[0]===0x89&&b[1]===0x50)return'png';if(b[0]===0xff&&b[1]===0xd8)return'jpg';if(b.toString('latin1',0,3)==='GIF')return'gif';if(b.toString('latin1',8,12)==='WEBP')return'webp';return''}
+  const svgEsc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
+  function http(req,res,p){
+    const u=new URL(req.url,'http://x');
+    if(p==='/place.bin'){res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Length':board.length});res.end(Buffer.from(board));return true}
+    if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){const f=p.slice(7);if(!/^[a-z0-9_]{4,40}\.(webm|mp4|mov|jpg|png|gif|webp)$/.test(f)){res.writeHead(404);res.end();return true}
+      const file=path.join(MEDIA,f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404,{'Cache-Control':'max-age=60'});return res.end()}X.sendFile(req,res,file,st)});return true}
+    if(p.startsWith('/av/')){const o=acctByName(decodeURIComponent(p.slice(4)));const ic=o&&prof(o).icon;if(!ic){res.writeHead(404,{'Cache-Control':'max-age=60'});res.end();return true}
+      if(ic.t==='img'){const file=path.join(MEDIA,'a_'+o.key+'.'+ic.ext);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
+      const txt=ic.t==='emoji'?ic.v:(ic.v||o.name).charAt(0).toUpperCase();
+      res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=300'});
+      res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+svgEsc(ic.c||'#F5B700')+'"/><text x="50" y="54" font-size="'+(ic.t==='emoji'?58:52)+'" text-anchor="middle" dominant-baseline="middle" font-family="Figtree,system-ui,sans-serif" font-weight="800" fill="#fff">'+svgEsc(txt)+'</text></svg>');return true}
+    if(p.startsWith('/api/')&&req.method==='POST'){
+      const a=acctOfReq(req);if(!a){json(res,401,{ok:false,err:'Sign in first.'});return true}
+      if(a.ban>now()){json(res,403,{ok:false,err:'You are banned.'});return true}
+      const t=now(),L=(upLog.get(a.key)||[]).filter(x=>t-x<3600e3);
+      if(p==='/api/video'){
+        if(L.length>=12){json(res,429,{ok:false,err:'You uploaded a lot this hour. Try again later.'});return true}
+        const type=['video','short','clip'].includes(u.searchParams.get('type'))?u.searchParams.get('type'):'video';
+        const max=(type==='video'?80:40)*1048576;if(mediaUsed()>MEDIA_MAX){json(res,507,{ok:false,err:'The site is out of space for videos. Ask the owner.'});return true}
+        readBody(req,max,(e,b)=>{if(e)return json(res,413,{ok:false,err:'That file is too big (max '+(max/1048576)+' MB).'});const ext=sniffVideo(b);if(!ext)return json(res,415,{ok:false,err:'Upload a webm or mp4 video.'});
+          const dur=Math.max(0,Math.min(36000,+u.searchParams.get('dur')||0));if(type!=='video'&&dur>62)return json(res,400,{ok:false,err:'Shorts and clips can be up to 60 seconds.'});
+          const id='v'+rid(6);fs.writeFile(path.join(MEDIA,id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false,err:'Could not save the video.'});
+            db.vids[id]={id,owner:a.key,type,title:filter(u.searchParams.get('title'),100)||'Untitled',desc:filter(u.searchParams.get('desc'),2000),at:now(),dur,w:Math.min(8000,+u.searchParams.get('w')|0),h:Math.min(8000,+u.searchParams.get('h')|0),
+              size:b.length,views:0,likes:[],saves:0,cm:[],ext,thumb:false,game:filter(u.searchParams.get('game'),60)};
+            L.push(t);upLog.set(a.key,L);touch();notifySubs(a,{kind:'video',text:a.name+' posted '+(type==='video'?'a video':'a short')+': '+db.vids[id].title,vid:id});json(res,200,{ok:true,id})})});return true}
+      if(p==='/api/thumb'){const v=db.vids[String(u.searchParams.get('id'))];if(!v||v.owner!==a.key){json(res,404,{ok:false});return true}
+        readBody(req,600*1024,(e,b)=>{if(e||sniffImg(b)!=='jpg')return json(res,400,{ok:false,err:'Thumbnail must be a JPEG under 600 KB.'});fs.writeFile(path.join(MEDIA,v.id+'.jpg'),b,er=>{if(!er){v.thumb=true;touch()}json(res,200,{ok:!er})})});return true}
+      if(p==='/api/avatar'){readBody(req,400*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Pick an image under 400 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, JPEG, WebP or GIF.'});
+          const pr=prof(a);for(const x of['png','jpg','webp','gif'])try{fs.unlinkSync(path.join(MEDIA,'a_'+a.key+'.'+x))}catch(_){}
+          fs.writeFile(path.join(MEDIA,'a_'+a.key+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.icon={t:'img',ext,ver:((pr.icon&&pr.icon.ver)||0)+1};iconMap[a.name]=pr.icon.ver;touch();
+            for(const x of conns.values())x.send({t:'site.icon',name:a.name,v:pr.icon.ver});json(res,200,{ok:true})})});return true}
+      if(p==='/api/emote'){const pr=prof(a);if(pr.emotes.length>=30){json(res,400,{ok:false,err:'Up to 30 emotes.'});return true}
+        const name=clean(u.searchParams.get('name'),20).toLowerCase().replace(/[^a-z0-9_]/g,'');if(name.length<2){json(res,400,{ok:false,err:'Name it with 2 to 20 letters or numbers.'});return true}
+        if(pr.emotes.some(x=>x.name===name)){json(res,400,{ok:false,err:'You already have an emote called '+name+'.'});return true}
+        readBody(req,400*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Emotes must be under 400 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, GIF or WebP.'});
+          const id=rid(5);fs.writeFile(path.join(MEDIA,'e_'+id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.emotes.push({id,name,ext});touch();refreshLive(a);json(res,200,{ok:true,id})})});return true}
+      json(res,404,{ok:false});return true}
+    if(p.startsWith('/emote/')){const f=p.slice(7);if(!/^[a-f0-9]{10}\.(png|gif|webp|jpg)$/.test(f)){res.writeHead(404);res.end();return true}
+      const file=path.join(MEDIA,'e_'+f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
+    return false}
 
   return{
     handle(c,m){const t=m.t;
       if(t.startsWith('sv.'))return svMsg(c,m);
       if(t.startsWith('place.'))return placeMsg(c,m);
+      if(t.startsWith('ch.'))return chMsg(c,m);
+      if(t.startsWith('vd.'))return vdMsg(c,m);
+      if(t.startsWith('site.'))return siteMsg(c,m);
+      if(t.startsWith('adm.'))return admMsg(c,m);
       if(t==='pl.close'||t==='pl.all')return plAdmin(c,m);
       if(t.startsWith('pl.'))return plMsg(c,m);},
     drop(c){try{plLeave(c)}catch(e){}c.placeOn=false},
     onAuth(c){try{svList(c)}catch(e){}},
-    vcAllowed,vcKeys,vcTitle,
-    http(req,res,p){
-      if(p==='/place.bin'){res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Length':board.length});return res.end(Buffer.from(board)),true}
-      return false},
+    onConnect(c){try{c.send(siteState())}catch(e){}},
+    vcAllowed,vcKeys,vcTitle,http,
     stats:()=>({servers:Object.keys(db.sv).length,rooms:plRooms.size,pixels:Object.values(P.n).reduce((a,b)=>a+b,0)})
   };
 };
+

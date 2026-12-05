@@ -592,6 +592,7 @@ function dmMsg(c,m){
   if(a.muted>Date.now()||c.muteUntil>Date.now())return c.send({t:'notice',text:'You are muted.'});
   const now=Date.now();c.dmT=(c.dmT||[]).filter(x=>now-x<10000);if(c.dmT.length>=6)return c.send({t:'notice',text:'Slow down a little.'});c.dmT.push(now);
   if(m.t==='dm.send'){let text=clean(m.text,300);for(const w of BAD)text=text.replace(new RegExp(w,'ig'),x=>'*'.repeat(x.length));if(!text)return;dmPush(a,o,{f:a.key,t:text,ts:now});return}
+  if(m.t==='dm.share'){const sk=['live','server','video','channel'].includes(m.kind)?m.kind:'';if(!sk)return;dmPush(a,o,{f:a.key,t:clean(m.title,80)||'Check this out',k:'share',sk,code:clean(m.code,40),ts:now});return}
   if(m.t==='dm.invite'){const pa=c.party&&parties.get(c.party);if(!pa)return c.send({t:'notice',text:'Make a party first.'});dmPush(a,o,{f:a.key,t:'Join my party!',k:'party',code:pa.code,ts:now});return}
 }
 /* ---------- group chats: up to 12 friends, kept on the server like DMs ---------- */
@@ -622,6 +623,7 @@ function gcMsg(c,m){
   if(a.muted>now||c.muteUntil>now)return reply(false,'You are muted.');
   c.gcT=(c.gcT||[]).filter(x=>now-x<10000);if(c.gcT.length>=8)return reply(false,'Slow down a little.');c.gcT.push(now);
   if(m.t==='gc.send'){let text=clean(m.text,300);for(const w of BAD)text=text.replace(new RegExp(w,'ig'),x=>'*'.repeat(x.length));if(!text)return;gcPush(g,{f:a.key,t:text,ts:now});return}
+  if(m.t==='gc.share'){const sk=['live','server','video','channel'].includes(m.kind)?m.kind:'';if(!sk)return;gcPush(g,{f:a.key,t:clean(m.title,80)||'Check this out',k:'share',sk,code:clean(m.code,40),ts:now});return reply(true)}
   if(m.t==='gc.invite'){const pa=c.party&&parties.get(c.party);if(!pa)return reply(false,'Make a party first.');gcPush(g,{f:a.key,t:'Join my party!',k:'party',code:pa.code,ts:now});return reply(true)}
   if(m.t==='gc.add'){const o=db.accounts[key(clean(m.name,24))];if(!o||a.friends[o.key]!=='friend')return reply(false,'You can only add your friends.');
     if(g.members.includes(o.key))return reply(false,o.name+' is already in the group.');if(g.members.length>=GC_MAX)return reply(false,'A group chat holds '+GC_MAX+' people.');
@@ -927,7 +929,7 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
-  if(t.startsWith('sv.')||t.startsWith('place.')||t.startsWith('pl.')){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(/^(sv|place|pl|ch|vd|site|adm)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}
@@ -1098,6 +1100,7 @@ const server=http.createServer((req,res)=>{
   if(p==='/games.json'){const L=library();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});return res.end(JSON.stringify({games:L.games,err:L.err||undefined}))}
   if(p==='/icons.json'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});return res.end(JSON.stringify({icons:iconList()}))}
   if(p==='/favicon.ico'){const f=path.join(LIB,'favicon.ico');return fs.stat(f,(e,st)=>{if(e){res.writeHead(404);return res.end()}sendFile(req,res,f,st)})}
+  if(FX&&FX.http(req,res,p))return;
   if((req.method==='GET'||req.method==='HEAD')&&serveLib(req,res,p))return;
   if(p.startsWith('/admin/')&&ADMIN){
     const tok=u.searchParams.get('token')||'',a=Buffer.from(tok),b=Buffer.from(ADMIN);
@@ -1123,7 +1126,6 @@ const server=http.createServer((req,res)=>{
       fs.readFile(tries[i],(e,d)=>{if(e)return next(i+1);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d)})};
     next(0);return;
   }
-  if(FX&&FX.http(req,res,p))return;
   res.writeHead(404,{'Content-Type':'text/plain'});res.end('not found');
 });
 server.on('upgrade',(req,socket)=>{
@@ -1140,12 +1142,12 @@ server.on('upgrade',(req,socket)=>{
   const c=new Conn(socket,ip);conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
   if((METERED_KEY||CF_TOKEN)&&Date.now()-iceCache.at>12*3600e3)refreshIce();
   c.send({t:'welcome',id:c.id,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay}});
-  eventInvite(c);
+  eventInvite(c);if(FX)FX.onConnect(c);
   if(poll){const left=Math.max(1,Math.ceil((poll.end-Date.now())/1000));c.send({t:'user.poll',poll:{id:poll.id,q:poll.q,a:poll.a,b:poll.b,by:poll.by,secs:left,left}})}
 });
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
 process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));
-loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,touch,banLeft,BAD,shownStaff,LIM})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
+loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
 const stop=()=>{for(const c of conns.values())c.kill(1001,'restarting');dirty=true;Promise.race([flush(),new Promise(r=>setTimeout(r,2500))]).then(()=>process.exit(0))};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);
