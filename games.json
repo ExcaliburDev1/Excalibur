@@ -8,7 +8,7 @@
    "path": "gunmayhem/gunmayhem.html",
    "thumb": "gunmayhem/icon.png",
    "cat": "Action",
-   "price": 500
+   "price": 0
   },
   {
    "name": "Tiny Fishing",
@@ -29,14 +29,14 @@
    "path": "polytrack/poly.html",
    "thumb": "polytrack/icon.png",
    "cat": "Racing",
-   "price": 750
+   "price": 0
   },
   {
    "name": "Five Nights at Epstein's",
    "path": "fnae/fnae.html",
    "thumb": "fnae/icon.png",
    "cat": "Horror",
-   "price": 400
+   "price": 0
   },
   {
    "name": "Yohoho.io",

@@ -212,7 +212,7 @@ class Conn{
   }
   send(o){if(this.alive)try{this.s.write(frame(1,Buffer.from(JSON.stringify(o))))}catch(e){}}
   kill(c,reason){if(!this.alive)return;try{const r=Buffer.from(String(reason||'').slice(0,100));const b=Buffer.alloc(2+r.length);b.writeUInt16BE(c||1000,0);r.copy(b,2);this.s.write(frame(8,b))}catch(e){}try{this.s.end()}catch(e){}this.drop()}
-  drop(){if(!this.alive)return;this.alive=false;try{callLeave(this)}catch(e){}leaveRoom(this);partyLeave(this);unbind(this);conns.delete(this.id);perIp.set(this.ip,Math.max(0,(perIp.get(this.ip)||1)-1))}
+  drop(){if(!this.alive)return;this.alive=false;try{callLeave(this)}catch(e){}try{if(FX)FX.drop(this)}catch(e){}leaveRoom(this);partyLeave(this);unbind(this);conns.delete(this.id);perIp.set(this.ip,Math.max(0,(perIp.get(this.ip)||1)-1))}
   data(d){
     this.buf=Buffer.concat([this.buf,d]);
     for(;;){
@@ -358,7 +358,7 @@ function bind(c,a,req,token){
   if(old&&old!==c){old.send({t:'kicked',reason:'You signed in from another place.'});old.acct=null;online.delete(a.key);old.kill(1000,'signed in elsewhere')}
   c.acct=a;online.set(a.key,c);
   const o={t:'auth.ok',req,user:userView(a),friends:friendList(a),ledger:a.ledger.slice(-20)};if(token)o.token=token;
-  c.send(o);presence(a.key);try{gcSendList(c);callsFor(c)}catch(e){}
+  c.send(o);presence(a.key);try{gcSendList(c);callsFor(c);if(FX)FX.onAuth(c)}catch(e){}
 }
 function newToken(a){const t=crypto.randomBytes(32).toString('hex');db.tokens[sha(t)]={k:a.key,exp:Date.now()+LIM.tokenDays*864e5};
   const now=Date.now();for(const h in db.tokens)if(db.tokens[h].exp<now)delete db.tokens[h];touch();return t}
@@ -634,27 +634,29 @@ function gcMsg(c,m){
    messages between them; voice and video go directly between the players (WebRTC), like the game voice chat. ---------- */
 const calls=new Map();
 const callOf=chat=>{for(const C of calls.values())if(C.chat===chat)return C;return null};
-function chatKeys(chat){if(chat.startsWith('dm:'))return chat.slice(3).split('|');const g=db.gc[chat.slice(3)];return g?g.members.slice():[]}
-function chatTitle(chat,forKey){if(chat.startsWith('dm:')){const k=chat.slice(3).split('|').find(x=>x!==forKey);return gcName(k)}const g=db.gc[chat.slice(3)];return g?g.name:'Call'}
+function chatKeys(chat){if(chat.startsWith('sv:'))return FX?FX.vcKeys(chat):[];if(chat.startsWith('dm:'))return chat.slice(3).split('|');const g=db.gc[chat.slice(3)];return g?g.members.slice():[]}
+function chatTitle(chat,forKey){if(chat.startsWith('sv:'))return FX?FX.vcTitle(chat):'Voice';if(chat.startsWith('dm:')){const k=chat.slice(3).split('|').find(x=>x!==forKey);return gcName(k)}const g=db.gc[chat.slice(3)];return g?g.name:'Call'}
+const chatDesc=(chat,k)=>chat.startsWith('gc:')?{kind:'gc',id:chat.slice(3)}:chat.startsWith('sv:')?{kind:'sv',id:chat.split(':')[1],ch:chat.split(':')[2]}:{kind:'dm',with:chatTitle(chat,k)};
 const callInfo=C=>({id:C.id,n:C.members.size,started:C.at});
 function callState(C){const members=[...C.members.values()].map(x=>({id:x.c.id,name:x.c.acct.name,muted:!!x.muted,share:!!x.share}));
-  for(const x of C.members.values())x.c.send({t:'call.state',id:C.id,chat:C.chat.startsWith('gc:')?{kind:'gc',id:C.chat.slice(3)}:{kind:'dm'},title:chatTitle(C.chat,x.c.acct.key),members,ring:[...C.ring].map(gcName),started:C.at,by:gcName(C.by)})}
-function callStatus(C,ended){for(const k of chatKeys(C.chat)){const x=online.get(k);if(x)x.send({t:'call.status',chat:C.chat.startsWith('gc:')?{kind:'gc',id:C.chat.slice(3)}:{kind:'dm',with:chatTitle(C.chat,k)},id:C.id,active:!ended,n:ended?0:C.members.size})}}
+  for(const x of C.members.values())x.c.send({t:'call.state',id:C.id,chat:chatDesc(C.chat,x.c.acct.key),title:chatTitle(C.chat,x.c.acct.key),members,ring:[...C.ring].map(gcName),started:C.at,by:gcName(C.by)})}
+function callStatus(C,ended){const names=ended?[]:[...C.members.values()].map(x=>x.c.acct.name);for(const k of chatKeys(C.chat)){const x=online.get(k);if(x)x.send({t:'call.status',chat:chatDesc(C.chat,k),id:C.id,active:!ended,n:ended?0:C.members.size,names})}}
 function callEnd(C){calls.delete(C.id);clearTimeout(C.rt);for(const x of C.members.values()){x.c.call=null;x.c.send({t:'call.end',id:C.id})}for(const k of C.ring){const x=online.get(k);if(x)x.send({t:'call.ringend',id:C.id})}C.members.clear();callStatus(C,true)}
 function callLeave(c){const C=c.call&&calls.get(c.call);c.call=null;if(!C)return;C.members.delete(c.id);
   for(const x of C.members.values())x.c.send({t:'call.left',id:C.id,peer:c.id});
   if(!C.members.size||(C.chat.startsWith('dm:')&&C.members.size<2&&!C.ring.size))return callEnd(C);callState(C);callStatus(C)}
-function callJoin(c,C){if(c.call&&c.call!==C.id)callLeave(c);if(C.members.size>=GC_MAX)return c.send({t:'notice',text:'This call is full.'});
+function callJoin(c,C){if(c.call&&c.call!==C.id)callLeave(c);if(C.members.size>=(C.chat.startsWith('sv:')?25:GC_MAX))return c.send({t:'notice',text:'This call is full.'});
   C.members.set(c.id,{c,muted:false,share:false});c.call=C.id;C.ring.delete(c.acct.key);
   for(const x of C.members.values())if(x.c!==c)x.c.send({t:'call.joined',id:C.id,peer:c.id,name:c.acct.name});callState(C);callStatus(C)}
 function callMsg(c,m){
   const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to make calls.'});const now=Date.now();
   if(m.t==='call.start'){let chat;
-    if(m.gc){const g=db.gc[String(m.gc)];if(!g||!g.members.includes(a.key))return;chat='gc:'+g.id}
+    if(m.sv){chat=FX&&FX.vcAllowed(c,m.sv,m.ch);if(!chat)return c.send({t:'notice',text:'You cannot join that voice channel.'})}
+    else if(m.gc){const g=db.gc[String(m.gc)];if(!g||!g.members.includes(a.key))return;chat='gc:'+g.id}
     else{const o=db.accounts[key(clean(m.dm,24))];if(!o||o===a||a.friends[o.key]!=='friend')return c.send({t:'notice',text:'You can only call friends.'});chat='dm:'+[a.key,o.key].sort().join('|')}
     let C=callOf(chat);if(C)return callJoin(c,C);
     C={id:'c'+crypto.randomBytes(5).toString('hex'),chat,by:a.key,at:now,members:new Map(),ring:new Set()};calls.set(C.id,C);
-    for(const k of chatKeys(chat))if(k!==a.key){const x=online.get(k);if(x){C.ring.add(k);x.send({t:'call.ring',id:C.id,from:a.name,title:chatTitle(chat,k),kind:chat.slice(0,2)})}}
+    if(!chat.startsWith('sv:'))for(const k of chatKeys(chat))if(k!==a.key){const x=online.get(k);if(x){C.ring.add(k);x.send({t:'call.ring',id:C.id,from:a.name,title:chatTitle(chat,k),kind:chat.slice(0,2)})}}
     C.rt=setTimeout(()=>{for(const k of C.ring){const x=online.get(k);if(x)x.send({t:'call.ringend',id:C.id})}C.ring.clear();if(calls.has(C.id)){if(C.chat.startsWith('dm:')&&C.members.size<2)callEnd(C);else callState(C)}},30000);
     callJoin(c,C);if(!C.ring.size&&chat.startsWith('dm:'))c.send({t:'notice',text:chatTitle(chat,a.key)+' is offline. They will see the call if they come online in the next 30 seconds.'});return}
   const C=calls.get(String(m.id||''));if(!C)return c.send({t:'call.end',id:m.id});
@@ -669,12 +671,13 @@ function callMsg(c,m){
   if(m.t==='call.mute'){me.muted=!!m.muted;return callState(C)}
   if(m.t==='call.share'){me.share=!!m.on;return callState(C)}
   if(m.t==='call.ring'){   /* ring the people in the chat who are not in the call yet */
+    if(C.chat.startsWith('sv:'))return;
     for(const k of chatKeys(C.chat)){if([...C.members.values()].some(x=>x.c.acct.key===k))continue;const x=online.get(k);if(x){C.ring.add(k);x.send({t:'call.ring',id:C.id,from:a.name,title:chatTitle(C.chat,k),kind:C.chat.slice(0,2)})}}
     clearTimeout(C.rt);C.rt=setTimeout(()=>{for(const k of C.ring){const x=online.get(k);if(x)x.send({t:'call.ringend',id:C.id})}C.ring.clear();if(calls.has(C.id))callState(C)},30000);return callState(C)}
 }
-function callsFor(c){const a=c.acct;if(!a)return;for(const C of calls.values())if(chatKeys(C.chat).includes(a.key))c.send({t:'call.status',chat:C.chat.startsWith('gc:')?{kind:'gc',id:C.chat.slice(3)}:{kind:'dm',with:chatTitle(C.chat,a.key)},id:C.id,active:true,n:C.members.size})}
+function callsFor(c){const a=c.acct;if(!a)return;for(const C of calls.values())if(chatKeys(C.chat).includes(a.key))c.send({t:'call.status',chat:chatDesc(C.chat,a.key),id:C.id,active:true,n:C.members.size,names:[...C.members.values()].map(x=>x.c.acct.name)})}
 /* ---------- the Wheel of Fortune event: the owner pulls everyone online into one room ---------- */
-let eventRoom=null;
+let eventRoom=null,FX=null;
 function eventInvite(x){if(eventRoom&&rooms.has(eventRoom.id)&&!eventRoom.members.has(x))x.send({t:'user.event',code:eventRoom.code,by:eventRoom.by})}
 
 /* ---------- global chat channels ---------- */
@@ -924,6 +927,7 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
+  if(t.startsWith('sv.')||t.startsWith('place.')||t.startsWith('pl.')){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}
@@ -1029,7 +1033,7 @@ const MIME={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',js:'t
   png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',svg:'image/svg+xml',ico:'image/x-icon',bmp:'image/bmp',
   mp3:'audio/mpeg',ogg:'audio/ogg',oga:'audio/ogg',wav:'audio/wav',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',mp4:'video/mp4',webm:'video/webm',ogv:'video/ogg',
   wasm:'application/wasm',swf:'application/x-shockwave-flash',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',glb:'model/gltf-binary',gltf:'model/gltf+json'};
-const NEVER=new Set(['data','.git','node_modules','server.js','package.json','package-lock.json','.env','render.yaml','supabase.sql','README.md']);
+const NEVER=new Set(['data','.git','node_modules','server.js','features.js','package.json','package-lock.json','.env','render.yaml','supabase.sql','README.md']);
 let libCache={at:0,games:[],dirs:new Set(['icons','sounds']),paid:new Map(),thumbs:new Set()};
 /* the web game player: loads a game page from its web address into a sealed frame (see README, Game library) */
 const PLAYHTML="<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Game</title>\n<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}\n#msg{position:fixed;inset:0;display:grid;place-items:center;color:#F4F4F5;font:15px system-ui,sans-serif;text-align:center;padding:24px}\n#msg i{width:34px;height:34px;border-radius:50%;border:3px solid #232327;border-top-color:#FFC933;display:inline-block;animation:s .8s linear infinite;margin-bottom:12px}@keyframes s{to{transform:rotate(1turn)}}</style></head>\n<body><div id=\"msg\"><div><i></i><div>Loading the game</div></div></div>\n<script>\n/* Excalibur web game player. It downloads the game's page straight from where it is hosted (jsDelivr), and runs it in a sealed frame:\n   the game cannot read Excalibur's storage or your account. Its saves are kept for it under its own name. */\n(async function(){\n  var q=new URLSearchParams(location.search),url=q.get('u')||'',id=(q.get('id')||'game').replace(/[^a-z0-9-]/gi,'').slice(0,60),msg=document.getElementById('msg');\n  function fail(t){msg.innerHTML='';var d=document.createElement('div');d.textContent=t;msg.appendChild(d)}\n  if(!/^https:\\/\\//i.test(url)){fail('This game has no address.');return}\n  var KEY='wg:'+id,saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}\n  var text='';\n  try{var ac=new AbortController(),t=setTimeout(function(){ac.abort()},20000);var r=await fetch(url,{cache:'force-cache',signal:ac.signal});clearTimeout(t);if(!r.ok)throw new Error(r.status);text=await r.text()}\n  catch(e){fail('The game could not be downloaded. Check your connection and try again.');return}\n  var html='',m=text.match(/<Content[^>]*type=[\"']html[\"'][^>]*>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i)||text.match(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i);\n  if(m)html=m[1].trim();else{var i=text.search(/<!DOCTYPE\\s+html|<html[\\s>]/i);html=i>=0?text.slice(i):text}\n  var dir=url.replace(/[?#].*$/,'').replace(/[^\\/]*$/,'');\n  /* the game's saves live in memory inside the frame and are copied back here, under this game's own key */\n  var shim='<script>(function(){var D='+JSON.stringify(saved).replace(/</g,'\\\\u003c')+';function S(o,k){return{getItem:function(n){n=String(n);return Object.prototype.hasOwnProperty.call(o,n)?o[n]:null},setItem:function(n,v){o[String(n)]=String(v);k&&parent.postMessage({wgSave:o},\"*\")},removeItem:function(n){delete o[String(n)];k&&parent.postMessage({wgSave:o},\"*\")},clear:function(){for(var n in o)delete o[n];k&&parent.postMessage({wgSave:o},\"*\")},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}'+\n    'try{Object.defineProperty(window,\"localStorage\",{value:S(D,1),configurable:true})}catch(e){}try{Object.defineProperty(window,\"sessionStorage\",{value:S({},0),configurable:true})}catch(e){}'+\n    'var C=\"\";try{Object.defineProperty(Document.prototype,\"cookie\",{get:function(){return C},set:function(v){var p=String(v).split(\";\")[0];C=C?C+\"; \"+p:p},configurable:true})}catch(e){}})();\\x3c/script>';\n  var swf=html.match(/(?:src|value|data)=['\"]((?:https?:)?\\/\\/[^'\"]+\\.swf(?:\\?[^'\"]*)?)['\"]/i)||html.match(/(https?:\\/\\/[^\"'\\s]+\\.swf)/i);\n  if(swf){var su=swf[1];if(su.indexOf('//')===0)su='https:'+su;\n    html='<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><script src=\"https://unpkg.com/@ruffle-rs/ruffle\">\\x3c/script></head><body><script>'+\n      'addEventListener(\"load\",function(){if(!window.RufflePlayer){document.body.innerHTML=\"<p style=\\\\\"color:#fff;font:15px sans-serif;padding:20px\\\\\">This Flash game needs Ruffle, which did not load.</p>\";return}var p=RufflePlayer.newest().createPlayer();p.style.cssText=\"position:absolute;inset:0;width:100%;height:100%\";document.body.appendChild(p);p.load('+JSON.stringify(su)+')})\\x3c/script></body></html>'}\n  var base=/<base\\s/i.test(html)?'':'<base href=\"'+dir.replace(/\"/g,'%22')+'\">';\n  if(/<head[^>]*>/i.test(html))html=html.replace(/<head[^>]*>/i,function(h){return h+base+shim});else html=base+shim+html;\n  addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data&&e.data.wgSave&&typeof e.data.wgSave==='object'){try{var s=JSON.stringify(e.data.wgSave);if(s.length<4e6)localStorage.setItem(KEY,s)}catch(x){}}});\n  var f=document.createElement('iframe');\n  f.setAttribute('sandbox','allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals allow-orientation-lock');\n  f.allow='autoplay; fullscreen; gamepad; clipboard-write';f.allowFullscreen=true;f.srcdoc=html;\n  f.onload=function(){msg.remove()};document.body.appendChild(f);\n})();\n</script></body></html>\n";
@@ -1046,7 +1050,7 @@ function library(){
     const seen=new Set();
     games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.name==='string'&&(typeof x.path==='string'||(typeof x.url==='string'&&/^https:\/\/[^\s"'<>]+$/i.test(x.url)))).slice(0,3000).map(x=>({
       id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:typeof x.path==='string'?String(x.path).replace(/^\/+/,''):'',url:typeof x.path==='string'?'':String(x.url).slice(0,500),
-      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:Math.max(0,Math.min(1e7,Math.floor(+x.price)||0)),desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]})).filter(g=>!seen.has(g.id)&&seen.add(g.id));
+      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:0,desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]})).filter(g=>!seen.has(g.id)&&seen.add(g.id));
     for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}   /* extra folders the games load from */
     for(const g of games)for(const f of[g.path,g.thumb]){if(!f)continue;const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
   catch(e){err=e.code==='ENOENT'?'':e.message}
@@ -1119,6 +1123,7 @@ const server=http.createServer((req,res)=>{
       fs.readFile(tries[i],(e,d)=>{if(e)return next(i+1);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d)})};
     next(0);return;
   }
+  if(FX&&FX.http(req,res,p))return;
   res.writeHead(404,{'Content-Type':'text/plain'});res.end('not found');
 });
 server.on('upgrade',(req,socket)=>{
@@ -1141,6 +1146,6 @@ server.on('upgrade',(req,socket)=>{
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
 process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));
-loadDb().then(ensureOwner).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
+loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,touch,banLeft,BAD,shownStaff,LIM})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
 const stop=()=>{for(const c of conns.values())c.kill(1001,'restarting');dirty=true;Promise.race([flush(),new Promise(r=>setTimeout(r,2500))]).then(()=>process.exit(0))};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);
