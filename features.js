@@ -1,6 +1,4 @@
-/* Excalibur: servers (Discord-style), the Canvas (r/place) and Play Together rooms.
-   server.js loads this file and hands it the things it needs (the database, who is online, helpers).
-   Everything a player does here is checked on the server: membership, roles, cooldowns, mutes and bans. */
+
 'use strict';
 module.exports=function(X){
   const {db,online,conns,crypto,clean,key,staffLevel,audit,touch,banLeft,BAD,shownStaff}=X;
@@ -9,16 +7,12 @@ module.exports=function(X){
   const filter=(t,n)=>{let x=clean(t,n);for(const w of BAD)x=x.replace(new RegExp(w,'ig'),m=>'*'.repeat(m.length));return x};
   const rid=n=>crypto.randomBytes(n||5).toString('hex');
   const mkInvite=()=>{let s;do{s=Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[crypto.randomInt(31)]).join('')}while(Object.values(db.sv).some(v=>v.code===s));return s};
-  /* chat speed limit, shared with the rest of the site: about one message a second with a short burst */
+
   function slow(c){const t=now();c.ctok=Math.min(X.LIM.chatBurst+2,c.ctok+(t-c.clast)/1000*X.LIM.chatPerSec);c.clast=t;if(c.ctok<1){c.send({t:'notice',text:'You are sending messages too fast.'});return true}c.ctok--;return false}
   function silenced(c){const a=c.acct,t=now();if(!a){c.send({t:'notice',text:'Sign in to do that.'});return true}
     if(a.muted>t||c.muteUntil>t){c.send({t:'notice',text:'You are muted.'});return true}
     if(a.ban>t){c.send({t:'notice',text:'You are banned for '+banLeft(a.ban-t)+'.'});return true}return false}
 
-  /* =====================================================================
-     SERVERS: like Discord. Everyone is in the main Excalibur server; anyone signed in can make their own,
-     share an invite code, add text and voice channels and pick admins.
-     ===================================================================== */
   const SV_MAX_OWN=5,SV_MAX_IN=30,SV_MAX_MEM=150,SV_MAX_CH=20,SV_KEEP=150,EMO=['👍','😂','🔥','❤️','😮','💀'];
   const COLORS=['#F5B700','#E5484D','#3A7BFF','#30A46C','#8E4EC6','#F76B15','#0090FF','#D6409F'];
   if(!db.sv||typeof db.sv!=='object')db.sv={};
@@ -34,7 +28,7 @@ module.exports=function(X){
   const isMain=s=>s.id==='main';
   const member=(s,a)=>!!a&&(isMain(s)||s.members.includes(a.key));
   const roleOf=(s,a)=>{if(!a)return'';if(!isMain(s)&&s.owner===a.key)return'owner';if(s.admins.includes(a.key))return'admin';return'member'};
-  /* who may change the server: its owner and admins; for the main server, the site's staff. The site owner may always step in. */
+
   const manager=(s,c)=>{const a=c.acct;if(!a)return false;if(staffLevel(c)>=2)return true;if(isMain(s))return staffLevel(c)>=1;return s.owner===a.key||s.admins.includes(a.key)};
   const chan=(s,id)=>s.ch.find(x=>x.id===id);
   const msgs=(s,ch)=>s.m[ch]||(s.m[ch]=[]);
@@ -47,12 +41,12 @@ module.exports=function(X){
   const msgView=m=>({id:m.id,f:nameOf(m.f),t:m.t,ts:m.ts,e:m.e||0,r:m.r||null,x:m.x||null,st:m.st||''});
   function svFor(c){const a=c.acct;return Object.values(db.sv).filter(s=>isMain(s)||(a&&s.members.includes(a.key)))}
   function svList(c){c.send({t:'sv.list',list:svFor(c).sort((x,y)=>(isMain(y)-isMain(x))||(x.at-y.at)).map(s=>svView(s,c))})}
-  /* send to everyone in a server who is online (and, for the main server, also to people reading without an account) */
+
   function svPush(s,o){if(isMain(s)){for(const x of conns.values())if(x.acct||x.svRead)x.send(o);return}for(const k of s.members){const x=online.get(k);if(x)x.send(o)}}
   function svLists(s){if(isMain(s)){for(const x of conns.values())if(x.acct)svList(x);return}for(const k of s.members){const x=online.get(k);if(x)svList(x)}}
   function svMembers(s){const keys=isMain(s)?Object.keys(db.accounts):s.members;
     const list=keys.map(k=>{const a=db.accounts[k];if(!a)return null;return{name:a.name,on:online.has(k),role:isMain(s)?(X.staffOf(a)||''):roleOf(s,a),staff:shownStaff(a)||''}}).filter(Boolean);
-    /* the main server can have thousands of people: show everyone online and the most recent others */
+
     if(isMain(s)){const on=list.filter(x=>x.on),off=list.filter(x=>!x.on).slice(0,60);return on.concat(off)}return list}
   function sysMsg(s,ch,text){const L=msgs(s,ch),m={id:rid(4),f:'',t:text,ts:now(),st:'sys'};L.push(m);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);touch();svPush(s,{t:'sv.msg',id:s.id,ch,m:msgView(m)})}
   function svMsg(c,m){
@@ -122,18 +116,14 @@ module.exports=function(X){
     }
   }
 
-  /* voice channels use the site's call system. These tell it who belongs to a voice channel and what to call it. */
   const vcParse=chat=>{const p=String(chat).split(':');return{s:db.sv[p[1]],ch:p[2]}};
   function vcAllowed(c,sid,ch){const s=db.sv[String(sid)];if(!s||!member(s,c.acct))return null;const v=chan(s,String(ch));if(!v||v.kind!=='voice')return null;return'sv:'+s.id+':'+v.id}
   function vcKeys(chat){const {s}=vcParse(chat);if(!s)return[];return isMain(s)?[...online.keys()]:s.members.slice()}
   function vcTitle(chat){const {s,ch}=vcParse(chat);if(!s)return'Voice';const v=chan(s,ch);return(v?v.name:'Voice')+' · '+s.name}
 
-  /* =====================================================================
-     THE CANVAS: one shared pixel board for the whole site (like r/place)
-     ===================================================================== */
   const PAL=['#FFFFFF','#E4E4E4','#888888','#222222','#000000','#6D001A','#BE0039','#FF4500','#FFA800','#FFD635','#FFF8B8','#00A368','#00CC78','#7EED56',
     '#00756F','#009EAA','#00CCC0','#2450A4','#3690EA','#51E9F4','#493AC1','#6A5CFF','#94B3FF','#811E9F','#B44AC0','#E4ABFF','#DE107F','#FF3881','#FF99AA','#6D482F','#9C6926','#FFB470'];
-  /* the Canvas shop: special colors bought with coins. Board values 32 and up are these. */
+
   const PREM=[
     {id:'gold',name:'Gold',k:'solid',c:['#D4A017','#FFE680'],p:150},{id:'chrome',name:'Chrome',k:'grad',c:['#F5F7FA','#8A9099'],p:200},
     {id:'sunset',name:'Sunset',k:'grad',c:['#FF5F6D','#FFC371'],p:250},{id:'ocean',name:'Ocean',k:'grad',c:['#00C6FF','#0072FF'],p:250},
@@ -154,7 +144,7 @@ module.exports=function(X){
   const idxFor=k=>{if(nameIdx.has(k))return nameIdx.get(k);if(P.names.length>=65000)return 0;P.names.push(k);nameIdx.set(k,P.names.length-1);return P.names.length-1};
   let pDirty=false;const pTouch=()=>{pDirty=true};
   setInterval(()=>{if(!pDirty)return;pDirty=false;P.d=Buffer.from(board).toString('base64');P.by=Buffer.from(byIdx.buffer).toString('base64');touch()},3000).unref();
-  const last=new Map();   /* account key -> time of their last pixel */
+  const last=new Map();
   const watchers=()=>{let n=0;for(const x of conns.values())if(x.placeOn)n++;return n};
   const top=()=>Object.entries(P.n).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>({name:nameOf(k),n}));
   const pcast=o=>{for(const x of conns.values())if(x.placeOn)x.send(o)};
@@ -190,10 +180,6 @@ module.exports=function(X){
     }
   }
 
-  /* =====================================================================
-     CHANNELS: every account is a channel (like YouTube): icon, banner, bio, subscribers, videos, shorts,
-     a paid channel pass with custom emotes, moderators, bans and scheduled streams.
-     ===================================================================== */
   const fs=X.fs,path=X.path,MEDIA=path.join(X.DATA,'media');try{fs.mkdirSync(MEDIA,{recursive:true})}catch(e){}
   const MEDIA_MAX=(+process.env.MEDIA_MAX_MB||10240)*1048576,MAXV=(+process.env.MAX_VIDEO_MB||500)*1048576,MAXS=(+process.env.MAX_SHORT_MB||150)*1048576;
   if(!db.vids||typeof db.vids!=='object')db.vids={};
@@ -205,7 +191,7 @@ module.exports=function(X){
   function prof(a){if(!a.prof||typeof a.prof!=='object')a.prof={};const p=a.prof;if(typeof p.bio!=='string')p.bio='';if(!Array.isArray(p.mods))p.mods=[];if(!Array.isArray(p.bans))p.bans=[];
     if(!Array.isArray(p.emotes))p.emotes=[];if(typeof p.subN!=='number')p.subN=0;if(!p.pass||typeof p.pass!=='object')p.pass={on:false,price:200};return p}
   const subTo=a=>Array.isArray(a.subTo)?a.subTo:(a.subTo=[]);
-  const iconMap={};   /* name -> version, for people who picked a custom icon */
+  const iconMap={};
   const iconVer=a=>{const p=prof(a);return p.icon?p.icon.ver||1:0};
   for(const a of Object.values(db.accounts)){if(a.prof&&a.prof.icon)iconMap[a.name]=iconVer(a)}
   const acctByName=n=>db.accounts[key(clean(n,24))]||null;
@@ -222,13 +208,13 @@ module.exports=function(X){
       live:R&&!R.priv?{code:R.code,title:R.title,n:R.members.size,game:R.game}:null,
       sched:db.sched.filter(x=>x.owner===o.key&&x.at>now()-3600e3).map(x=>schView(x,a))}}
   const schView=(x,a)=>({id:x.id,title:x.title,game:x.game,at:x.at,by:nameOf(x.owner),remind:!!a&&x.rem.includes(a.key),n:x.rem.length});
-  /* little pop-up notices with a button, to whoever is online */
+
   const notify=(k,o)=>{const x=online.get(k);if(x)x.send({t:'nt',...o})};
   function notifySubs(o,msg){for(const x of online.values())if(x.acct&&subTo(x.acct).includes(o.key))x.send({t:'nt',...msg})}
   function chMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'ch.res',req:m.req,ok,err,...(extra||{})});
     switch(m.t){
       case'ch.get':{const o=acctByName(m.name);if(!o)return reply(false,'No channel with that name.');return reply(true,'',{ch:chView(o,c)})}
-      case'ch.list':{   /* channels to discover: most subscribers, and the ones you follow */
+      case'ch.list':{
         const all=Object.values(db.accounts).filter(o=>o.prof&&(o.prof.subN>0||Object.values(db.vids).some(v=>v.owner===o.key)));
         const top=all.sort((x,y)=>(y.prof.subN|0)-(x.prof.subN|0)).slice(0,24).map(o=>({name:o.name,subs:o.prof.subN|0,verified:!!o.prof.verified,icon:o.prof.icon||null}));
         const mine=a?subTo(a).map(k=>db.accounts[k]).filter(Boolean).map(o=>({name:o.name,subs:prof(o).subN,verified:!!prof(o).verified,live:!!(liveOf(o)&&!liveOf(o).priv)})):[];
@@ -259,12 +245,9 @@ module.exports=function(X){
       case'ch.remind':{if(!a)return reply(false,'Sign in first.');const x=db.sched.find(y=>y.id===String(m.id));if(!x)return;x.rem=x.rem.filter(k=>k!==a.key);if(m.on)x.rem.push(a.key);touch();return reply(true,'',{s:schView(x,a)})}
       case'ch.upcoming':return reply(true,'',{list:db.sched.filter(x=>x.at>now()-3600e3).sort((x,y)=>x.at-y.at).slice(0,30).map(x=>({...schView(x,a),icon:prof(db.accounts[x.owner]||{}).icon||null}))})
     }}
-  /* the time a stream was scheduled for has come: remind people */
+
   setInterval(()=>{const t=now();for(const x of db.sched){if(x.told||x.at>t)continue;x.told=true;for(const k of x.rem)notify(k,{kind:'sched',text:nameOf(x.owner)+'\'s stream "'+x.title+'" is starting',ch:nameOf(x.owner)})}},30000).unref();
 
-  /* =====================================================================
-     VIDEOS, SHORTS and CLIPS: uploaded over HTTP, listed and liked over the socket
-     ===================================================================== */
   const vidView=(v,a)=>({id:v.id,type:v.type,title:v.title,by:nameOf(v.owner),icon:prof(db.accounts[v.owner]||{}).icon||null,verified:!!prof(db.accounts[v.owner]||{}).verified,
     at:v.at,dur:v.dur,w:v.w,h:v.h,views:v.views,likes:v.likes.length,saves:v.saves|0,nc:v.cm.length,ext:v.ext,thumb:!!v.thumb,game:v.game||'',pick:!!(S.pick&&S.pick.kind==='video'&&S.pick.id===v.id),
     liked:!!a&&v.likes.includes(a.key),saved:!!a&&Array.isArray(a.saved)&&a.saved.includes(v.id)});
@@ -300,12 +283,16 @@ module.exports=function(X){
   function delVid(v){delete db.vids[v.id];for(const f of[v.id+'.'+v.ext,v.id+'.jpg'])try{fs.unlinkSync(path.join(MEDIA,f))}catch(_){}touch()}
   function mediaUsed(){let n=0;for(const v of Object.values(db.vids))n+=v.size||0;return n}
 
-  /* =====================================================================
-     SITE EVENTS: themes, a banner, coin rain, giveaways, codes, word filter, featured pick, verified channels
-     ===================================================================== */
   const THEMES=['none','winter','halloween','love','neon','gold','party','spring','space','summer'];
   const siteState=()=>({t:'site.state',lim:{v:MAXV,s:MAXS},theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
   const everyone=o=>{for(const x of conns.values())x.send(o)};
+  const spies=new Map();
+  function spyRelay(c,m){
+    if(m.t==='spy.view'){c.view=clean(m.v,40);return}
+    if(m.t==='spy.frame'){const set=c.acct&&spies.get(c.acct.key);if(!set||!set.size)return;const o={t:'spy.frame',name:c.acct.name,data:String(m.data||'').slice(0,40000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
+    if(m.t==='spy.in'){if(staffLevel(c)<1)return;const o=acctByName(m.name);if(!o)return;const x=online.get(o.key);if(x&&c.spying===o.key)x.send({t:'spy.in',ev:m.ev})}
+  }
+  function sniffAudio(b){if(b.length<12)return'';const h=b.toString('latin1',0,12);if(h.slice(0,3)==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0))return'mp3';if(h.slice(0,4)==='RIFF'&&h.slice(8,12)==='WAVE')return'wav';if(h.slice(0,4)==='OggS')return'ogg';if(h.slice(4,8)==='ftyp')return'm4a';if(b[0]===0x1a&&b[1]===0x45)return'webm';return''}
   let rain=null;
   function siteMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'site.res',req:m.req,ok,err,...(extra||{})});
     if(m.t==='site.catch'){if(!a||!rain||rain.end<now()||String(m.id)!==rain.id)return;const got=rain.got.get(a.key)||{n:0,t:0};const t=now();if(t-got.t<180||got.n>=rain.max)return;
@@ -315,16 +302,16 @@ module.exports=function(X){
       x.used.push(a.key);X.addCoins(a,x.coins,'Code '+cd);touch();X.walletPush(c,a);return reply(true,'',{coins:x.coins})}
     if(m.t==='site.get')return c.send(siteState());}
   function admMsg(c,m){const lvl=staffLevel(c);const reply=(ok,err,extra)=>c.send({t:'adm.res',req:m.req,ok,err,...(extra||{})});
-    if(lvl<1)return reply(false,'Staff only.');const own=()=>{if(lvl<2){reply(false,'Only the owner can do that.');return true}return false};
+    if(lvl<1)return reply(false,'Staff only.');const own=()=>{if(lvl<2){reply(false,'Only the owner or a co-owner can do that.');return true}return false};const ownerOnly=()=>{if(X.staffOf(c.acct)!=='owner'){reply(false,'Only the owner can do that.');return true}return false};const myRank=X.staffOf(c.acct);
     switch(m.t){
       case'adm.theme':{if(own())return;const v=THEMES.includes(m.v)?m.v:'none';S.theme=v;touch();audit('site theme',v,'');everyone(siteState());return reply(true)}
       case'adm.banner':{if(own())return;S.banner=m.text?{text:clean(m.text,160),color:/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#F5B700',link:['watch','place','friends','games','rewards'].includes(m.link)?m.link:''}:null;touch();audit('site banner',S.banner?S.banner.text:'cleared','');everyone(siteState());return reply(true)}
-      case'adm.rain':{if(own())return;const secs=Math.max(5,Math.min(60,m.secs|0||20)),per=Math.max(1,Math.min(100,m.per|0||5)),max=Math.max(1,Math.min(200,m.max|0||20));
+      case'adm.rain':{const secs=Math.max(5,Math.min(60,m.secs|0||20)),per=Math.max(1,Math.min(100,m.per|0||5)),max=Math.max(1,Math.min(200,m.max|0||20));
         rain={id:rid(3),end:now()+secs*1000,per,max,got:new Map()};audit('coin rain',secs+'s',per+' coins each, up to '+max);everyone({t:'site.rain',id:rain.id,left:secs*1000,per});return reply(true)}
-      case'adm.giveaway':{if(own())return;const coins=Math.max(1,Math.min(100000,m.coins|0));const pool=[...online.values()].filter(x=>x.acct&&staffLevel(x)<1);
+      case'adm.giveaway':{const coins=Math.max(1,Math.min(100000,m.coins|0));const pool=[...online.values()].filter(x=>x.acct&&staffLevel(x)<1);
         if(!pool.length)return reply(false,'Nobody (who is not staff) is signed in right now.');const w=pool[crypto.randomInt(pool.length)];X.addCoins(w.acct,coins,'Giveaway');X.walletPush(w,w.acct);
         audit('giveaway',w.acct.name,coins+' coins');everyone({t:'site.winner',name:w.acct.name,coins});return reply(true,'',{name:w.acct.name})}
-      case'adm.giveall':{if(own())return;const coins=Math.max(1,Math.min(100000,m.coins|0));let n=0;for(const x of online.values()){if(!x.acct)continue;X.addCoins(x.acct,coins,'Gift from the owner');X.walletPush(x,x.acct);x.send({t:'nt',kind:'gift',text:'The owner gave everyone online '+coins+' coins!'});n++}
+      case'adm.giveall':{const coins=Math.max(1,Math.min(100000,m.coins|0));let n=0;for(const x of online.values()){if(!x.acct)continue;X.addCoins(x.acct,coins,'Gift from the owner');X.walletPush(x,x.acct);x.send({t:'nt',kind:'gift',text:'Staff gave everyone online '+coins+' coins!'});n++}
         audit('gave everyone online',n+' people',coins+' coins');return reply(true,'',{n})}
       case'adm.fx':{const k=['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti';everyone({t:'site.fx',k});return reply(true)}
       case'adm.codes':return reply(true,'',{codes:Object.entries(S.codes).map(([k,x])=>({code:k,coins:x.coins,uses:x.uses,used:x.used.length,exp:x.exp||0}))});
@@ -341,14 +328,29 @@ module.exports=function(X){
       case'adm.vdel':{const v=db.vids[String(m.id)];if(!v)return;audit('video deleted',nameOf(v.owner),v.title);delVid(v);return reply(true)}
       case'adm.dm':{if(own())return;const o=acctByName(m.name);if(!o)return reply(false,'No player with that name.');const text=clean(m.text,300);if(!text)return;notify(o.key,{kind:'owner',text:'Message from the owner: '+text});audit('owner message',o.name,text);return reply(true,'',{online:online.has(o.key)})}
       case'adm.stats':return reply(true,'',{servers:Object.keys(db.sv).length,rooms:plRooms.size,videos:Object.keys(db.vids).length,pixels:Object.values(P.n).reduce((x,y)=>x+y,0),online:online.size,conns:conns.size,accounts:Object.keys(db.accounts).length,used:mediaUsed()});
+      case'adm.who':return reply(true,'',{list:[...online.values()].filter(x=>x.acct).map(x=>({name:x.acct.name,staff:X.staffOf(x.acct)||'',view:x.view||'',spied:spies.has(x.acct.key)}))});
+      case'adm.ranks':{if(ownerOnly())return;const list=Object.values(db.accounts).filter(a=>a.rank||a.admin||X.staffOf(a)==='owner').map(a=>({name:a.name,rank:X.staffOf(a)}));return reply(true,'',{list})}
+      case'adm.rank':{if(ownerOnly())return;const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(X.staffOf(o)==='owner')return reply(false,'That is the owner account.');const r=m.rank;
+        if(r&&!['coowner','admin','mod'].includes(r))return reply(false,'Rank must be co-owner, admin, mod, or none.');if(r)o.rank=r;else{delete o.rank;delete o.admin}touch();audit('rank set',o.name,r||'removed');
+        const x=online.get(o.key);if(x){x.send({t:'nt',kind:'owner',text:r?'You are now '+(r==='coowner'?'a co-owner':'a'+(r==='admin'?'n admin':' mod'))+'.':'Your staff rank was removed.'});x.send({t:'auth.refresh'})}return reply(true,'',{name:o.name,rank:r||''})}
+      case'adm.purge':{if(ownerOnly())return;const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(X.staffOf(o)==='owner')return reply(false,'You cannot remove the owner account.');const k=o.key,nm=o.name;
+        for(const v of Object.values(db.vids))if(v.owner===k)delVid(v);
+        for(const sv of Object.values(db.sv)){if(sv.id==='main')continue;if(sv.owner===k){const mem=sv.members.slice();delete db.sv[sv.id];for(const mk of mem){const x=online.get(mk);if(x){x.send({t:'sv.removed',id:sv.id});svList(x)}}}else{sv.members=sv.members.filter(x=>x!==k);sv.admins=sv.admins.filter(x=>x!==k)}}
+        delete db.accounts[k];db.sched=db.sched.filter(x=>x.owner!==k);
+        for(const a2 of Object.values(db.accounts)){if(Array.isArray(a2.subTo))a2.subTo=a2.subTo.filter(x=>x!==k);if(a2.passes)delete a2.passes[k];if(a2.prof){if(Array.isArray(a2.prof.mods))a2.prof.mods=a2.prof.mods.filter(x=>x!==k);if(Array.isArray(a2.prof.bans))a2.prof.bans=a2.prof.bans.filter(x=>x!==k)}}
+        for(const t in db.tokens)if(db.tokens[t]&&db.tokens[t].k===k)delete db.tokens[t];
+        touch();audit('ACCOUNT REMOVED',nm,'by '+(c.acct?c.acct.name:'owner'));
+        const x=online.get(k);if(x){x.send({t:'nt',kind:'owner',text:'Your account has been removed.'});x.send({t:'auth.gone'});setTimeout(()=>{try{x.kill?x.kill(1000,'removed'):x.drop&&x.drop()}catch(e){}},1200)}
+        return reply(true,'',{name:nm})}
+      case'adm.spy':{const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(!online.has(o.key))return reply(false,o.name+' is not online right now.');
+        if(m.on){let set=spies.get(o.key);if(!set){set=new Set();spies.set(o.key,set)}set.add(c);c.spying=o.key;online.get(o.key).send({t:'spy.on'});audit('spectate',o.name,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:o.name})}
+        const set=spies.get(o.key);if(set){set.delete(c);if(!set.size){spies.delete(o.key);const x=online.get(o.key);if(x)x.send({t:'spy.off'})}}c.spying=null;return reply(true)}
+      case'adm.userfx':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
+      case'adm.usermusic':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.music',url:m.url?clean(m.url,300):null,name:clean(m.title,80)});return reply(true)}
+      case'adm.fakeban':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
+      case'adm.freeze':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.freeze',on:!!m.on});return reply(true)}
     }}
 
-  /* =====================================================================
-     LIVE ROOMS: a host plays a game from the library and streams it. Viewers watch, talk in voice, chat and
-     send emoji. The host and moderators hand out controllers, remove and kick people. Winner stays on.
-     Rooms start unlisted (code and invites only); the host can make them public on Watch.
-     Video, voice and inputs go straight between the host and each viewer (WebRTC); the server keeps the room.
-     ===================================================================== */
   const plRooms=new Map(),PL_MAX=16,SLOTS=['watch','all','p1','p2'];
   const plCode=()=>{let s;do{s=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[crypto.randomInt(23)]).join('')}while(plRooms.has(s));return s};
   const plPub=R=>({code:R.code,game:R.game,title:R.title,host:R.hostName,icon:R.owner&&db.accounts[R.owner]?prof(db.accounts[R.owner]).icon||null:null,verified:!!(R.owner&&db.accounts[R.owner]&&prof(db.accounts[R.owner]).verified),
@@ -365,7 +367,7 @@ module.exports=function(X){
     if(me&&me.slot!=='watch'){const nx=R.queue.shift();if(nx&&R.members.has(nx))R.members.get(nx).slot=me.slot}
     R.host.send({t:'pl.gone',peer:c.id});if(me)plSay(R,'',me.name+' left',true);plState(R)}
   const plName=c=>c.acct?c.acct.name:clean(c.guestName,20)||'Guest';
-  /* custom emotes (:name:) work only for the channel owner, its moderators and pass holders */
+
   function emoteFilter(R,c,text){const o=ownerOf(R);if(!o)return text;const p=prof(o);if(!p.emotes.length)return text;const ok=c.acct&&(hasPass(c.acct,o)||isChMod(c.acct,o));
     if(ok)return text;return text.replace(/:([a-z0-9_]{2,20}):/gi,(w,n)=>p.emotes.some(e=>e.name.toLowerCase()===n.toLowerCase())?n:w)}
   function plMsg(c,m){
@@ -402,7 +404,7 @@ module.exports=function(X){
       for(const x of R.members.values())x.c.send({t:'pl.fx',code:R.code,e,from:plName(c)});return}
     if(m.t==='pl.queue'){const me=R.members.get(c.id);if(!me||c===R.host)return;const i=R.queue.indexOf(c.id);if(m.on&&i<0&&me.slot==='watch')R.queue.push(c.id);else if(!m.on&&i>=0)R.queue.splice(i,1);plState(R);return}
     if(m.t==='pl.mic'){const me=R.members.get(c.id);if(me){me.mic=!!m.on;plState(R)}return}
-    /* host and moderators */
+
     if(!canMod(R,c))return;
     if(m.t==='pl.slot'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;const sl=SLOTS.includes(m.slot)?m.slot:'watch';
       if(sl==='p1'||sl==='p2')for(const y of R.members.values())if(y!==x&&y.slot===sl){y.slot='watch'}
@@ -418,7 +420,7 @@ module.exports=function(X){
     if(m.t==='pl.timeout'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;R.muted.set(x.c.id,now()+5*60e3);plSay(R,'',x.name+' was timed out for 5 minutes',true);return}
     if(m.t==='pl.chdel'){const i=R.chat.findIndex(x=>x.id===String(m.mid));if(i<0)return;R.chat.splice(i,1);for(const x of R.members.values())x.c.send({t:'pl.chdel',code:R.code,mid:String(m.mid)});return}
     if(m.t==='pl.title'){R.title=filter(m.title,80)||R.title;plState(R);return}
-    /* the host only */
+
     if(c!==R.host&&!isStaff(c))return;
     if(m.t==='pl.mod'){const x=R.members.get(String(m.id));if(!x||x.c===R.host)return;if(m.on)R.mods.add(x.c.id);else R.mods.delete(x.c.id);plSay(R,'',x.name+(m.on?' is now a moderator':' is no longer a moderator'),true);plState(R);return}
     if(m.t==='pl.hostplays'){R.hostPlays=!!m.v;plState(R);return}
@@ -430,9 +432,6 @@ module.exports=function(X){
     for(const x of R.members.values()){x.c.pl=null;x.c.send({t:'pl.end',code:R.code,why:'Staff closed this room.'})}plRooms.delete(R.code)}
     if(m.t==='pl.all')c.send({t:'pl.rooms',all:true,rooms:[...plRooms.values()].map(R=>({...plPub(R),priv:R.priv}))})}
 
-  /* =====================================================================
-     HTTP: uploads (videos, thumbnails, icons, emotes) and serving them
-     ===================================================================== */
   function acctOfReq(req){const t=String(req.headers['x-token']||'');if(!/^[0-9a-f]{64}$/.test(t))return null;const r=db.tokens[X.sha(t)];if(!r||r.exp<now())return null;return db.accounts[r.k]||null}
   const upLog=new Map();
   function readBody(req,max,cb){let n=0,parts=[],done=false;req.on('data',d=>{if(done)return;n+=d.length;if(n>max){done=true;cb(new Error('too big'));req.destroy();return}parts.push(d)});req.on('end',()=>{if(!done){done=true;cb(null,Buffer.concat(parts))}});req.on('error',e=>{if(!done){done=true;cb(e)}})}
@@ -450,7 +449,7 @@ module.exports=function(X){
     const u=new URL(req.url,'http://x');
     if(p==='/xbridge.js'){fs.readFile(path.join(__dirname,'xbridge.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300'});res.end(d)});return true}
     if(p==='/place.bin'){res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Length':board.length});res.end(Buffer.from(board));return true}
-    if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){const f=p.slice(7);if(!/^[a-z0-9_]{4,40}\.(webm|mp4|mov|jpg|png|gif|webp)$/.test(f)){res.writeHead(404);res.end();return true}
+    if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){const f=p.slice(7);if(!/^[a-z0-9_]{4,40}\.(webm|mp4|mov|jpg|png|gif|webp|mp3|wav|ogg|m4a|aac|oga)$/.test(f)){res.writeHead(404);res.end();return true}
       const file=path.join(MEDIA,f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404,{'Cache-Control':'max-age=60'});return res.end()}X.sendFile(req,res,file,st)});return true}
     if(p.startsWith('/av/')){const o=acctByName(decodeURIComponent(p.slice(4)));const ic=o&&prof(o).icon;if(!ic){res.writeHead(404,{'Cache-Control':'max-age=60'});res.end();return true}
       if(ic.t==='img'){const file=path.join(MEDIA,'a_'+o.key+'.'+ic.ext);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
@@ -468,7 +467,7 @@ module.exports=function(X){
         if(+req.headers['content-length']>max){json(res,413,{ok:false,err:big});req.resume();return true}
         const dur=Math.max(0,Math.min(36000,+u.searchParams.get('dur')||0));if(type!=='video'&&dur>62){json(res,400,{ok:false,err:'Shorts and clips can be up to 60 seconds.'});req.resume();return true}
         const id='v'+rid(6),tmp=path.join(MEDIA,id+'.part');
-        /* written straight to disk as it arrives, so big videos never sit in memory */
+
         saveBody(req,tmp,max,(e,size,head)=>{if(e)return json(res,e.message==='too big'?413:500,{ok:false,err:e.message==='too big'?big:'Could not save the video.'});
           const ext=sniffVideo(head);if(!ext){fs.unlink(tmp,()=>{});return json(res,415,{ok:false,err:'Upload a webm or mp4 video.'})}
           const b={length:size};fs.rename(tmp,path.join(MEDIA,id+'.'+ext),er=>{if(er)return json(res,500,{ok:false,err:'Could not save the video.'});
@@ -486,6 +485,8 @@ module.exports=function(X){
         if(pr.emotes.some(x=>x.name===name)){json(res,400,{ok:false,err:'You already have an emote called '+name+'.'});return true}
         readBody(req,400*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Emotes must be under 400 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, GIF or WebP.'});
           const id=rid(5);fs.writeFile(path.join(MEDIA,'e_'+id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.emotes.push({id,name,ext});touch();refreshLive(a);json(res,200,{ok:true,id})})});return true}
+      if(p==='/api/sound'){if(!X.staffOf(a)){json(res,403,{ok:false,err:'Staff only.'});return true}
+        readBody(req,8*1048576,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Audio must be under 8 MB.'});const ext=sniffAudio(b);if(!ext)return json(res,415,{ok:false,err:'Use an mp3, wav, ogg or m4a file.'});const id=rid(6);fs.writeFile(path.join(MEDIA,'snd_'+id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});json(res,200,{ok:true,url:'/media/snd_'+id+'.'+ext})})});return true}
       json(res,404,{ok:false});return true}
     if(p.startsWith('/emote/')){const f=p.slice(7);if(!/^[a-f0-9]{10}\.(png|gif|webp|jpg)$/.test(f)){res.writeHead(404);res.end();return true}
       const file=path.join(MEDIA,'e_'+f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
@@ -499,9 +500,12 @@ module.exports=function(X){
       if(t.startsWith('vd.'))return vdMsg(c,m);
       if(t.startsWith('site.'))return siteMsg(c,m);
       if(t.startsWith('adm.'))return admMsg(c,m);
+      if(t.startsWith('spy.'))return spyRelay(c,m);
       if(t==='pl.close'||t==='pl.all')return plAdmin(c,m);
       if(t.startsWith('pl.'))return plMsg(c,m);},
-    drop(c){try{plLeave(c)}catch(e){}c.placeOn=false},
+    drop(c){try{plLeave(c)}catch(e){}c.placeOn=false;
+      try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=online.get(c.spying);if(x)x.send({t:'spy.off'})}}c.spying=null}
+        if(c.acct&&spies.has(c.acct.key)){for(const ad of spies.get(c.acct.key))ad.send({t:'spy.gone',name:c.acct.name});spies.delete(c.acct.key)}}catch(e){}},
     onAuth(c){try{svList(c)}catch(e){}},
     onConnect(c){try{c.send(siteState())}catch(e){}},
     vcAllowed,vcKeys,vcTitle,http,

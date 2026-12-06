@@ -1412,6 +1412,33 @@ body.x-shorts .xmain{padding:0!important;overflow:hidden}
 .edexp{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}.edexp .upbar{width:min(420px,80vw)}.edexp small{color:var(--mist)}
 @media (max-width:820px){.edmain{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 46%}.edside{border-left:0;border-top:1px solid var(--hair)}.edview{padding:8px}.edtop .edu,.edtop .edr{padding:4px 8px}}
 
+.plv .plstage{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.plv .plstage video{touch-action:none}
+.pmodal{max-width:600px}
+.pmodal .postprev{width:100%;max-height:44vh;object-fit:contain;background:#000;border-radius:12px;margin-bottom:10px}
+.pmodal .row{flex-wrap:wrap;gap:8px}
+.pmodal .row .btn{flex:1;min-width:120px}
+.pmodal select,.pmodal input,.pmodal textarea{width:100%;background:var(--s2);color:var(--frost);border:1px solid var(--hair2);border-radius:10px;padding:10px 12px;font:600 15px var(--ui);box-sizing:border-box}
+.pmodal textarea{resize:vertical;min-height:62px}
+.postpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+
+.spyv{position:fixed;inset:0;z-index:360;background:#0A0A0B;color:var(--frost);display:flex;flex-direction:column}
+.spyv .plh{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--hair)}
+.spyv .plh .t{flex:1;min-width:0}.spyv .plh .t b{display:block}.spyv .plh .t small{color:var(--mist)}
+.spyv .plh .live{background:#8E4EC6;color:#fff;font:800 10px var(--ui);letter-spacing:.08em;border-radius:5px;padding:3px 7px}
+.spystage{flex:1;min-height:0;display:grid;place-items:center;background:#000;position:relative;outline:none}
+.spystage img{max-width:100%;max-height:100%;image-rendering:auto}
+.spystage.ctl{cursor:crosshair;box-shadow:inset 0 0 0 3px var(--good)}
+.spystage .wait{position:absolute;color:var(--mist)}
+.spytools{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--hair);background:#0F0F11}
+.spytools .btn{min-height:38px}
+.spyban{position:fixed;inset:0;z-index:99999;background:rgba(10,0,0,.97);display:grid;place-items:center;text-align:center;color:#fff;padding:24px}
+.spyban .bh{font:900 30px var(--ui);color:#ff4d4d;margin-bottom:12px}.spyban p{font:600 17px var(--ui);max-width:460px;margin:0 auto 10px}.spyban small{color:#bbb}
+.spyfreeze{position:fixed;inset:0;z-index:99998;background:rgba(120,180,255,.12);backdrop-filter:blur(2px);display:grid;place-items:center;cursor:not-allowed}
+.spyfreeze div{font:900 40px var(--ui);color:#bfe3ff;text-shadow:0 2px 20px rgba(0,120,255,.6);animation:fz 2s ease-in-out infinite}
+@keyframes fz{50%{transform:scale(1.08)}}
+.frow .rl{font:800 9px var(--ui);color:var(--gold);letter-spacing:.04em;margin-left:4px}
+
 /* XMOD-CSS-END */
 </style>
 </head>
@@ -1657,7 +1684,7 @@ function lobbyRoom(g,box,win,cfg,start){
 /* ---------- Views ---------- */
 let view='games',cat='All',timer=null,stopLoop=null;
 function stopTimer(){clearInterval(timer);timer=null;if(stopLoop){stopLoop();stopLoop=null}}
-function go(v){const pv=view;stopTimer();view=v;const t=tabOf(v);
+function go(v){const pv=view;stopTimer();view=v;const t=tabOf(v);try{if(NET.online())NET.sendRaw({t:'spy.view',v:String(v).slice(0,40)})}catch(e){}
   if(pv!==v)try{AUD.ui2(v==='games'&&pv!=='games'?'back':'enter')}catch(e){}
   document.body.classList.toggle('x-home',v==='games');document.body.classList.toggle('x-full',v.startsWith('info:'));
   document.querySelectorAll('.xtab,.xdock button').forEach(b=>{const on=b.dataset.v===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -1882,7 +1909,6 @@ function xMenu(){
   if(signedIn)it('video','Your channel',()=>WATCH.channel(ACC.name));
   it('user',signedIn?'Account':'Sign in or create an account',()=>go('account'));
   if(!signedIn)it('edit','Change your name',()=>$('#uname').click());
-  it('shirt','Cosmetics',()=>lockerOpen());
   it('sliders','Settings',()=>go('settings'));
   if(signedStaff)it('shield','Admin',()=>go('admin'));
   if(signedIn){m.append(el('hr'));it('logout','Sign out',()=>{ACC.logout();toast('Signed out')})}
@@ -1968,7 +1994,7 @@ function xDay(){
   const s3=el('div','blk');let cr=0;try{cr=REW.crates()}catch(e){}
   s3.innerHTML='<h3>'+ic('shirt')+'<span>Your look</span></h3><p class="note"></p>';
   s3.querySelector('.note').textContent=cr?'You have '+cr+' free crate'+(cr===1?'':'s')+' to open. Each one gives a cosmetic you do not have yet.':'Skins, hats, trails and kill effects. Open crates or buy what you like.';
-  const r3=el('div','row');r3.append(ibtn('shirt','Cosmetics','alt',()=>lockerOpen()));if(cr)r3.append(ibtn('box','Open a crate','gold',()=>{go('rewards')}));s3.append(r3);
+  const r3=el('div','row');r3.append(ibtn('video','Your channel','alt',()=>{if(ACC.name)WATCH.channel(ACC.name);else go('account')}));if(cr)r3.append(ibtn('box','Open a crate','gold',()=>{go('rewards')}));s3.append(r3);
   d.append(s1,s2,s3);return d}
 
 /* =====================================================================
@@ -2135,7 +2161,7 @@ function xIntroClose(programmatic){const d=XI.el;if(!d)return;XI.el=null;removeE
    ===================================================================== */
 const XTOUR=[
   {sel:'.xrow',title:'Pick a game',text:'Move along the row with the arrow keys or a controller, or tap a tile. The background shows the world you are about to play in.'},
-  {sel:'.xplay',title:'Play',text:'Press Play or Enter. Every game is free. Press Go live at the top of a game to stream it, talk in voice and hand friends a controller.'},
+  {sel:'.xplay',title:'Play',text:'Press Play or Enter. Every game is free. Press Play with friends at the top of a game to stream it, talk in voice and hand friends a controller.'},
   {sel:'.xtabs',msel:'.xdock',title:'Find your way around',text:'Library lists every game. Watch has videos, Shorts and live streams. Social has servers, channels, DMs and voice. Canvas is one pixel board for everyone. Rewards has your streak and quests.'},
   {sel:'#coinsBtn',title:'Coins',text:'You earn coins by playing and finishing quests, and spend them on skins, hats, trails and effects.'},
   {sel:'#meBtn',title:'You',text:'Change your name, sign in to keep your coins and friends on every device, and open Settings. You can replay this tour from Settings.'},
@@ -2285,7 +2311,7 @@ function openGame(g){
   goFull();
   const id='w'+(++WM.n);
   const w={id,g,zoom:1,el:el('div','win page'),track:({casino:'cas',chess:'chess'})[g.builtin]||'hub'};
-  w.el.innerHTML=`<div class="wbar"><button class="wppl" hidden title="Players in this game: report, friend, party invite, block"><b>0</b></button><button class="door" data-a="x" title="Leave the game and go back to the title screen">Exit</button><span class="wico"></span><span class="wtitle"></span>${g.src?'<button class="wtog" title="Stream this game, talk in voice and hand out controllers">'+ic('video')+' Go live</button>':''}</div>
+  w.el.innerHTML=`<div class="wbar"><button class="wppl" hidden title="Players in this game: report, friend, party invite, block"><b>0</b></button><button class="door" data-a="x" title="Leave the game and go back to the title screen">Exit</button><span class="wico"></span><span class="wtitle"></span>${g.src?'<button class="wtog" title="Play this game with friends: stream it, talk in voice and hand out controllers">'+ic('users')+' Play with friends</button>':''}</div>
     <div class="wbody"><div class="wzoomer"></div></div>`;
   w.el.querySelector('.wico').textContent=g.ico||'';w.el.querySelector('.wtitle').textContent=g.name;
   const box=w.el.querySelector('.wzoomer');
@@ -3028,7 +3054,8 @@ const NET=(()=>{
     sock.onopen=()=>{opened=true;clearTimeout(to)};
     sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
-      if(/^(sv|place|pl|ch|vd|site|adm)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
+      if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
+      if(/^(sv|place|pl|ch|vd|site|adm|spy)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
     sock.onclose=()=>{clearTimeout(to);const was=online;online=false;connecting=false;if(ws===sock)ws=null;readyRes();if(was){for(const s of sessions)s.connLost();ACC.onClose()}
@@ -3974,8 +4001,13 @@ function renderAdmin(v){
   const stopAll=()=>{clearInterval(timer);if(off){off();off=null}if(ACC.cur){NET.sendRaw({t:'g.leave',ch:ACC.cur});ACC.cur=null}};
   const setTab=t=>{stopAll();tab=t;draw()};
   function draw(){
-    tabs.innerHTML='';[['over','Overview'],['site','Site & events'],['fx','Canvas & live'],['media','Videos'],['pl','Players'],['dm','Messages'],['rep','Reports'],['ac','Anti-cheat'],['ap','Appeals'],['dg','Disguise'],['log','Audit log']].forEach(([k,n])=>tabs.append(btn(n,k===tab?'':'alt',()=>setTab(k))));
-    body.innerHTML='';({over:overview,site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
+    tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);let TB=[['over','Overview'],['pl','Players'],['spy','Spy & tools']];
+    if(lv>=2)TB=TB.concat([['site','Site & events'],['fx','Canvas & live'],['media','Videos']]);
+    if(lv>=3)TB.push(['staff','Staff & accounts']);
+    TB=TB.concat([['dm','Messages'],['rep','Reports'],['ac','Anti-cheat'],['ap','Appeals'],['log','Audit log']]);
+    if(!TB.some(x=>x[0]===tab))tab='over';
+    TB.forEach(([k,n])=>tabs.append(btn(n,k===tab?'':'alt',()=>setTab(k))));
+    body.innerHTML='';({over:overview,spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
   }
   /* direct messages between players, for safety checks (reading one is written to the audit log) */
   function dms(){
@@ -4557,34 +4589,27 @@ function burst(x,y,color){
 function showTitle(){go('games')}
 function leaveTitle(v){xIntroClose(true);go(v)}
 /* XMOD-JS-START */
-/* =====================================================================
-   Social (servers, channels, DMs, voice), the Canvas, and Play Together.
-   The server side lives in features.js.
-   ===================================================================== */
+
 const XMOD=(()=>{
   const X={};let rq=0;const reqs=new Map();
   X.req=o=>new Promise(res=>{if(!NET.online())return res({ok:false,err:'You are offline right now.'});const id='x'+(++rq);reqs.set(id,res);
     setTimeout(()=>{if(reqs.delete(id))res({ok:false,err:'The server did not answer. Try again.'})},8000);NET.sendRaw({...o,req:id})});
   X.msg=m=>{
     if(/\.res$/.test(m.t)&&m.req&&reqs.has(m.req)){const r=reqs.get(m.req);reqs.delete(m.req);r(m);return}
-    try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
+    try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('spy.'))SPY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
   return X})();
 const hueOf=n=>{let h=0;for(const ch of String(n||''))h=(h*31+ch.charCodeAt(0))%360;return'hsl('+h+' 52% 44%)'};
-const ICONV={};   /* name -> version, for people with a custom icon */
+const ICONV={};
 function avIcon(d,name){const old=d.querySelector('img.avi');if(old)old.remove();const v=ICONV[name];if(!v)return;const im=document.createElement('img');im.className='avi';im.alt='';im.loading='lazy';im.src='/av/'+encodeURIComponent(name)+'?v='+v;im.onerror=()=>im.remove();d.prepend(im)}
 function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
 const fmtTime=ts=>{const t=new Date(ts),n=new Date();const hm=t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(t.toDateString()===n.toDateString())return'Today at '+hm;const y=new Date(n-864e5);if(t.toDateString()===y.toDateString())return'Yesterday at '+hm;return t.toLocaleDateString()+' '+hm};
-/* text with clickable links and highlighted @mentions; never HTML from the message itself */
+
 function richText(t,me){const f=document.createDocumentFragment(),re=/(https?:\/\/[^\s<>"']+)|(@[A-Za-z0-9_]{2,16})/g;let i=0,m;t=String(t||'');
   while((m=re.exec(t))){if(m.index>i)f.append(document.createTextNode(t.slice(i,m.index)));
     if(m[1]){const a=document.createElement('a');a.href=m[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=m[1];f.append(a)}
     else{const s=el('span','mn');s.textContent=m[2];f.append(s)}i=m.index+m[0].length}
   if(i<t.length)f.append(document.createTextNode(t.slice(i)));return f}
 
-/* =====================================================================
-   SOCIAL: a Discord-style page. Home holds friends, DMs and group chats; every server has
-   text channels, voice channels (calls with screen share) and a member list.
-   ===================================================================== */
 const DSC={list:[],cur:store.get('dscur','home'),sel:store.get('dssel',{})||{},hist:{},mem:{},typ:{},drafts:{},reply:null,edit:null,home:store.get('dshome','friends'),ftab:'online',root:null,showMem:store.get('dsmem',true),off:null,EMO:['👍','😂','🔥','❤️','😮','💀']};
 DSC.sv=id=>DSC.list.find(s=>s.id===id)||null;
 DSC.chOf=s=>{if(!s)return null;const want=DSC.sel[s.id];return s.ch.find(c=>c.id===want&&c.kind==='text')||s.ch.find(c=>c.kind==='text')||null};
@@ -4594,7 +4619,7 @@ DSC.badge=()=>{const dm=(ACC.friends||[]).reduce((a,f)=>a+(f.unread||0),0)+gcBad
 DSC.msg=m=>{
   switch(m.t){
     case'sv.list':{const old=new Map(DSC.list.map(s=>[s.id,s]));DSC.list=m.list||[];
-      /* keep the unread marks we already know about for the channel that is open */
+
       if(DSC.cur!=='home'&&!DSC.sv(DSC.cur)){DSC.cur='home';DSC.save()}
       const s=DSC.sv(DSC.cur),c=DSC.chOf(s);if(s&&c&&DSC.root){const ch=s.ch.find(x=>x.id===c.id);if(ch){ch.unread=false;ch.ping=false}}
       DSC.badge();if(DSC.root){DSC.drawRail();DSC.drawSide();if(!old.size)DSC.drawMain()}break}
@@ -4672,7 +4697,7 @@ DSC.drawSide=()=>{const r=DSC.root&&DSC.root.querySelector('.dsside');if(!r)retu
       b.onclick=()=>{if(!ACC.name)return toast('Sign in to join voice');if(mine)CALL.expand();else CALL.start({sv:s.id,ch:c.id})};list.append(b);
       if(act&&act.names&&act.names.length){const w=el('div','dsvc');act.names.forEach(nm2=>{const d=el('div');d.append(avEl(nm2),document.createTextNode(nm2));w.append(d)});list.append(w)}}
   }
-  /* you */
+
   const me=el('div','dsme');const nm3=ACC.name||user;me.append(avEl(nm3,'sm',!!ACC.name&&NET.online()));const g=el('div','grow');const b=el('b');b.textContent=nm3;const sm=el('small');
   if(CALL.id){sm.textContent='Voice connected';sm.style.color='var(--good)'}else sm.textContent=!NET.online()?'Offline':ACC.name?'Online':'Guest (not signed in)';g.append(b,sm);me.append(g);
   if(CALL.id){const mu=el('button');mu.innerHTML=ic(CALL.muted?'micoff':'mic');mu.title=CALL.muted?'Unmute':'Mute';mu.onclick=()=>{CALL.toggleMute();DSC.drawSide()};
@@ -4682,7 +4707,6 @@ DSC.drawSide=()=>{const r=DSC.root&&DSC.root.querySelector('.dsside');if(!r)retu
   r.append(me)};
 DSC.openHome=k=>{DSC.home=k;DSC.save();DSC.leaveHome();DSC.root.classList.add('chat');DSC.drawSide();DSC.drawMain()};
 
-/* ---------- the middle: friends page, a DM, a group chat or a server channel ---------- */
 DSC.drawHeadOnly=()=>{const m=DSC.root&&DSC.root.querySelector('.dsmain');if(!m)return;const h=m.querySelector('.dshead');if(h){const n=DSC.head();h.replaceWith(n)}};
 DSC.head=()=>{const h=el('div','dshead');const back=el('button','dsback');back.innerHTML=ic('left');back.setAttribute('aria-label','Back');back.onclick=()=>DSC.root.classList.remove('chat');h.append(back);
   const s=DSC.sv(DSC.cur);
@@ -4710,7 +4734,7 @@ DSC.drawMain=()=>{const m=DSC.root&&DSC.root.querySelector('.dsmain');if(!m)retu
   else if(DSC.home.startsWith('dm:')){const f=(ACC.friends||[]).find(x=>'dm:'+x.name.toLowerCase()===DSC.home);const nm=f?f.name:DSC.home.slice(3);DMUI.open=DSC.home.slice(3);NET.sendRaw({t:'dm.history',with:nm});NET.sendRaw({t:'dm.read',with:nm})}
   else if(DSC.home.startsWith('gc:')){const id=DSC.home.slice(3);GCUI.open=id;NET.sendRaw({t:'gc.history',id});NET.sendRaw({t:'gc.read',id})}
   DSC.drawLog(true);DSC.drawMem()};
-/* the messages for whatever is open, in one shape: {id,f,t,ts,e,r,x,st,k} */
+
 DSC.items=()=>{const s=DSC.sv(DSC.cur);if(s){const c=DSC.chOf(s);return c?DSC.hist[DSC.k(s,c.id)]:null}
   if(DSC.home.startsWith('dm:'))return ACC.conv[DSC.home.slice(3)]?ACC.conv[DSC.home.slice(3)].map(m=>({...m,id:m.ts+'',st:m.k==='party'?'party':m.k==='share'?'share':''})):null;
   if(DSC.home.startsWith('gc:')){const L=ACC.gconv[DSC.home.slice(3)];return L?L.map(m=>({...m,id:m.ts+'',st:m.k==='sys'?'sys':m.k==='party'?'party':m.k==='share'?'share':''})):null}return null};
@@ -4811,7 +4835,6 @@ DSC.drawFriends=m=>{const w=el('div','dsfr');m.append(w);
     bs.push(rb('gift','Gift coins','',()=>giftDialog(f.name)),rb('more','More','',()=>{if(confirm('Remove '+f.name+' from your friends?'))doAct('remove',f.name,'Friend removed')}));
     w.append(row(f,bs,!f.online?'Offline':f.room?'Playing '+f.room.name:'Online'))}};
 
-/* ---------- servers: make, join, settings ---------- */
 DSC.addServer=()=>{if(!ACC.name)return toast('Sign in to make or join servers');
   modal((b,close)=>{b.classList.add('dsmodal');b.append(el('h2','','Add a server'));
     b.append(el('h3','','Make your own'),el('p','plnote','A place for you and your friends. You get #general, #games and a voice channel to start.'));
@@ -4856,9 +4879,6 @@ DSC.settings=s=>{NET.sendRaw({t:'sv.members',id:s.id});modal((b,close)=>{b.class
       del.onclick=async()=>{if(prompt('Type the server name to delete it forever: '+s.name)!==s.name)return;const r=await XMOD.req({t:'sv.delete',id:s.id});if(!r.ok)return toast(r.err);close();DSC.go('home')};b.append(del)}}
 })};
 
-/* =====================================================================
-   THE CANVAS: a shared pixel board for everyone (like r/place)
-   ===================================================================== */
 const PLACE={prem:[],own:[],sp:new Map(),w:256,h:256,pal:['#FFFFFF'],cd:15,lock:false,ready:0,sel:null,col:+store.get('plcol',4)||0,z:0,ox:0,oy:0,root:null,cv:null,ctx:null,watch:0,top:[],total:0,staff:0,loaded:false};
 PLACE.msg=m=>{const P=PLACE;
   switch(m.t){
@@ -4875,7 +4895,6 @@ PLACE.load=async()=>{const P=PLACE;if(!P.ctx)return;try{const r=await fetch('/pl
   P.sp.clear();const prgb=P.prem.map(x=>[parseInt(x.c[0].slice(1,3),16),parseInt(x.c[0].slice(3,5),16),parseInt(x.c[0].slice(5,7),16)]);
   for(let i=0;i<b.length;i++){let c=rgb[b[i]];if(b[i]>=32){c=prgb[b[i]-32]||rgb[0];P.sp.set(i,b[i])}else if(!c)c=rgb[0];img.data[i*4]=c[0];img.data[i*4+1]=c[1];img.data[i*4+2]=c[2];img.data[i*4+3]=255}P.ctx.putImageData(img,0,0);P.loaded=true;P.fxLoop()}catch(e){}};
 
-/* special colors from the shop: gradients and animated ones are drawn on top, every frame */
 PLACE.colorOf=c=>c>=32?(PLACE.prem[c-32]?PLACE.prem[c-32].c[0]:'#fff'):(PLACE.pal[c]||'#fff');
 PLACE.paint=(x,y,c)=>{const P=PLACE;if(P.ctx){P.ctx.fillStyle=P.colorOf(c);P.ctx.fillRect(x,y,1,1)}const i=y*P.w+x;if(c>=32)P.sp.set(i,c);else P.sp.delete(i);if(c>=32)P.fxLoop()};
 const mixHex=(a,b,t)=>{const p=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'};
@@ -4907,7 +4926,7 @@ PLACE.render=function(v){const P=PLACE;document.body.classList.add('x-place');P.
   if(NET.online())NET.sendRaw({t:'place.sub'});P.load();
   r.querySelector('.place').onclick=P.place;
   r.querySelector('.zoom').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.z,R=r.getBoundingClientRect();if(k==='fit')P.fit();else P.zoomAt(R.width/2,R.height/2,k==='in'?1.6:1/1.6)};
-  /* drag to move, wheel or pinch to zoom, tap to pick a pixel */
+
   const pts=new Map();let moved=false,sx=0,sy=0,pinch=0;
   r.addEventListener('pointerdown',e=>{if(e.target.closest('.dock,.zoom,.hud,.coord'))return;r.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;sx=e.clientX;sy=e.clientY;if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
   r.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
@@ -4953,56 +4972,38 @@ PLACE.tick=()=>{const P=PLACE,r=P.root;if(!r)return;const b=r.querySelector('.pl
 PLACE.place=()=>{const P=PLACE;if(!ACC.name)return go('account');if(!P.sel)return toast('Tap a pixel first');if(P.ready>Date.now())return;
   NET.sendRaw({t:'place.set',x:P.sel.x,y:P.sel.y,c:P.col});P.ready=Date.now()+P.cd*1000;P.paint(P.sel.x,P.sel.y,P.col);P.sel.by=ACC.name;P.drawCoord();try{AUD.sfx('coin')}catch(e){}P.tick()};
 
-/* =====================================================================
-   LIVE: stream the game you are playing. Viewers watch in full quality, talk in voice, chat, send emoji,
-   and the host or moderators hand out controllers (keys, mouse and touch). Winner stays on.
-   ===================================================================== */
 const EMOJIS=['❤️','😂','🔥','👏','😮','💀','🎉','👀','😭','🤯','💯','🙏','😎','🥶','🤡','👑'];
 function emoteURL(e){return'/emote/'+e.id+'.'+e.ext}
-/* chat text with :emote: pictures for the room's channel emotes */
+
 function emoteText(t,emotes){const f=document.createDocumentFragment();const map=new Map((emotes||[]).map(e=>[e.name.toLowerCase(),e]));let i=0;const re=/:([a-z0-9_]{2,20}):/gi;let m;t=String(t||'');
   while((m=re.exec(t))){const e=map.get(m[1].toLowerCase());if(!e)continue;if(m.index>i)f.append(document.createTextNode(t.slice(i,m.index)));const im=document.createElement('img');im.src=emoteURL(e);im.alt=':'+e.name+':';im.title=':'+e.name+':';im.className='emo';f.append(im);i=m.index+m[0].length}
   if(i<t.length)f.append(document.createTextNode(t.slice(i)));return f}
-/* emoji and emotes floating up over a stream */
+
 function fxFloat(box,e,from){if(!box)return;const d=el('div','plfx');if(typeof e==='string')d.textContent=e;else{const im=document.createElement('img');im.src=emoteURL(e);d.append(im)}
   d.style.left=(8+Math.random()*80)+'%';d.style.setProperty('--dx',(Math.random()*80-40)+'px');if(from){const s=el('small','',from);d.append(s)}box.append(d);setTimeout(()=>d.remove(),2600)}
 
-/* ---------- recording: the stream, the voices, and who is in it (top left, lit up while talking) ---------- */
 const REC={on:null,list:[]};
 REC.mime=()=>{for(const t of['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t))return t}catch(e){}return''};
-REC.start=o=>{if(REC.on)return REC.stop();const mime=REC.mime();if(!mime)return toast('Recording is not supported in this browser');
-  const W=o.tall?720:1280,H=o.tall?1280:720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  const imgs={};const icon=n=>{if(!ICONV[n])return null;if(!imgs[n]){const im=new Image();im.src='/av/'+encodeURIComponent(n)+'?v='+ICONV[n];imgs[n]=im}return imgs[n].complete&&imgs[n].naturalWidth?imgs[n]:null};
-  const draw=()=>{const src=o.source();g.fillStyle='#000';g.fillRect(0,0,W,H);
-    if(src&&src.w&&src.h){const sc=Math.min(W/src.w,H/src.h),dw=src.w*sc,dh=src.h*sc;
-      if(o.tall){const cs=Math.max(W/src.w,H/src.h);g.save();g.filter='blur(28px) brightness(.55)';try{g.drawImage(src.el,(W-src.w*cs)/2,(H-src.h*cs)/2,src.w*cs,src.h*cs)}catch(e){}g.restore()}
-      try{g.drawImage(src.el,(W-dw)/2,(H-dh)/2,dw,dh)}catch(e){}}
-    /* the people in the room, top left; whoever is talking lights up */
-    const ppl=(o.people&&o.people()||[]).slice(0,8);let y=18;const s=o.tall?1.25:1;
-    for(const p of ppl){const r=15*s,x=18;g.font='700 '+(14*s)+'px Figtree,system-ui,sans-serif';const tw=g.measureText(p.name).width;
-      g.fillStyle='rgba(0,0,0,.62)';g.beginPath();if(g.roundRect)g.roundRect(x-4,y-4,r*2+tw+26,r*2+8,r+4);else g.rect(x-4,y-4,r*2+tw+26,r*2+8);g.fill();
-      if(p.talk){g.strokeStyle='#3FD99A';g.lineWidth=3;g.stroke()}
-      g.save();g.beginPath();g.arc(x+r,y+r,r,0,Math.PI*2);g.closePath();g.clip();const im=icon(p.name);if(im)g.drawImage(im,x,y,r*2,r*2);else{g.fillStyle=hueOf(p.name);g.fillRect(x,y,r*2,r*2);g.fillStyle='#fff';g.font='800 '+(15*s)+'px Figtree,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(p.name.charAt(0).toUpperCase(),x+r,y+r+1)}g.restore();
-      if(p.talk){g.strokeStyle='#3FD99A';g.lineWidth=3;g.beginPath();g.arc(x+r,y+r,r+1.5,0,Math.PI*2);g.stroke()}
-      g.fillStyle=p.talk?'#3FD99A':'#fff';g.textAlign='left';g.textBaseline='middle';g.font='700 '+(14*s)+'px Figtree,system-ui,sans-serif';g.fillText(p.name,x+r*2+10,y+r+1);y+=r*2+14}
-    g.font='800 '+(o.tall?22:16)+'px Figtree,system-ui,sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillStyle='rgba(255,201,51,.9)';g.fillText('EXCALIBUR',W-18,H-14);
-    if(o.title){g.textAlign='left';g.fillStyle='rgba(255,255,255,.85)';g.font='700 '+(o.tall?20:14)+'px Figtree,system-ui,sans-serif';g.fillText(o.title,18,H-14)}};
-  draw();const vs=cv.captureStream(30);const tracks=[...vs.getVideoTracks()];if(o.audio)for(const t of o.audio.getAudioTracks())tracks.push(t);
-  let mr;try{mr=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:o.tall?4e6:6e6,audioBitsPerSecond:128000})}catch(e){return toast('Could not start recording')}
+REC.toggle=o=>{if(REC.on)return REC.stop();REC.start(o)};
+REC.start=o=>{if(REC.on)return;const mime=REC.mime();if(!mime)return toast('Recording is not supported in this browser');
+  let vtrack=null;try{const vs=o.video&&o.video();const vt=vs&&vs.getVideoTracks&&vs.getVideoTracks();if(vt&&vt[0]&&vt[0].readyState==='live')vtrack=vt[0]}catch(e){}
+  if(!vtrack)return toast('Nothing to record yet — wait for the game to show, then try again.');
+  const tracks=[vtrack];try{const a=o.audio&&o.audio();if(a&&a.getAudioTracks)for(const t of a.getAudioTracks())if(t.readyState==='live')tracks.push(t)}catch(e){}
+  let sz={w:1280,h:720};try{const q=o.size&&o.size();if(q&&q.w)sz={w:q.w,h:q.h}}catch(e){}
+  let mr;try{mr=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:5e6,audioBitsPerSecond:128000})}catch(e){return toast('Could not start recording here')}
   const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  const t0=Date.now(),iv=setInterval(draw,1000/30),max=(o.tall?60:600)*1000;
-  const ui=el('div','recui');ui.innerHTML='<i></i><b>REC</b><span>0:00</span><small>'+(o.tall?'Short':'Video')+'</small><button>Stop</button>';document.body.append(ui);ui.querySelector('button').onclick=()=>REC.stop();
-  const tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);ui.querySelector('span').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(o.tall?' / 1:00':'');if(Date.now()-t0>=max)REC.stop()},250);
-  mr.onstop=async()=>{clearInterval(iv);clearInterval(tick);ui.remove();const dur=(Date.now()-t0)/1000;let blob=new Blob(chunks,{type:mime.split(';')[0]});REC.on=null;if(/webm/.test(mime))blob=await fixWebm(blob,dur*1000);
-    if(blob.size<2000)return toast('The recording was empty');const item={blob,url:URL.createObjectURL(blob),dur,tall:!!o.tall,title:o.title||'',game:o.game||'',at:Date.now(),w:W,h:H};REC.list.unshift(item);if(REC.list.length>8){URL.revokeObjectURL(REC.list.pop().url)}
+  const t0=Date.now(),max=600*1000;
+  const ui=el('div','recui');ui.innerHTML='<i></i><b>REC</b><span>0:00</span><button>Stop</button>';document.body.append(ui);ui.querySelector('button').onclick=()=>REC.stop();
+  const tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);ui.querySelector('span').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');try{mr.requestData()}catch(e){}if(Date.now()-t0>=max)REC.stop()},1000);
+  mr.onstop=async()=>{clearInterval(tick);ui.remove();const dur=Math.max(.4,(Date.now()-t0)/1000);REC.on=null;if(o.onChange)o.onChange();
+    if(!chunks.length)return toast('That recording came out empty. Try again, or record from a computer.');
+    let blob=new Blob(chunks,{type:mime.split(';')[0]});if(/webm/.test(mime))blob=await fixWebm(blob,dur*1000);
+    if(blob.size<1500)return toast('That recording came out empty. Try again.');
+    const item={blob,url:URL.createObjectURL(blob),dur,tall:sz.h>sz.w,title:o.title||'',game:o.game||'',at:Date.now(),w:sz.w,h:sz.h};REC.list.unshift(item);if(REC.list.length>8){URL.revokeObjectURL(REC.list.pop().url)}
     try{AUD.ui2('trophy')}catch(e){}POST.open({clip:item})};
-  mr.start(1000);REC.on={mr,o};toast('Recording'+(o.tall?' a Short (up to 60s)':' (up to 10 min)'));if(o.onChange)o.onChange()};
-REC.stop=()=>{if(!REC.on)return;const r=REC.on;try{r.mr.stop()}catch(e){}if(r.o.onChange)setTimeout(r.o.onChange,50)};
-REC.menu=(btn,o)=>{if(REC.on)return REC.stop();document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-230,r.left))+'px';p.style.top=Math.min(innerHeight-120,r.bottom+6)+'px';
-  [['🎬 Record a video','Landscape, up to 10 minutes',false],['📱 Record a Short','Vertical, up to 60 seconds',true]].forEach(([t,s,tall])=>{const b=el('button');b.append(el('b','',t),el('small','',s));b.onclick=()=>{p.remove();REC.start({...o,tall})};p.append(b)});
-  document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)};
+  mr.start(1000);REC.on={mr,o};toast('Recording… tap stop when you are done');if(o.onChange)o.onChange()};
+REC.stop=()=>{if(!REC.on)return;try{REC.on.mr.stop()}catch(e){}};
 
-/* MediaRecorder leaves the length out of webm files, so players cannot seek them. This writes it in. */
 async function fixWebm(blob,ms){try{const n=Math.min(blob.size,262144),h=new Uint8Array(await blob.slice(0,n).arrayBuffer());
   const id=i=>{const b=h[i];let l=1,m=0x80;while(l<=4&&!(b&m)){m>>=1;l++}let v=0;for(let k=0;k<l;k++)v=v*256+h[i+k];return{l,v}};
   const sz=i=>{const b=h[i];let l=1,m=0x80;while(l<=8&&!(b&m)){m>>=1;l++}let v=b&(m-1),all=v===m-1;for(let k=1;k<l;k++){v=v*256+h[i+k];if(h[i+k]!==255)all=false}return{l,v,unk:all}};
@@ -5012,7 +5013,7 @@ async function fixWebm(blob,ms){try{const n=Math.min(blob.size,262144),h=new Uin
       const dur=new Uint8Array(11);dur.set([0x44,0x89,0x88]);new DataView(dur.buffer).setFloat64(3,ms*1e6/scale);const body=h.slice(ds,end),size=new Uint8Array(8);size[0]=1;let v=body.length+11;for(let k=7;k>=1;k--){size[k]=v%256;v=Math.floor(v/256)}
       return new Blob([h.slice(0,q),h.slice(q,q+ci.l),size,body,dur,blob.slice(end)],{type:blob.type})}
     if(ci.v===0x1F43B675||cs.unk)break;q=ds+cs.v}return blob}catch(e){return blob}}
-/* pick friends and send them an invite in DMs */
+
 function inviteFriends(kind,code,title){if(!ACC.name)return toast('Sign in first');const fr=(ACC.friends||[]).filter(f=>f.status==='friend').sort((a,b)=>(b.online-a.online)||a.name.localeCompare(b.name));
   modal((b,close)=>{b.classList.add('dsmodal');b.append(el('h2','',kind==='live'?'Invite friends to watch':kind==='server'?'Invite friends to this server':kind==='channel'?'Share this channel':'Send to friends'));
     if(!fr.length){b.append(el('p','plnote','Add friends in Social first.'))}
@@ -5029,7 +5030,7 @@ const PLAY=(()=>{
   const ARROWS={ArrowUp:['w',87,'KeyW'],ArrowLeft:['a',65,'KeyA'],ArrowDown:['s',83,'KeyS'],ArrowRight:['d',68,'KeyD']};
   const SLOTN={watch:'Watching',all:'Full controls',p1:'Player 1 (WASD)',p2:'Player 2 (arrows)'};
   const meIn=s=>s&&s.members.find(x=>x.id===NET.id);
-  /* ---------- picture quality: full resolution, high bitrate, no blurry start ---------- */
+
   function boost(sdp){const L=sdp.split('\r\n'),pts=new Set(),has=new Set();for(const l of L){const m=/^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000/.exec(l);if(m)pts.add(m[1]);const f=/^a=fmtp:(\d+) /.exec(l);if(f)has.add(f[1])}
     const add='x-google-start-bitrate=4000;x-google-min-bitrate=1200;x-google-max-bitrate=9000';const out=[];
     for(const l of L){const f=/^a=fmtp:(\d+) (.*)$/.exec(l);if(f&&pts.has(f[1])&&!/x-google-start/.test(l)){out.push(l+';'+add);continue}out.push(l);const r=/^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000/.exec(l);if(r&&!has.has(r[1]))out.push('a=fmtp:'+r[1]+' '+add)}return out.join('\r\n')}
@@ -5044,7 +5045,7 @@ const PLAY=(()=>{
     try{const inner=w&&w.document.querySelector('iframe');if(inner&&inner.contentWindow&&inner.contentWindow.document)w=inner.contentWindow}catch(e){}return w}
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const isWeb=f=>/\/play\.html/.test(f.getAttribute('src')||'');
-  /* web games run sealed off from the site: a small bridge inside them hands over the game picture and presses keys for viewers */
+
   async function findInner(f){for(let i=0;i<25;i++){try{const fr=f.contentDocument&&f.contentDocument.querySelector('iframe');if(fr&&fr.contentWindow)return fr.contentWindow}catch(e){}await sleep(300)}return null}
   async function bridgeCapture(H){const inner=H.innerWin;if(!inner)return null;const cv=document.createElement('canvas');cv.width=1280;cv.height=720;const g=cv.getContext('2d');let got=false;
     H.onBridge=e=>{if(e.source!==inner)return;const d=e.data;if(!d||!d.xbf)return;got=true;if(cv.width!==d.w||cv.height!==d.h){cv.width=d.w;cv.height=d.h}try{g.drawImage(d.xbf,0,0)}catch(_){}try{d.xbf.close()}catch(_){}};
@@ -5060,16 +5061,15 @@ const PLAY=(()=>{
     H.mode='tab';H.canvas=null;H.win=isWeb(f)?null:gameWin(f);tr.onended=()=>{if(P.host===H){toast('Streaming stopped');P.stopHost()}};return s}
   const srcSize=H=>{if(H.mode==='bridge'&&H.bcv)return{el:H.bcv,w:H.bcv.width,h:H.bcv.height};if(H.mode==='canvas'&&H.canvas)return{el:H.canvas,w:H.canvas.width,h:H.canvas.height};const v=H.tabVid;return v&&v.videoWidth?{el:v,w:v.videoWidth,h:v.videoHeight}:null};
 
-  /* ---------- voice: the host mixes everyone's microphone and sends each viewer the mix without their own voice ---------- */
   function audioInit(H){try{H.ac=new(window.AudioContext||window.webkitAudioContext)();if(H.ac.state==='suspended')H.ac.resume().catch(()=>{})}catch(e){H.ac=null;return}
-    H.rec=H.ac.createMediaStreamDestination();H.inputs=new Map();   /* id -> {src,an} : 'me' is the host's microphone, 'game' the tab sound */
+    H.rec=H.ac.createMediaStreamDestination();H.inputs=new Map();
     const ga=H.stream.getAudioTracks()[0];if(ga){const src=H.ac.createMediaStreamSource(new MediaStream([ga]));H.inputs.set('game',{src,an:null})}}
   function meterOf(H,src){const an=H.ac.createAnalyser();an.fftSize=512;src.connect(an);const b=new Uint8Array(an.fftSize);return()=>{an.getByteTimeDomainData(b);let s=0;for(let i=0;i<b.length;i++){const x=(b[i]-128)/128;s+=x*x}return Math.sqrt(s/b.length)}}
   function rewire(H){if(!H.ac)return;for(const x of H.inputs.values())try{x.src.disconnect()}catch(e){}
     for(const[id,x]of H.inputs){if(x.lv)x.src.connect(x.an);x.src.connect(H.rec);
       for(const p of H.peers.values())if(p.mix&&p.id!==id)x.src.connect(p.mix);
       if(id!=='game'&&id!=='me')x.src.connect(H.ac.destination)}}
-  function addInput(H,id,stream){if(!H.ac)return;const keep=new Audio();keep.muted=true;keep.srcObject=stream;keep.play().catch(()=>{});   /* Chrome needs remote audio attached to an element */
+  function addInput(H,id,stream){if(!H.ac)return;const keep=new Audio();keep.muted=true;keep.srcObject=stream;keep.play().catch(()=>{});
     const src=H.ac.createMediaStreamSource(stream);const an=H.ac.createAnalyser();an.fftSize=512;const b=new Uint8Array(512);
     H.inputs.set(id,{src,an,keep,lv:()=>{an.getByteTimeDomainData(b);let s=0;for(let i=0;i<b.length;i++){const x=(b[i]-128)/128;s+=x*x}return Math.sqrt(s/b.length)}});rewire(H)}
   P.hostMic=async()=>{const H=P.host;if(!H||!H.ac)return;if(H.mic){H.mic.getTracks().forEach(t=>t.stop());H.mic=null;const x=H.inputs.get('me');if(x)try{x.src.disconnect()}catch(e){}H.inputs.delete('me');rewire(H);NET.sendRaw({t:'pl.mic',on:false});drawHost(H);return}
@@ -5079,17 +5079,16 @@ const PLAY=(()=>{
     const k=ids.sort().join(',');if(k===H.talkK)return;H.talkK=k;H.talk=new Set(ids);const msg=JSON.stringify({k:'talk',ids});for(const p of H.peers.values())try{if(p.dc&&p.dc.readyState==='open')p.dc.send(msg)}catch(e){}
     if(H.panel)H.panel.querySelectorAll('.plmem[data-id]').forEach(r=>r.classList.toggle('talk',H.talk.has(r.dataset.id)))},150)}
 
-  /* ================= host ================= */
   P.hostFrom=w=>{
     if(P.host){if(P.host.w===w){P.host.panel.classList.remove('min');return}P.stopHost()}
-    if(!ACC.name)return toast('Sign in to go live');if(!NET.online())return toast('You are offline');
+    if(!ACC.name)return toast('Sign in to play with friends');if(!NET.online())return toast('You are offline');
     const f=w.el.querySelector('iframe.wframe');if(!f)return toast('This game cannot be streamed');
-    modal((b,close)=>{b.classList.add('dsmodal');b.append(el('h2','','Go live'),el('p','plnote','Friends watch '+w.g.name+' in full quality, talk with you in voice, and you can hand them a controller.'));
+    modal((b,close)=>{b.classList.add('dsmodal');b.append(el('h2','','Play with friends'),el('p','plnote','Friends watch '+w.g.name+' in full quality, talk in voice, and you can hand them a controller. Chat is always on.'));
       const t=document.createElement('input');t.maxLength=80;t.placeholder=w.g.name;t.onkeydown=e=>e.stopPropagation();
-      const vis=document.createElement('select');[['u','Unlisted: only people with the code or an invite'],['p','Public: show it on Watch and tell my subscribers']].forEach(([v,n])=>{const o=el('option','',n);o.value=v;vis.append(o)});
+      const vis=document.createElement('select');[['u','Just my friends — invite only'],['p','Go live — also show on Watch and tell my subscribers']].forEach(([v,n])=>{const o=el('option','',n);o.value=v;vis.append(o)});
       const lab=el('label','plnote');const mc=document.createElement('input');mc.type='checkbox';mc.checked=true;mc.style.width='auto';lab.append(mc,document.createTextNode(' Turn on my microphone'));
-      const go2=el('button','btn gold','Go live');go2.onclick=()=>{close();start(w,f,t.value.trim(),vis.value==='p',mc.checked)};
-      b.append(el('div','plsec','Title'),t,el('div','plsec','Who can watch'),vis,lab,el('br'),go2);setTimeout(()=>t.focus(),40)})};
+      const go2=el('button','btn gold','Start');go2.onclick=()=>{close();start(w,f,t.value.trim(),vis.value==='p',mc.checked)};
+      b.append(el('div','plsec','Room name'),t,el('div','plsec','Who can join'),vis,lab,el('br'),go2);setTimeout(()=>t.focus(),40)})};
   async function start(w,f,title,pub,mic){
     const H={w,frame:f,g:w.g,peers:new Map(),state:null,chat:[],held:new Map(),talk:new Set()};
     let stream;try{stream=await capture(H)}catch(e){return toast(e&&e.name==='NotAllowedError'?'Streaming was cancelled':(e.message||'Could not stream the game'))}
@@ -5100,13 +5099,13 @@ const PLAY=(()=>{
     H.fxBox=el('div','plfxbox');w.el.append(H.fxBox);
     H.watch=setInterval(()=>{if(H.mode==='canvas'&&(!H.canvas||!H.canvas.isConnected)){const hit=findCanvas(H.frame);if(hit&&hit.canvas!==H.canvas){try{const s=hit.canvas.captureStream(60),tr=s.getVideoTracks()[0];H.canvas=hit.canvas;H.win=hit.win;
       for(const p of H.peers.values())if(p.vs)p.vs.replaceTrack(tr).catch(()=>{});H.vtrack=tr}catch(e){}}}},2000);
-    const tb=w.el.querySelector('.wtog');if(tb){tb.classList.add('live');tb.innerHTML=ic('video')+' Live · '+H.code}
+    const tb=w.el.querySelector('.wtog');if(tb){tb.classList.add('live');tb.innerHTML=ic('users')+' Playing · '+H.code}
     try{AUD.ui2('enter')}catch(e){}}
   P.stopHost=()=>{const H=P.host;if(!H)return;P.host=null;if(REC.on&&REC.on.o.host)REC.stop();NET.sendRaw({t:'pl.leave'});clearInterval(H.watch);clearInterval(H.talkIv);
     for(const p of H.peers.values()){releaseAll(H,p.id);try{p.pc.close()}catch(e){}}H.peers.clear();
     if(H.innerWin)try{H.innerWin.postMessage({xb:'stop'},'*')}catch(e){}if(H.onBridge)removeEventListener('message',H.onBridge);
     try{H.stream.getTracks().forEach(t=>t.stop())}catch(e){}if(H.mic)H.mic.getTracks().forEach(t=>t.stop());try{H.ac&&H.ac.close()}catch(e){}if(H.panel)H.panel.remove();if(H.fxBox)H.fxBox.remove();
-    const tb=H.w&&H.w.el.querySelector('.wtog');if(tb){tb.classList.remove('live');tb.innerHTML=ic('video')+' Go live'}};
+    const tb=H.w&&H.w.el.querySelector('.wtog');if(tb){tb.classList.remove('live');tb.innerHTML=ic('users')+' Play with friends'}};
   P.onClose=w=>{if(P.host&&P.host.w===w)P.stopHost()};
   function hostPeer(H,id){if(H.peers.has(id))return H.peers.get(id);
     const pc=new RTCPeerConnection({iceServers:NET.ice()});const p={id,pc,dc:null,vs:null,q:[]};H.peers.set(id,p);
@@ -5114,13 +5113,13 @@ const PLAY=(()=>{
     if(H.ac){p.mix=H.ac.createMediaStreamDestination();pc.addTrack(p.mix.stream.getAudioTracks()[0],p.mix.stream);rewire(H)}
     pc.ontrack=e=>{if(e.track.kind==='audio')addInput(H,id,(e.streams&&e.streams[0])||new MediaStream([e.track]))};
     p.dc=pc.createDataChannel('in',{ordered:true});p.dc.onmessage=e=>onInput(H,p,e.data);
-    p.mv=pc.createDataChannel('mv',{ordered:false,maxRetransmits:0});p.mv.onmessage=e=>onInput(H,p,e.data);   /* pointer moves: newest wins, never wait for a lost one */
+    p.mv=pc.createDataChannel('mv',{ordered:false,maxRetransmits:0});p.mv.onmessage=e=>onInput(H,p,e.data);
     pc.onicecandidate=e=>{if(e.candidate)sig(id,{c:e.candidate.toJSON()})};
     pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){const m=memberOf(H,id);toast('Could not connect to '+(m?m.name:'a viewer')+'. Their network blocks direct connections (the site needs a TURN server).')}};
     (async()=>{try{const o=await pc.createOffer();await pc.setLocalDescription({type:'offer',sdp:boost(o.sdp)});sig(id,{d:pc.localDescription.toJSON()})}catch(e){try{await pc.setLocalDescription();sig(id,{d:pc.localDescription.toJSON()})}catch(_){}}})();
     return p}
   const memberOf=(H,id)=>H.state&&H.state.members.find(x=>x.id===id);
-  /* keys, clicks and taps from a viewer reach only the game, and only while they hold a controller */
+
   function onInput(H,p,raw){let e;try{e=JSON.parse(raw)}catch(_){return}if(!e||typeof e.k!=='string')return;const m=memberOf(H,p.id);if(!m)return;
     let slot=m.slot;if(H.state&&H.state.allCtl&&!m.host)slot='all';if(slot==='watch')return;
     if(e.k==='kd'||e.k==='ku'){let key=String(e.key||'').slice(0,24),code=String(e.code||'').slice(0,24),kc=+e.kc||0;
@@ -5146,7 +5145,7 @@ const PLAY=(()=>{
     else if(e.k==='pu'){Pt('pointerup');if(touch)T('touchend');M('mouseup');if((e.b|0)===0)M('click')}}
   function buildHost(H){const d=el('div','plhost');d.innerHTML='<div class="plh"><span class="live">LIVE</span><b></b><button class="mn" aria-label="Minimize">'+ic('down')+'</button></div><div class="plbody"></div>';
     document.body.append(d);H.panel=d;if(innerWidth<820)d.classList.add('min');d.querySelector('.plh').onclick=e=>{if(e.target.closest('button.mn')||!e.target.closest('button'))d.classList.toggle('min')};drawHost(H)}
-  /* the member list with the controls a host or moderator gets */
+
   function memberRows(box,s,talk,mine){const me=meIn(s),canMod=!!(me&&(me.host||me.mod));
     for(const m of s.members){const r=el('div','plmem'+(talk&&talk.has(m.id)?' talk':''));r.dataset.id=m.id;r.append(avEl(m.name));const n=el('b');n.textContent=m.name;r.append(n);
       const tag=m.host?'HOST':m.mod?'MOD':m.pass?'PASS':'';if(tag)r.append(el('span','pltag2 '+tag.toLowerCase(),tag));if(m.mic)r.append(el('span','plmic','🎙'));
@@ -5182,7 +5181,7 @@ const PLAY=(()=>{
     if(!s)return;
     const tools=el('div','pltools');const tb=(t,on,fn,title)=>{const x=el('button',on?'on':'',t);if(title)x.title=title;x.onclick=fn;tools.append(x);return x};
     tb(H.mic?'🎙 Mic on':'🎙 Mic off',!!H.mic,P.hostMic);tb(s.priv?'🔒 Unlisted':'🌍 Public',!s.priv,()=>NET.sendRaw({t:'pl.priv',v:!s.priv}),'Who can find this stream');
-    tb(REC.on?'⏹ Stop':'⏺ Record',!!REC.on,e=>REC.menu(e.currentTarget,{host:true,source:()=>srcSize(H),audio:H.rec&&H.rec.stream,people:()=>people(H.state,H.talk),title:s.title,game:H.g.name,onChange:()=>drawHost(H)}));
+    tb(REC.on?'■ Stop recording':'● Record',!!REC.on,()=>REC.toggle({video:()=>H.stream,audio:()=>H.rec&&H.rec.stream,size:()=>srcSize(H),title:s.title,game:H.g.name,onChange:()=>drawHost(H)}));
     tb(s.allCtl?'🎮 Everyone controls':'🎮 Only picked people',s.allCtl,()=>NET.sendRaw({t:'pl.allctl',v:!s.allCtl}),'Let every viewer play');
     tb('✏️ Title',false,()=>{const t=prompt('Stream title',s.title);if(t)NET.sendRaw({t:'pl.title',title:t})});b.append(tools);
     b.append(el('div','plnote',(H.mode==='canvas'||H.mode==='bridge'?'Streaming the game picture at full quality.':'Streaming this tab, cropped to the game.')+' Keep this tab open and in front.'));
@@ -5195,7 +5194,6 @@ const PLAY=(()=>{
     b.append(reactBar(s),el('div','plsec','Chat'));const ch=el('div','plchat');b.append(ch);chatBox(ch,H.chat,s,true);b.append(sayRow(s,draft));
     const row=el('div','row');row.style.cssText='margin:0;gap:6px';const st=el('button','btn alt','End stream');st.onclick=()=>{if(confirm('End the stream for everyone?'))P.stopHost()};row.append(st);b.append(row);ch.scrollTop=ch.scrollHeight}
 
-  /* ================= viewer ================= */
   P.join=async code=>{code=String(code||'').trim().toUpperCase();if(!code)return;if(P.host)return toast('End your own stream first');
     if(!NET.online())return toast('You are offline');if(P.guest)P.leave(true);
     const r=await XMOD.req({t:'pl.join',code,name:user});if(!r.ok)return toast(r.err);
@@ -5220,19 +5218,21 @@ const PLAY=(()=>{
     const ctlOK=()=>{const me=meIn(G.state);return!!me&&(me.slot!=='watch'||G.state.allCtl)};
     const send=o=>{try{const ch=o.k==='pm'&&G.mv&&G.mv.readyState==='open'?G.mv:G.dc;if(ch&&ch.readyState==='open')ch.send(JSON.stringify(o))}catch(e){}};G.send=send;
     const kd=e=>{if(!P.guest||!G.state)return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;if(!ctlOK())return;
-      if(e.repeat){e.preventDefault();return}   /* the game already sees the key held down */
+      if(e.repeat){e.preventDefault();return}
       if(e.type==='keydown')G.held.add(e.code);else G.held.delete(e.code);send({k:e.type==='keydown'?'kd':'ku',key:e.key,code:e.code,kc:e.keyCode,r:e.repeat});if(!(e.ctrlKey||e.metaKey))e.preventDefault()};
     const blur=()=>{for(const c of G.held)send({k:'ku',key:'',code:c,kc:0});G.held.clear()};
     addEventListener('keydown',kd,true);addEventListener('keyup',kd,true);addEventListener('blur',blur);
-    /* clicks and taps on the video go to the game */
+
     const st=d.querySelector('.plstage');const uv=e=>{const r=v.getBoundingClientRect(),vw=v.videoWidth||16,vh=v.videoHeight||9,sc=Math.min(r.width/vw,r.height/vh),w=vw*sc,h=vh*sc,x0=r.left+(r.width-w)/2,y0=r.top+(r.height-h)/2;return{u:(e.clientX-x0)/w,v:(e.clientY-y0)/h}};
-    let lm=0;const ptr=e=>{if(!ctlOK())return;const q=uv(e);if(e.type==='pointerdown'&&(q.u<0||q.u>1||q.v<0||q.v>1))return;
-      if(e.type==='pointermove'){const n=performance.now();if(n-lm<16)return;lm=n}
-      send({k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons,pt:e.pointerType,i:e.isPrimary?0:1});if(e.type==='pointerdown'){try{v.setPointerCapture(e.pointerId)}catch(_){}st.focus();e.preventDefault()}};
+    let lm=0,down=false;const ptr=e=>{if(!ctlOK())return;const q=uv(e);if(e.type==='pointerdown'&&(q.u<0||q.u>1||q.v<0||q.v>1))return;
+      if(e.type==='pointermove'){if(!down&&e.pointerType!=='mouse')return;const n=performance.now();if(n-lm<16)return;lm=n}
+      send({k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons,pt:e.pointerType,i:e.isPrimary?0:1});
+      if(e.type==='pointerdown'){down=true;try{v.setPointerCapture(e.pointerId)}catch(_){}try{st.focus({preventScroll:true})}catch(_){st.focus()}e.preventDefault()}else if(e.type!=='pointermove')down=false};
     v.addEventListener('pointerdown',ptr);v.addEventListener('pointermove',ptr);v.addEventListener('pointerup',ptr);v.addEventListener('pointercancel',ptr);v.addEventListener('contextmenu',e=>e.preventDefault());
+    ['touchstart','touchmove','touchend'].forEach(t=>st.addEventListener(t,e=>{if(ctlOK())e.preventDefault()},{passive:false}));
     G.off=()=>{removeEventListener('keydown',kd,true);removeEventListener('keyup',kd,true);removeEventListener('blur',blur);audio.srcObject=null};
     buildPad(G,d.querySelector('.pad'));drawGuest(G)}
-  /* an on-screen gamepad for phones and tablets */
+
   const PADKEYS=()=>{try{return JSON.parse(store.get('padkeys','null'))||null}catch(e){return null}};
   function buildPad(G,pad){const keys=PADKEYS()||{A:[' ','Space',32],B:['Enter','Enter',13],X:['z','KeyZ',90],Y:['x','KeyX',88]};
     const dir={U:['ArrowUp','ArrowUp',38],D:['ArrowDown','ArrowDown',40],L:['ArrowLeft','ArrowLeft',37],R:['ArrowRight','ArrowRight',39]};
@@ -5257,7 +5257,7 @@ const PLAY=(()=>{
       const mic=el('button',G.mic?'':'alt',G.mic?'🎙 On':'🎙 Off');mic.title='Microphone';mic.onclick=P.guestMic;bar.append(mic);
       const snd=el('button','alt',G.audio&&!G.audio.muted?'🔊':'🔈');snd.title='Sound';snd.onclick=()=>{G.audio.muted=!G.audio.muted;G.audio.play().catch(()=>{});drawGuest(G)};bar.append(snd);
       if(ctl){const gp=el('button','alt','🎮');gp.title='On-screen gamepad';gp.onclick=()=>{G.padOn=!G.padOn;drawGuest(G)};bar.append(gp)}
-      const rc=el('button',REC.on?'':'alt',REC.on?'■ Stop':'● Rec');rc.title=REC.on?'Stop recording':'Record';rc.onclick=e=>REC.menu(e.currentTarget,{source:()=>G.video.videoWidth?{el:G.video,w:G.video.videoWidth,h:G.video.videoHeight}:null,audio:G.rec&&G.rec.stream,people:()=>people(G.state,G.talk),title:s.title,game:s.game.name,onChange:()=>drawGuest(G)});bar.append(rc);
+      const rc=el('button',REC.on?'':'alt',REC.on?'■ Stop':'● Rec');rc.title=REC.on?'Stop recording':'Record a clip';rc.onclick=()=>REC.toggle({video:()=>G.video.srcObject,audio:()=>G.audio&&G.audio.srcObject,size:()=>({w:G.video.videoWidth||1280,h:G.video.videoHeight||720}),title:s.title,game:s.game.name,onChange:()=>drawGuest(G)});bar.append(rc);
       const sh=el('button','alt','↗');sh.title='Invite friends';sh.onclick=()=>inviteFriends('live',s.code,s.title);bar.append(sh);
       const fb=el('button','alt',G.full?'⤡':'⛶ Full view');fb.title=G.full?'Exit full view':'Make the game fill the screen';fb.onclick=()=>P.full(!G.full);bar.append(fb)}
     const sd=d.querySelector('.side');const keep=sd.querySelector('.plsay input');const draft=keep?keep.value:'';sd.innerHTML='';
@@ -5280,7 +5280,6 @@ const PLAY=(()=>{
           const a=await pc.createAnswer();await pc.setLocalDescription({type:'answer',sdp:boost(a.sdp)}).catch(async()=>{await pc.setLocalDescription(a)});sig(from,{d:pc.localDescription.toJSON()})}}
       else if(data.c){if(pc.remoteDescription)await pc.addIceCandidate(data.c);else G.q.push(data.c)}}catch(e){console.warn('signal',e)}}
 
-  /* ================= server messages ================= */
   P.msg=m=>{const H=P.host,G=P.guest;
     switch(m.t){
       case'pl.state':if(H&&m.code===H.code){const old=H.state;H.state=m;
@@ -5298,7 +5297,6 @@ const PLAY=(()=>{
     }};
   return P})();
 
-/* Admin: Canvas & rooms */
 function xAdminTab(body,box,btn,inp){
   const c=box('The Canvas');c.append(el('p','note','Cooldown is how long people wait between pixels. Locking stops everyone except staff.'));
   const r1=el('div','row'),cd=inp('Seconds between pixels','200px','number');cd.value=PLACE.cd||15;r1.append(cd,btn('Save cooldown','gold',()=>NET.sendRaw({t:'place.admin',op:'cd',v:+cd.value})),btn('Lock canvas','alt',()=>{NET.sendRaw({t:'place.admin',op:'lock',v:true});toast('Canvas locked')}),btn('Unlock','alt',()=>{NET.sendRaw({t:'place.admin',op:'lock',v:false});toast('Canvas unlocked')}));c.append(r1);
@@ -5311,9 +5309,6 @@ function xAdminTab(body,box,btn,inp){
       d.append(g,btn('Watch','alt',()=>PLAY.join(r.code)),btn('Close','alt',()=>{NET.sendRaw({t:'pl.close',code:r.code});setTimeout(load,300)}));list.append(d)})};NET.sendRaw({t:'pl.all'})};
   rm.append(btn('Refresh','alt',load));load()}
 
-/* =====================================================================
-   WATCH: videos, Shorts, live streams and channels (like YouTube)
-   ===================================================================== */
 const BANNERS=['linear-gradient(120deg,#1a1a1d,#3a2a00 60%,#F5B700)','linear-gradient(120deg,#0f2027,#203a43,#2c5364)','linear-gradient(120deg,#ff5f6d,#ffc371)','linear-gradient(120deg,#00c6ff,#0072ff)',
   'linear-gradient(120deg,#00f5a0,#7b2ff7)','linear-gradient(120deg,#8e2de2,#ff0080)','linear-gradient(120deg,#f83600,#f9d423)','linear-gradient(120deg,#141e30,#4a6fa5)',
   'linear-gradient(120deg,#fbc2eb,#a6c1ee)','linear-gradient(120deg,#134e5e,#71b280)','linear-gradient(120deg,#000,#434343)','radial-gradient(circle at 20% 20%,#ff00cc,#333399 70%)'];
@@ -5357,10 +5352,10 @@ WATCH.render=function(v){const w=el('div','wwrap');v.append(w);
       if(chs.ok&&chs.top.length)chS.append(shelf('Channels',chs.top.slice(0,12).map(c=>{const b=el('button','chcard');b.append(avEl(c.name),chName(c.name,c.verified),el('small','',nfmt(c.subs)+' subscribers'));b.onclick=()=>WATCH.channel(c.name);return b}),'chrow'))}
     else if(T==='live'){
       const j=el('div','lvjoin'),i=document.createElement('input');i.maxLength=4;i.placeholder='CODE';i.setAttribute('aria-label','Stream code');const b=el('button','btn gold','Join');const go2=()=>PLAY.join(i.value);b.onclick=go2;i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go2()};i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z]/g,'')};
-      const h=el('button','btn alt','Go live');h.onclick=()=>{go('library');toast('Open any game, then press Go live at the top')};j.append(i,b,h);body.append(j);
-      const steps=el('div','lvsteps');[['Go live','Open any game in the Library and press Go live at the top. Unlisted streams only show up for people you invite.'],['Talk and play','Viewers join voice, chat, send emoji, and you hand out controllers. Phones get an on-screen gamepad.'],['Clip it','Press Record to save a video or a Short with everyone\'s voices, then post it to your channel.']]
+      const h=el('button','btn alt','Play with friends');h.onclick=()=>{go('library');toast('Open any game, then press Play with friends at the top')};j.append(i,b,h);body.append(j);
+      const steps=el('div','lvsteps');[['Play with friends','Open any game in the Library and press Play with friends at the top. Friends-only rooms are invite-only; switch on Go live to show on Watch.'],['Talk and play','Viewers join voice, chat, send emoji, and you hand out controllers. Phones get an on-screen gamepad.'],['Clip it','Press Record to save a video or a Short with everyone\'s voices, then post it to your channel.']]
         .forEach(([t,p])=>{const d=el('div');d.append(el('b','',t),el('p','',p));steps.append(d)});body.append(steps);
-      const g=el('div','lvgrid');body.append(el('h2','','Live now'),g);const fill=()=>{g.innerHTML='';if(!PLAY.rooms.length)g.append(el('p','note','Nobody is live right now. Go live and be the first.'));PLAY.rooms.forEach(r=>g.append(liveCard(r)))};
+      const g=el('div','lvgrid');body.append(el('h2','','Live now'),g);const fill=()=>{g.innerHTML='';if(!PLAY.rooms.length)g.append(el('p','note','Nobody is live right now. Play with friends and switch on Go live to show up here.'));PLAY.rooms.forEach(r=>g.append(liveCard(r)))};
       PLAY.onRooms=fill;fill();NET.sendRaw({t:'pl.list'});iv=setInterval(()=>NET.sendRaw({t:'pl.list'}),4000);
       const up=await req('ch.upcoming');if(up.ok&&up.list.length&&body.isConnected)body.append(shelf('Upcoming',up.list.map(schedCard),'schlist'))}
     else{
@@ -5382,7 +5377,7 @@ function commentsBox(vid,list,onCount){const box=el('div','cmts');const head=el(
       if(ACC.name){const x=el('button','cdx','✕');x.title='Delete';x.onclick=async()=>{const r=await req('vd.cdel',{id:vid,cid:c.id});if(r.ok){list.splice(list.indexOf(c),1);draw();onCount&&onCount(list.length)}else if(r.err)toast(r.err)};d.append(x)}ul.append(d)}};
   const send=async()=>{const t=i.value.trim();if(!t)return;const r=await req('vd.comment',{id:vid,text:t});if(!r.ok)return toast(r.err);i.value='';list.push(r.c);draw();onCount&&onCount(list.length)};b.onclick=send;draw();return box}
 function actBtn(label,on,fn,title){const b=el('button','wact'+(on?' on':''));b.innerHTML=label;if(title)b.title=title;b.onclick=fn;return b}
-/* one video */
+
 WATCH.renderVideo=async function(v,id){const w=el('div','vpage');v.append(w);w.append(el('p','note','Loading…'));const r=await req('vd.get',{id});w.innerHTML='';
   if(!r.ok){w.append(el('div','dsempty',r.err||'That video is gone.'));return}const V=r.v,ch=V.ch;
   const main=el('div','vmain'),side=el('aside','vside');w.append(main,side);
@@ -5399,7 +5394,7 @@ WATCH.renderVideo=async function(v,id){const w=el('div','vpage');v.append(w);w.a
   const desc=el('div','vdesc');desc.append(el('b','',nfmt(V.views)+' views · '+timeAgo(V.at)+(V.game?' · '+V.game:'')));const dt=el('div');dt.append(richText(V.desc||'No description.'));desc.append(dt);main.append(desc);
   main.append(commentsBox(id,V.cm));
   side.append(el('h3','','Up next'));const nx=await req('vd.list',{type:'video',sort:'hot',n:16});if(nx.ok)nx.list.filter(x=>x.id!==id).forEach(x=>side.append(vCard(x)))};
-/* Shorts: a vertical feed you swipe through */
+
 WATCH.renderShorts=async function(v,id){document.body.classList.add('x-shorts');const w=el('div','sfeed');v.append(w);
   const r=await req('vd.list',{type:'short',sort:'hot',n:60});if(!w.isConnected)return;let L=r.ok?r.list:[];
   if(id){const f=L.find(x=>x.id===id);if(f)L=[f,...L.filter(x=>x!==f)];else{const one=await req('vd.get',{id});if(!w.isConnected)return;if(one.ok)L=[one.v,...L]}}
@@ -5418,7 +5413,7 @@ WATCH.renderShorts=async function(v,id){document.body.classList.add('x-shorts');
   const back=el('button','sback');back.innerHTML=ic('left');back.title='Back to Watch';back.onclick=()=>{history.replaceState(null,'',location.pathname);go('watch')};v.append(back);
   const kd=e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();w.scrollBy({top:(e.key==='ArrowDown'?1:-1)*w.clientHeight,behavior:'smooth'})}};addEventListener('keydown',kd);
   stopLoop=()=>{io.disconnect();vids.forEach(x=>{x.pause();x.removeAttribute('src');x.load()});removeEventListener('keydown',kd);document.body.classList.remove('x-shorts');try{history.replaceState(null,'',location.pathname)}catch(e){}}};
-/* a channel page */
+
 WATCH.renderChannel=async function(v,name){const w=el('div','cpage');v.append(w);const r=await req('ch.get',{name});if(!r.ok){w.append(el('div','dsempty',r.err||'No channel with that name.'));return}
   const ch=r.ch;const draw=()=>{w.innerHTML='';const bn=el('div','cban');bn.style.background=BANNERS[ch.banner]||BANNERS[0];w.append(bn);
     const hd=el('div','chead');const a=avEl(ch.name);a.classList.add('big');hd.append(a);const tx=el('div','grow');const h=el('h1');h.append(chName(ch.name,ch.verified));if(ch.staff)h.append(el('span','dstag',ch.staff==='owner'?'OWNER':'STAFF'));
@@ -5438,10 +5433,10 @@ WATCH.renderChannel=async function(v,name){const w=el('div','cpage');v.append(w)
       const x=await req('vd.list',{by:ch.name,type:tab==='shorts'?'short':'video'});if(!body.isConnected)return;const L=x.ok?x.list:[];
       if(!L.length){body.append(el('div','dsempty',ch.me?'Nothing posted yet. Press Create.':'Nothing posted yet.'));return}const g=el('div',tab==='shorts'?'srow wrap':'vgrid');L.forEach(y=>g.append(tab==='shorts'?sCard(y):vCard(y)));body.append(g)};show()};
   draw()};
-/* customize your own channel */
+
 function customize(ch,redraw){modal((b,close)=>{b.classList.add('dsmodal','cmodal');b.append(el('h2','','Customize channel'));
   const save=async o=>{const r=await req('ch.edit',o);if(!r.ok)return toast(r.err||'Could not save');Object.assign(ch,r.ch);toast('Saved');redraw();xMe()};
-  /* icon */
+
   b.append(el('h3','','Icon'));const prev=avEl(ch.name);prev.classList.add('big');const ir=el('div','iconrow');ir.append(prev);const iw=el('div','grow');ir.append(iw);b.append(ir);
   let col=(ch.icon&&ch.icon.c)||'#F5B700';const sw=el('div','sw');['#F5B700','#E5484D','#3A7BFF','#30A46C','#8E4EC6','#F76B15','#0090FF','#D6409F','#111111','#5B5B66'].forEach(c=>{const x=el('button',c===col?'on':'');x.style.background=c;x.setAttribute('aria-label','Color');x.onclick=()=>{col=c;sw.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))};sw.append(x)});
   const em=el('div','emogrid');['🎮','🔥','⚡','👑','💎','🐉','🦊','🐺','🐸','👾','🤖','💀','🌙','⭐','🍕','🏀','⚽','🎧','🗡️','🛡️','🚀','🌊','🍀','😎'].forEach(e=>{const x=el('button','',e);x.onclick=()=>save({icon:{t:'emoji',v:e,c:col}});em.append(x)});
@@ -5450,10 +5445,10 @@ function customize(ch,redraw){modal((b,close)=>{b.classList.add('dsmodal','cmoda
   fi.onchange=async()=>{const f=fi.files[0];if(!f)return;let blob=f;if(f.type!=='image/gif'){blob=await squareImage(f,256)}if(blob.size>400*1024)return toast('Pick a smaller picture (under 400 KB)');const r=await upload('/api/avatar',blob);toast(r.ok?'Icon updated':r.err);if(r.ok){redraw();xMe()}};
   const rs=el('button','btn alt','Reset');rs.onclick=()=>save({icon:null});
   iw.append(el('div','plsec','Background color'),sw,el('div','plsec','Emoji'),em);const ib=el('div','row');ib.append(lt,up,rs,fi);iw.append(ib);
-  /* banner + bio */
+
   b.append(el('h3','','Banner'));const bg=el('div','bngrid');BANNERS.forEach((g,i)=>{const x=el('button',i===ch.banner?'on':'');x.style.background=g;x.setAttribute('aria-label','Banner '+(i+1));x.onclick=()=>{bg.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));save({banner:i})};bg.append(x)});b.append(bg);
   b.append(el('h3','','Description'));const ta=document.createElement('textarea');ta.maxLength=400;ta.value=ch.bio||'';ta.rows=3;ta.onkeydown=e=>e.stopPropagation();const sb=el('button','btn gold','Save description');sb.onclick=()=>save({bio:ta.value});b.append(ta,sb);
-  /* channel pass + emotes */
+
   b.append(el('h3','','Channel pass'),el('p','plnote','Viewers pay coins for 30 days of your custom emotes and GIFs in your streams. You keep 90%.'));
   const pr=el('div','row');const pc=document.createElement('input');pc.type='checkbox';pc.checked=ch.pass.on;pc.style.width='auto';const pl=el('label','plnote');pl.append(pc,document.createTextNode(' Sell a channel pass'));
   const pp=document.createElement('input');pp.type='number';pp.min=10;pp.max=10000;pp.value=ch.pass.price;pp.style.width='120px';const ps=el('button','btn alt','Save pass');ps.onclick=()=>save({pass:{on:pc.checked,price:+pp.value}});pr.append(pl,pp,el('span','plnote','coins'),ps);b.append(pr);
@@ -5461,11 +5456,11 @@ function customize(ch,redraw){modal((b,close)=>{b.classList.add('dsmodal','cmoda
   b.append(eg);const er=el('div','row');const en=document.createElement('input');en.placeholder='name, like pog';en.maxLength=20;en.style.width='160px';en.onkeydown=e=>e.stopPropagation();const ef=document.createElement('input');ef.type='file';ef.accept='image/png,image/gif,image/webp';ef.hidden=true;
   const eb=el('button','btn alt','Upload emote');eb.onclick=()=>{if(!en.value.trim())return toast('Name the emote first');ef.click()};ef.onchange=async()=>{const f=ef.files[0];if(!f)return;let blob=f;if(f.type!=='image/gif')blob=await squareImage(f,112);const r=await upload('/api/emote?name='+encodeURIComponent(en.value.trim()),blob);if(!r.ok)return toast(r.err);en.value='';const g=await req('ch.get',{name:ch.name});if(g.ok){Object.assign(ch,g.ch);fillE()}};
   er.append(en,eb,ef);b.append(er);
-  /* moderators + bans */
+
   b.append(el('h3','','Moderators'),el('p','plnote','Moderators can hand out controllers, time out, kick and ban people in your streams, and delete comments.'));const ml=el('div');const fillM=()=>{ml.innerHTML='';ch.mods.forEach(n=>{const r=el('div','frow');const t=el('b');t.textContent=n;const x=el('button','btn alt','Remove');x.onclick=async()=>{const q=await req('ch.mod',{name:n,on:false});if(q.ok){Object.assign(ch,q.ch);fillM()}};r.append(t,x);ml.append(r)})};fillM();b.append(ml);
   const mr=el('div','row');const mn=document.createElement('input');mn.placeholder='Username';mn.maxLength=16;mn.style.width='180px';mn.onkeydown=e=>e.stopPropagation();const mb=el('button','btn alt','Add moderator');mb.onclick=async()=>{const q=await req('ch.mod',{name:mn.value.trim(),on:true});if(!q.ok)return toast(q.err);mn.value='';Object.assign(ch,q.ch);fillM()};mr.append(mn,mb);b.append(mr);
   if(ch.bans&&ch.bans.length){b.append(el('h3','','Banned from your channel'));ch.bans.forEach(n=>{const r=el('div','frow');const t=el('b');t.textContent=n;const x=el('button','btn alt','Unban');x.onclick=async()=>{const q=await req('ch.ban',{name:n,on:false});if(q.ok){Object.assign(ch,q.ch);r.remove()}};r.append(t,x);b.append(r)})}
-  /* schedule */
+
   b.append(el('h3','','Schedule a stream'),el('p','plnote','Shows on Watch and your channel. People can ask for a reminder, and your subscribers hear about it.'));
   const sr=el('div','row');const stt=document.createElement('input');stt.placeholder='Title';stt.maxLength=80;stt.style.width='220px';stt.onkeydown=e=>e.stopPropagation();const sg=document.createElement('input');sg.placeholder='Game (optional)';sg.maxLength=60;sg.style.width='170px';sg.onkeydown=e=>e.stopPropagation();
   const sd=document.createElement('input');sd.type='datetime-local';const d0=new Date(Date.now()+3600e3);d0.setMinutes(0,0,0);sd.value=new Date(d0-d0.getTimezoneOffset()*6e4).toISOString().slice(0,16);
@@ -5475,9 +5470,6 @@ function squareImage(file,size){return new Promise(res=>{const im=new Image();im
 function upload(url,blob,onProg){return new Promise(res=>{if(!ACC.token)return res({ok:false,err:'Sign in first.'});const x=new XMLHttpRequest();x.open('POST',url);x.setRequestHeader('X-Token',ACC.token);if(blob.type)x.setRequestHeader('Content-Type',blob.type);
   x.upload.onprogress=e=>{if(onProg&&e.lengthComputable)onProg(e.loaded/e.total)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}res(j.ok?j:{ok:false,err:j.err||'Upload failed ('+x.status+')'})};x.onerror=()=>res({ok:false,err:'Upload failed. Check your connection.'});x.send(blob)})}
 
-/* =====================================================================
-   POST: import a video or post a clip you recorded, as a Video or a Short
-   ===================================================================== */
 const POST={};
 POST.open=(o)=>{o=o||{};if(!ACC.name)return toast('Sign in to post videos');
   modal((b,close)=>{b.classList.add('dsmodal','pmodal');
@@ -5486,8 +5478,8 @@ POST.open=(o)=>{o=o||{};if(!ACC.name)return toast('Sign in to post videos');
       const fi=document.createElement('input');fi.type='file';fi.accept='video/mp4,video/webm,video/quicktime';fi.hidden=true;imp.onclick=()=>fi.click();
       fi.onchange=()=>{const f=fi.files[0];if(f)form({blob:f,name:f.name})};
       const clip=el('button','pp');clip.append(el('span','big','🎬'),el('b','','Post a clip'),el('small','',REC.list.length?REC.list.length+' recording'+(REC.list.length>1?'s':'')+' from this visit':'Record while you play or watch a stream'));clip.onclick=()=>clips();
-      const live=el('button','pp');live.append(el('span','big','🔴'),el('b','','Go live'),el('small','','Open a game and press Go live'));live.onclick=()=>{close();go('library');toast('Open any game, then press Go live at the top')};
-      const ed=el('button','pp');ed.append(el('span','big','✂️'),el('b','','Video editor'),el('small','','Trim, join clips, add text, stickers, music and filters'));ed.onclick=()=>{close();EDIT.open()};
+      const live=el('button','pp');live.append(el('span','big','🎮'),el('b','','Play with friends'),el('small','','Open a game, then press Play with friends'));live.onclick=()=>{close();go('library');toast('Open any game, then press Play with friends at the top')};
+      const ed=el('button','pp');ed.append(el('span','big','✂️'),el('b','','Video editor'),el('small','','Trim and join clips, add text, stickers and filters'));ed.onclick=()=>{close();EDIT.open()};
       g.append(imp,clip,ed,live,fi);b.append(g)};
     const clips=()=>{b.innerHTML='';b.append(el('h2','','Your recordings'));if(!REC.list.length){b.append(el('p','plnote','No recordings yet. Press ⏺ Record while you are live or watching a stream.'));const bk=el('button','btn alt','Back');bk.onclick=pick;b.append(bk);return}
       const g=el('div','cliplist');REC.list.forEach(it=>{const c=el('button','clipc');const v=document.createElement('video');v.src=it.url;v.muted=true;v.preload='metadata';c.append(v,el('b','',(it.title||'Recording')+' · '+durfmt(it.dur)),el('small','',(it.tall?'Short':'Video')+' · '+timeAgo(it.at)));c.onclick=()=>form({blob:it.blob,clip:it});g.append(c)});b.append(g)};
@@ -5510,9 +5502,6 @@ POST.open=(o)=>{o=o||{};if(!ACC.name)return toast('Sign in to post videos');
 function thumbOf(v){return new Promise(res=>{const grab=()=>{try{const c=document.createElement('canvas');const s=Math.min(1,640/(v.videoWidth||640));c.width=Math.round((v.videoWidth||640)*s);c.height=Math.round((v.videoHeight||360)*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.82)}catch(e){res(null)}};
   if(v.readyState>=2&&v.currentTime>0.2)return grab();v.muted=true;const done=()=>{v.pause();grab()};const tm=setTimeout(done,1500);v.ontimeupdate=()=>{if(v.currentTime>0.4){clearTimeout(tm);v.ontimeupdate=null;done()}};v.play().catch(()=>{clearTimeout(tm);grab()})})}
 
-/* =====================================================================
-   NOTICES with a button: someone you follow went live, posted, commented...
-   ===================================================================== */
 const NT={box:null};
 NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}const d=el('div','ntc');const ico={live:'🔴',video:'🎬',sched:'📅',like:'👍',comment:'💬',sub:'⭐',mod:'🛡️',pass:'⭐',gift:'🎁',owner:'👑',ctl:'🎮'}[m.kind]||'🔔';
   d.append(el('span','ni',ico));const t=el('div','grow');t.textContent=m.text;d.append(t);
@@ -5520,9 +5509,6 @@ NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}co
   if(act){const b=el('button','btn gold',act[0]);b.onclick=()=>{d.remove();act[1]()};d.append(b)}const x=el('button','nx','✕');x.setAttribute('aria-label','Dismiss');x.onclick=()=>d.remove();d.append(x);
   NT.box.prepend(d);while(NT.box.children.length>4)NT.box.lastChild.remove();try{AUD.ui2('prompt')}catch(e){}setTimeout(()=>d.remove(),m.kind==='owner'?20000:9000)};
 
-/* =====================================================================
-   SITE EVENTS: themes, the banner, coin rain, giveaways and big effects for everyone
-   ===================================================================== */
 const SITE={lim:{v:500*1048576,s:150*1048576},theme:'none',banner:null,pick:null,rain:null,fx:null,parts:[],raf:0};
 SITE.msg=m=>{switch(m.t){
   case'site.state':Object.assign(ICONV,m.icons||{});if(m.lim)SITE.lim=m.lim;SITE.pick=m.pick;SITE.setBanner(m.banner);SITE.setTheme(m.theme);if(m.rain)SITE.startRain(m.rain);break;
@@ -5553,12 +5539,10 @@ SITE.startRain=r=>{if(SITE.rain&&SITE.rain.id===r.id)return;const end=Date.now()
       cn.onpointerdown=e=>{e.preventDefault();if(!ACC.name){toast('Sign in to keep coins');cn.remove();return}NET.sendRaw({t:'site.catch',id:r.id});got+=r.per;hud.textContent='🪙 Coin rain! Tap the coins · +'+got;cn.classList.add('got');try{AUD.sfx('coin')}catch(_){}setTimeout(()=>cn.remove(),300)};
       cn.addEventListener('animationend',()=>cn.remove());box.append(cn)}},330)};
 
-/* Rewards: redeem a code */
 function xRedeem(v){const p=el('div','panel');p.style.cssText='max-width:560px;margin:0 0 16px';p.append(el('h2','','Redeem a code'),el('p','note','Got a code from the owner or an event? Type it here for coins.'));
   const r=el('div','row'),i=el('input','num');i.placeholder='CODE';i.style.cssText='flex:1;width:auto;text-transform:uppercase;letter-spacing:.1em';i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go2()};const b=el('button','btn gold','Redeem');
   const go2=async()=>{if(!ACC.name)return toast('Sign in to redeem codes');const x=await XMOD.req({t:'site.redeem',code:i.value});if(x.ok){toast('+'+x.coins.toLocaleString()+' coins!');SITE.burst('confetti');i.value=''}else toast(x.err)};b.onclick=go2;r.append(i,b);p.append(r);v.prepend(p)}
 
-/* Admin: site & events, videos */
 function xAdminSite(body,box,btn,inp){const own=!!(ACC.info&&ACC.info.owner);const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
   const st=box('Right now');body.append(st);A('adm.stats').then(r=>{if(!r.ok)return;st.append(el('p','note',r.online+' signed in · '+r.conns+' connected · '+r.accounts+' accounts · '+r.rooms+' live · '+r.videos+' videos ('+(r.used/1048576).toFixed(1)+' MB) · '+r.servers+' servers · '+r.pixels.toLocaleString()+' pixels'))});
   if(own){const th=box('Site theme');th.append(el('p','note','Changes the look and adds effects for everyone, right away.'));const row=el('div','row');row.style.flexWrap='wrap';
@@ -5585,59 +5569,34 @@ function xAdminMedia(body,box,btn){const p=box('Videos and Shorts');body.append(
       d.append(g,btn('Open','alt',()=>v.type==='video'?WATCH.video(v.id):WATCH.short(v.id)),btn(v.hidden?'Show':'Hide','alt',async()=>{await XMOD.req({t:'adm.vhide',id:v.id,on:!v.hidden});load()}),btn('Delete','alt',async()=>{if(!confirm('Delete "'+v.title+'" for good?'))return;await XMOD.req({t:'adm.vdel',id:v.id});load()}));L.append(d)})};
   p.append(btn('Refresh','alt',load));load()}
 
-/* Account page: your channel at the top */
 function xAccountExtra(v){if(!ACC.name)return;const p=el('div','panel acch');p.style.cssText='max-width:720px;margin:0 0 16px';const row=el('div','acrow');const a=avEl(ACC.name);a.classList.add('big');row.append(a);
   const t=el('div','grow');const b=el('h2','');b.textContent=ACC.name;t.append(b,el('p','note','Your channel is your profile: icon, banner, description, videos, Shorts and your channel pass.'));
   const bt=el('div','row');const c1=el('button','btn gold','Customize channel');c1.onclick=async()=>{const r=await XMOD.req({t:'ch.get',name:ACC.name});if(r.ok)customize(r.ch,()=>{xMe();go('account')})};
   const c2=el('button','btn alt','View my channel');c2.onclick=()=>WATCH.channel(ACC.name);const c3=el('button','btn alt','＋ Create');c3.onclick=()=>POST.open();bt.append(c1,c2,c3);t.append(bt);row.append(t);p.append(row);v.prepend(p);
   XMOD.req({t:'ch.get',name:ACC.name}).then(r=>{if(r.ok&&p.isConnected)t.querySelector('.note').textContent=nfmt(r.ch.subs)+' subscribers · '+r.ch.nv+' videos · '+r.ch.ns+' Shorts · '+nfmt(r.ch.likes)+' likes'})}
 
-/* =====================================================================
-   CLIP EDITOR: put clips together, trim and split them, add text, stickers and music,
-   pick a look, speed and format, then export a new video and post it.
-   Everything happens in the browser; the export plays the edit once and records it.
-   ===================================================================== */
 const EDIT=(()=>{
   const FONTS=[['Figtree','Clean'],['Impact','Meme'],['Arial Black','Bold'],['Georgia','Classic'],['Courier New','Typewriter'],['Comic Sans MS','Comic'],['Trebuchet MS','Rounded']];
   const LOOKS=[['none','Normal',''],['vivid','Vivid','saturate(160%) contrast(110%)'],['mono','Black & white','grayscale(100%) contrast(110%)'],['sepia','Sepia','sepia(85%)'],['vintage','Vintage','sepia(40%) contrast(90%) brightness(105%) saturate(85%)'],
     ['cool','Cool','hue-rotate(-12deg) saturate(120%) brightness(102%)'],['warm','Warm','sepia(25%) saturate(135%)'],['neon','Neon','contrast(130%) saturate(210%)'],['drama','Dramatic','contrast(150%) brightness(88%) saturate(110%)'],['dream','Dreamy','brightness(112%) saturate(130%) contrast(88%) blur(.6px)']];
-  const STICKERS=['🔥','💀','😂','😭','👑','💯','🎉','⚡','❤️','👀','🤯','🏆','🎮','😎','🥶','🤡','💥','✨','🚀','🐐','GG','W','L','LOL','CLUTCH','NO WAY','EZ','POV:'];
+  const STICKERS=['🔥','💀','😂','😭','👑','💯','🎉','⚡','❤️','👀','🤯','🏆','🎮','😎','🥶','🤡','💥','✨','🚀','🐐','😤','🙌','👆','👇','👈','👉','⭐','💢','❓','❗','💤','🫡','🤣','🫢','😳','📈'];
   const FMT={wide:[1280,720,'Landscape 16:9'],tall:[720,1280,'Vertical 9:16 (Shorts)'],square:[1080,1080,'Square 1:1']};
   let E=null,ac=null,vid=null,vsrc=null,vgain=null,mus=null,raf=0;
   const uid=()=>Math.random().toString(36).slice(2,8);
   const total=()=>E.clips.reduce((t,c)=>t+(c.out-c.in)/E.speed,0);
   const fmtT=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t%1*10)};
   function locate(T){let acc=0;for(let i=0;i<E.clips.length;i++){const c=E.clips[i],d=(c.out-c.in)/E.speed;if(T<acc+d||i===E.clips.length-1)return{i,c,src:c.in+Math.min(d,Math.max(0,T-acc))*E.speed,start:acc};acc+=d}return null}
-  /* ---------- undo ---------- */
+
   const snap=()=>JSON.stringify({clips:E.clips.map(c=>({id:c.id,key:c.key,in:c.in,out:c.out,name:c.name,dur:c.dur})),texts:E.texts,music:{kind:E.music.kind,id:E.music.id,name:E.music.name,vol:E.music.vol,at:E.music.at},orig:E.orig,look:E.look,b:E.b,c:E.c,s:E.s,fmt:E.fmt,fill:E.fill,blurBg:E.blurBg,speed:E.speed,fadeIn:E.fadeIn,fadeOut:E.fadeOut});
   function push(){const s=snap();if(E.hist[E.hi]===s)return;E.hist=E.hist.slice(0,E.hi+1);E.hist.push(s);if(E.hist.length>80)E.hist.shift();E.hi=E.hist.length-1}
-  function restore(s){const o=JSON.parse(s);E.clips=o.clips.map(c=>({...c,url:E.media[c.key].url,blob:E.media[c.key].blob}));E.texts=o.texts;Object.assign(E.music,{kind:o.music.kind,id:o.music.id,name:o.music.name,vol:o.music.vol,at:o.music.at});
-    if(E.music.kind==='built'&&E.music.id)E.music.buf=SONGS.cache[E.music.id];['orig','look','b','c','s','fmt','fill','blurBg','speed','fadeIn','fadeOut'].forEach(k=>E[k]=o[k]);E.sel=null;stop();ui();seek(Math.min(E.T,total()))}
+  function restore(s){const o=JSON.parse(s);E.clips=o.clips.map(c=>({...c,url:E.media[c.key].url,blob:E.media[c.key].blob}));E.texts=o.texts;
+    ['orig','look','b','c','s','fmt','fill','blurBg','speed','fadeIn','fadeOut'].forEach(k=>E[k]=o[k]);E.sel=null;stop();ui();seek(Math.min(E.T,total()))}
   const undo=()=>{if(E.hi>0){E.hi--;restore(E.hist[E.hi])}},redo=()=>{if(E.hi<E.hist.length-1){E.hi++;restore(E.hist[E.hi])}};
-  /* ---------- media ---------- */
+
   function addMedia(blob,name,dur){const key=uid();E.media[key]={blob,url:URL.createObjectURL(blob)};return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.src=E.media[key].url;
     const done=d=>{const c={id:uid(),key,url:E.media[key].url,blob,name:name||'Clip',dur:d,in:0,out:d};E.clips.push(c);res(c)};
     v.onloadedmetadata=()=>{if(isFinite(v.duration)&&v.duration>0)done(v.duration);else if(dur)done(dur);else{v.currentTime=1e7;v.ontimeupdate=()=>{v.ontimeupdate=null;done(v.duration||v.currentTime||5)}}};v.onerror=()=>{toast('That video could not be opened');res(null)}})}
-  /* ---------- built-in music, made right here ---------- */
-  const SONGS={list:[['hype','Hype',140],['chill','Chill lo-fi',82],['chip','8-bit',150],['epic','Epic',96],['funk','Funky',112]],cache:{}};
-  SONGS.make=async id=>{if(SONGS.cache[id])return SONGS.cache[id];const bpm=(SONGS.list.find(x=>x[0]===id)||[0,0,120])[2],beat=60/bpm,bars=8,len=bars*4*beat,sr=44100;
-    const oc=new OfflineAudioContext(2,Math.ceil(len*sr),sr);const out=oc.createGain();out.gain.value=.55;out.connect(oc.destination);
-    const noise=oc.createBuffer(1,sr,sr);const nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    const kick=t=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(out);o.start(t);o.stop(t+.3)};
-    const hat=(t,v)=>{const s=oc.createBufferSource(),f=oc.createBiquadFilter(),g=oc.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.06)};
-    const snare=t=>{const s=oc.createBufferSource(),f=oc.createBiquadFilter(),g=oc.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=1800;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.2)};
-    const note=(t,f,d,type,v,cut)=>{const o=oc.createOscillator(),g=oc.createGain(),lp=oc.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=cut||3000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setTargetAtTime(0,t+d*.7,d*.2);o.connect(lp).connect(g).connect(out);o.start(t);o.stop(t+d+.3)};
-    const hz=m=>440*Math.pow(2,(m-69)/12);
-    const prog={hype:[[45,48,52],[41,45,48],[43,47,50],[40,43,47]],chill:[[50,53,57,60],[45,48,52,55],[47,50,53,57],[43,47,50,53]],chip:[[57,60,64],[53,57,60],[55,59,62],[52,55,59]],epic:[[38,45,50],[34,41,46],[36,43,48],[33,40,45]],funk:[[52,55,59,62],[50,53,57,60],[48,52,55,59],[47,50,53,57]]}[id];
-    for(let bar=0;bar<bars;bar++){const ch=prog[bar%4],t0=bar*4*beat;
-      for(let b=0;b<4;b++){const t=t0+b*beat;
-        if(id==='hype'){kick(t);if(b%2)snare(t);hat(t+beat/2);hat(t+beat/4,.08);hat(t+beat*3/4,.08);note(t,hz(ch[0]-12),beat*.9,'sawtooth',.18,900);note(t+beat/2,hz(ch[0]-12),beat*.4,'sawtooth',.14,900)}
-        if(id==='chill'){if(b===0||b===2.5)kick(t);if(b%2)snare(t+.02);hat(t+beat/2,.06);if(b===0)ch.forEach(m=>note(t,hz(m),beat*3.8,'triangle',.07,1400));note(t,hz(ch[0]-24),beat*.9,'sine',.25,600)}
-        if(id==='chip'){kick(t);if(b%2)snare(t);for(let k=0;k<4;k++)note(t+k*beat/4,hz(ch[k%3]+12),beat/4,'square',.06,5000);note(t,hz(ch[0]-12),beat*.5,'square',.08,2000)}
-        if(id==='epic'){kick(t);if(b===2)kick(t+beat/2);if(b%2)snare(t);if(b===0)ch.forEach(m=>note(t,hz(m),beat*4,'sawtooth',.05,1100));note(t,hz(ch[0]-12),beat,'triangle',.25,700)}
-        if(id==='funk'){if(b===0||b===2)kick(t);if(b%2)snare(t);hat(t+beat/2,.1);hat(t,.06);const bs=[0,12,7,10][b];note(t,hz(ch[0]-24+bs),beat*.45,'square',.12,800);note(t+beat*.75,hz(ch[0]-12),beat*.2,'square',.1,800);if(b===1||b===3)ch.forEach(m=>note(t+beat/2,hz(m),beat*.2,'triangle',.06,2500))}}}
-    const buf=await oc.startRendering();SONGS.cache[id]=buf;return buf};
-  /* ---------- drawing one frame of the edit ---------- */
+
   const lookCSS=()=>{const L=LOOKS.find(x=>x[0]===E.look);return'brightness('+E.b+'%) contrast('+E.c+'%) saturate('+E.s+'%) '+(L?L[2]:'')};
   function overlayAlpha(t,T){const a=T-t.start,b=t.end-T,d=.35;if(a<0||b<0)return null;let al=1,sc=1,dy=0;
     if(t.anim==='fade')al=Math.min(1,a/d,b/d);else if(t.anim==='pop'){sc=a<d?.4+.6*Math.sin(a/d*Math.PI/2)*1.08:1;al=Math.min(1,b/d)}else if(t.anim==='slide'){dy=a<d?(1-a/d)*60:0;al=Math.min(1,a/d,b/d)}else if(t.anim==='type'){al=Math.min(1,b/d)}return{al,sc,dy,a}}
@@ -5657,7 +5616,7 @@ const EDIT=(()=>{
       g.restore();if(boxes){const s2=o.sc;boxes.push({t,x:t.x*W-wmax*s2/2-10,y:t.y*H-hh*s2/2-10,w:wmax*s2+20,h:hh*s2+20})}}
     if(fade>0){g.fillStyle='rgba(0,0,0,'+Math.min(1,fade)+')';g.fillRect(0,0,W,H)}
     g.restore()}
-  /* ---------- preview playback ---------- */
+
   function ensureAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();vsrc=ac.createMediaElementSource(vid);vgain=ac.createGain();vsrc.connect(vgain).connect(ac.destination)}
   function loadClip(i){return new Promise(res=>{const c=E.clips[i];if(!c)return res();if(E.cur===i&&vid.src===c.url)return res();E.cur=i;vid.src=c.url;vid.onloadeddata=()=>{vid.onloadeddata=null;res()};vid.onerror=()=>res()})}
   async function seek(T){if(!E.clips.length){E.T=0;paint();return}T=Math.max(0,Math.min(T,total()));E.T=T;const L=locate(T);await loadClip(L.i);await new Promise(r=>{vid.onseeked=()=>{vid.onseeked=null;r()};vid.currentTime=L.src;setTimeout(r,600)});paint()}
@@ -5670,7 +5629,7 @@ const EDIT=(()=>{
       if(vid.currentTime>=c.out-0.03||vid.ended){if(E.cur<E.clips.length-1){const nx=E.cur+1;vid.pause();loadClip(nx).then(()=>{vid.currentTime=E.clips[nx].in;vid.playbackRate=E.speed;vid.play().catch(()=>{})});E.T=L2.start+(c.out-c.in)/E.speed+0.001}else{stop();E.T=total();paint();return}}
       paint();raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
   function stop(){E.playing=false;cancelAnimationFrame(raf);try{vid.pause()}catch(e){}stopMusic();if(E.pb)E.pb.textContent='▶'}
-  /* ---------- export: play the edit once and record it ---------- */
+
   async function exportVideo(){if(!E.clips.length)return toast('Add a clip first');stop();const[W,H]=FMT[E.fmt];const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
     const xac=new(window.AudioContext||window.webkitAudioContext)();const dest=xac.createMediaStreamDestination();const v=document.createElement('video');v.playsInline=true;v.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.append(v);
     const vs=xac.createMediaElementSource(v),og=xac.createGain();og.gain.value=E.orig;vs.connect(og).connect(dest);let ms=null;
@@ -5687,7 +5646,7 @@ const EDIT=(()=>{
     await new Promise(r=>{mr.onstop=r;mr.stop()});try{ms&&ms.stop()}catch(e){}xac.close();v.remove();ov.remove();if(cancel)return toast('Export cancelled');
     let blob=new Blob(ch,{type:mime.split(';')[0]});if(/webm/.test(mime))blob=await fixWebm(blob,tot*1000);
     const item={blob,url:URL.createObjectURL(blob),dur:tot,tall:E.fmt==='tall',title:E.title||'',game:E.game||'',at:Date.now(),w:W,h:H,edited:true};REC.list.unshift(item);close();POST.open({clip:item})}
-  /* ---------- the window ---------- */
+
   function close(){stop();if(E){E.root.remove();removeEventListener('keydown',E.kd,true)}try{ac&&ac.close()}catch(e){}ac=null;vid=null;E=null}
   function open(seed){if(E)close();E={clips:[],media:{},texts:[],music:{kind:'none',vol:.6,at:0,buf:null},orig:1,look:'none',b:100,c:100,s:100,fmt:seed&&seed.tall?'tall':'wide',fill:'fit',blurBg:true,speed:1,fadeIn:false,fadeOut:false,
       sel:null,T:0,tab:'clips',hist:[],hi:-1,title:seed&&seed.title||'',game:seed&&seed.game||''};
@@ -5700,7 +5659,7 @@ const EDIT=(()=>{
     r.querySelector('.edx').onclick=()=>{if(E.clips.length&&!confirm('Leave the editor? Your edit is not saved.'))return;close()};r.querySelector('.edgo').onclick=exportVideo;r.querySelector('.edu').onclick=undo;r.querySelector('.edr').onclick=redo;
     E.pb.onclick=()=>E.playing?stop():play();E.scrub.oninput=()=>{stop();seek(+E.scrub.value)};
     r.querySelector('.edsplit').onclick=()=>{const L=locate(E.T);if(!L)return;const c=L.c;if(L.src-c.in<.2||c.out-L.src<.2)return toast('Move the playhead into the middle of a clip');const n={...c,id:uid(),in:L.src};c.out=L.src;E.clips.splice(L.i+1,0,n);push();ui();toast('Split')};
-    /* drag text and stickers around the picture */
+
     let drag=null;E.cv.addEventListener('pointerdown',e=>{const R=E.cv.getBoundingClientRect(),x=(e.clientX-R.left)/R.width*E.W,y=(e.clientY-R.top)/R.height*E.H;const hit=[...(E.boxes||[])].reverse().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);
       if(hit){E.sel=hit.t;E.tab=hit.t.kind==='sticker'?'stickers':'text';drag={t:hit.t,dx:x-hit.t.x*E.W,dy:y-hit.t.y*E.H};E.cv.setPointerCapture(e.pointerId);ui()}else{E.sel=null;paint();side()}});
     E.cv.addEventListener('pointermove',e=>{if(!drag)return;const R=E.cv.getBoundingClientRect(),x=(e.clientX-R.left)/R.width*E.W,y=(e.clientY-R.top)/R.height*E.H;drag.t.x=Math.max(0,Math.min(1,(x-drag.dx)/E.W));drag.t.y=Math.max(0,Math.min(1,(y-drag.dy)/E.H));paint()});
@@ -5721,7 +5680,7 @@ const EDIT=(()=>{
   const range=(min,max,step,val,on,onEnd)=>{const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=val;i.oninput=()=>on(+i.value);i.onchange=()=>{push();onEnd&&onEnd()};return i};
   const chips=(items,cur,on)=>{const d=el('div','edchips');items.forEach(([k,n])=>{const b=el('button',k===cur?'on':'',n);b.onclick=()=>{on(k);push();ui()};d.append(b)});return d};
   function side(){const tabs=E.root.querySelector('.edtabs'),p=E.root.querySelector('.edpanel');tabs.innerHTML='';
-    [['clips','Clips'],['text','Text'],['stickers','Stickers'],['music','Music'],['look','Look'],['format','Format']].forEach(([k,n])=>{const b=el('button',E.tab===k?'on':'',n);b.onclick=()=>{E.tab=k;side()};tabs.append(b)});p.innerHTML='';
+    [['clips','Clips'],['text','Text'],['stickers','Stickers'],['look','Look'],['format','Format']].forEach(([k,n])=>{const b=el('button',E.tab===k?'on':'',n);b.onclick=()=>{E.tab=k;side()};tabs.append(b)});p.innerHTML='';
     const T=E.tab;
     if(T==='clips'){const add=el('div','row');const fi=document.createElement('input');fi.type='file';fi.accept='video/*';fi.hidden=true;fi.multiple=true;fi.onchange=async()=>{for(const f of fi.files)await addMedia(f,f.name);push();ui();seek(E.T)};
       const ab=el('button','btn gold','＋ Import video');ab.onclick=()=>fi.click();add.append(ab,fi);
@@ -5754,23 +5713,106 @@ const EDIT=(()=>{
       box.append(field('Shows from',range(0,Math.max(.1,tot),.05,t.start,v=>{t.start=Math.min(v,t.end-.1);lab();timeline();seek(t.start+.02)})),field('Until',range(0,Math.max(.1,tot),.05,t.end,v=>{t.end=Math.max(v,t.start+.1);lab();timeline();seek(t.end-.02)})),tl);
       const row=el('div','row');const now=el('button','btn alt','Start here');now.onclick=()=>{const d=t.end-t.start;t.start=E.T;t.end=Math.min(tot,E.T+d);push();ui()};const end=el('button','btn alt','End here');end.onclick=()=>{if(E.T>t.start){t.end=E.T;push();ui()}};
       const all=el('button','btn alt','Whole video');all.onclick=()=>{t.start=0;t.end=tot;push();ui()};const del=el('button','btn alt','Delete');del.onclick=()=>{E.texts=E.texts.filter(x=>x!==t);E.sel=null;push();ui()};row.append(now,end,all,del);box.append(row);p.append(box)}
-    if(T==='music'){const g=el('div','edsongs');const pick=(k,n,f)=>{const b=el('button','edsong'+(E.music.kind===k&&(k!=='built'||E.music.id===n[0])?' on':''));b.append(el('b','',n[1]),el('small','',n[2]||''));b.onclick=f;g.append(b)};
-      pick('none',['','No music','Only the clip\'s own sound'],()=>{stopMusic();E.music={...E.music,kind:'none',buf:null,name:''};push();ui()});
-      SONGS.list.forEach(s=>pick('built',[s[0],s[1],s[2]+' BPM · made for Excalibur'],async()=>{toast('Making the track…');const buf=await SONGS.make(s[0]);E.music={...E.music,kind:'built',id:s[0],name:s[1],buf};push();ui();if(E.playing){startMusic(E.T)}}));
-      const fi=document.createElement('input');fi.type='file';fi.accept='audio/*';fi.hidden=true;fi.onchange=async()=>{const f=fi.files[0];if(!f)return;try{const tmp=new(window.AudioContext||window.webkitAudioContext)();const buf=await tmp.decodeAudioData(await f.arrayBuffer());tmp.close();E.music={...E.music,kind:'file',id:'',name:f.name.replace(/\.[a-z0-9]+$/i,''),buf};push();ui()}catch(e){toast('That audio file could not be opened')}};
-      pick('file',['','Upload a song',E.music.kind==='file'?E.music.name:'MP3, WAV or any audio file'],()=>fi.click());p.append(g,fi);
-      p.append(field('Music volume',range(0,1.5,.05,E.music.vol,v=>{E.music.vol=v;if(mus)mus.g.gain.value=v})),field('Clip sound',range(0,1.5,.05,E.orig,v=>{E.orig=v;if(vgain)vgain.gain.value=v})));
-      if(E.music.buf)p.append(field('Song starts at',range(0,Math.max(0,E.music.buf.duration-1),.5,E.music.at,v=>{E.music.at=v})));
-      p.append(el('p','plnote','Only use music you are allowed to share. The built-in tracks are free to use.'))}
     if(T==='look'){p.append(el('div','plsec','Filter'));const g=el('div','edlooks');LOOKS.forEach(([k,n])=>{const b=el('button',E.look===k?'on':'',n);b.onclick=()=>{E.look=k;push();ui()};g.append(b)});p.append(g);
       p.append(field('Brightness',range(40,160,1,E.b,v=>{E.b=v;paint()})),field('Contrast',range(40,180,1,E.c,v=>{E.c=v;paint()})),field('Color',range(0,250,1,E.s,v=>{E.s=v;paint()})));
       p.append(field('Speed',chips([[.5,'0.5×'],[.75,'0.75×'],[1,'1×'],[1.5,'1.5×'],[2,'2×']],E.speed,k=>{E.speed=k;E.texts.forEach(t=>{t.end=Math.min(t.end,total())})})));
+      p.append(field('Original sound',range(0,1.5,.05,E.orig,v=>{E.orig=v;if(vgain)vgain.gain.value=v})));
       const fd=el('div','edchips');const tg=(lab,k)=>{const b=el('button',E[k]?'on':'',lab);b.onclick=()=>{E[k]=!E[k];push();ui()};return b};fd.append(tg('Fade in from black','fadeIn'),tg('Fade out at the end','fadeOut'));p.append(field('Transitions',fd))}
     if(T==='format'){p.append(field('Shape',chips(Object.entries(FMT).map(([k,v])=>[k,v[2]]),E.fmt,k=>{E.fmt=k})),field('Fit',chips([['fit','Show everything'],['fill','Fill the frame (crop)']],E.fill,k=>{E.fill=k})));
       const b=el('button',E.blurBg?'on':'','Blurred background behind the video');b.onclick=()=>{E.blurBg=!E.blurBg;push();ui()};const d=el('div','edchips');d.append(b);p.append(field('Background',d));
       const ti=document.createElement('input');ti.value=E.title;ti.maxLength=100;ti.placeholder='Title for when you post';ti.oninput=()=>{E.title=ti.value};p.append(field('Title',ti));
       p.append(el('p','plnote','Vertical videos up to 60 seconds post as Shorts.'))}}
   return{open,close}})();
+
+const SPY=(()=>{
+  const S={target:false,loop:0,admin:null,music:null,ban:null,freeze:null,bridgeOn:false,innerWin:null,bcv:null,onBridge:null,lastFrame:0};
+  function curGameWin(){try{return[...WM.wins].find(w=>w.el&&w.el.querySelector('iframe.wframe'))||null}catch(e){return null}}
+  function curFrame(){const w=curGameWin();return w?w.el.querySelector('iframe.wframe'):null}
+  const isWeb=f=>/\/play\.html/.test((f&&f.getAttribute('src'))||'');
+  function sameDoc(f){try{return f.contentDocument&&f.contentDocument.querySelector?f.contentDocument:null}catch(e){return null}}
+  function findCanvasIn(doc){let best=null,a=0;try{doc.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(),x=r.width*r.height;if(x>a){a=x;best=c}})}catch(e){}return best}
+  function innerWin(f){let w=null;try{w=f.contentWindow}catch(e){}try{const inner=f.contentDocument&&f.contentDocument.querySelector('iframe');if(inner&&inner.contentWindow)w=inner.contentWindow}catch(e){}return w}
+  function startBridge(){const f=curFrame();if(f&&isWeb(f)){const w=innerWin(f);if(w){S.innerWin=w;S.bcv=document.createElement('canvas');S.onBridge=e=>{if(e.source!==S.innerWin)return;const d=e.data;if(!d||!d.xbf)return;if(S.bcv.width!==d.w){S.bcv.width=d.w;S.bcv.height=d.h}try{S.bcv.getContext('2d').drawImage(d.xbf,0,0)}catch(_){}try{d.xbf.close()}catch(_){}};addEventListener('message',S.onBridge);S.bridgeOn=true;try{w.postMessage({xb:'start',fps:12},'*')}catch(e){}}}}
+  function stopBridge(){if(S.onBridge){removeEventListener('message',S.onBridge);S.onBridge=null}if(S.bridgeOn&&S.innerWin){try{S.innerWin.postMessage({xb:'stop'},'*')}catch(e){}}S.bridgeOn=false;S.innerWin=null;S.bcv=null}
+  function startTarget(){if(S.target)return;S.target=true;startBridge();const send=()=>{if(!S.target)return;S.loop=setTimeout(send,430);
+    const fr=curFrame();const out=document.createElement('canvas');let drew=false,H=203;
+    if(fr){const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width){H=Math.round(360*cv.height/cv.width);out.width=360;out.height=H;try{out.getContext('2d').drawImage(cv,0,0,360,H);drew=true}catch(e){}}}
+      else if(!S.bridgeOn)startBridge();
+      if(!drew&&S.bcv&&S.bcv.width){H=Math.round(360*S.bcv.height/S.bcv.width);out.width=360;out.height=H;try{out.getContext('2d').drawImage(S.bcv,0,0,360,H);drew=true}catch(e){}}}
+    if(!drew){out.width=360;out.height=203;const g=out.getContext('2d');g.fillStyle='#0b0b0d';g.fillRect(0,0,360,203);g.fillStyle='#9aa';g.font='16px system-ui';g.textAlign='center';g.fillText('Not in a game',180,96);g.fillStyle='#667';g.font='13px system-ui';g.fillText('On: '+(view||'home'),180,120)}
+    let q=.5,data=out.toDataURL('image/jpeg',q);while(data.length>29000&&q>0.18){q-=0.08;data=out.toDataURL('image/jpeg',q)}
+    if(data.length>29500){const sm=document.createElement('canvas');sm.width=Math.round(out.width*.7);sm.height=Math.round(out.height*.7);sm.getContext('2d').drawImage(out,0,0,sm.width,sm.height);data=sm.toDataURL('image/jpeg',.4)}
+    if(data.length<=30500){const w2=curGameWin();NET.sendRaw({t:'spy.frame',data,w:out.width,h:out.height,view:view||'',game:(w2&&w2.g&&w2.g.name)||''})}};send()}
+  function stopTarget(){S.target=false;clearTimeout(S.loop);stopBridge()}
+  function inject(ev){const f=curFrame();if(!f)return;
+    if(isWeb(f)){const w=innerWin(f);if(!w)return;if(ev.k==='kd'||ev.k==='ku'){try{w.postMessage({xb:'key',type:ev.k==='kd'?'keydown':'keyup',k:{key:ev.key,code:ev.code,kc:ev.kc,r:false}},'*')}catch(e){}}else{try{w.postMessage({xb:'ptr',e:{k:ev.k,u:ev.u,v:ev.v,b:ev.b|0,bs:ev.bs|0,pt:'mouse',id:999}},'*')}catch(e){}}return}
+    const doc=sameDoc(f),w=innerWin(f);if(!doc||!w)return;const cv=findCanvasIn(doc)||doc.body;
+    if(ev.k==='kd'||ev.k==='ku'){const t=doc.activeElement&&doc.activeElement!==doc.body?doc.activeElement:cv;const mk=tp=>{const e2=new w.KeyboardEvent(tp,{key:ev.key,code:ev.code,bubbles:true,cancelable:true,composed:true});try{Object.defineProperty(e2,'keyCode',{get:()=>ev.kc});Object.defineProperty(e2,'which',{get:()=>ev.kc})}catch(_){}return e2};try{t.dispatchEvent(mk(ev.k==='kd'?'keydown':'keyup'))}catch(e){}return}
+    const r=cv.getBoundingClientRect?cv.getBoundingClientRect():{left:0,top:0,width:w.innerWidth,height:w.innerHeight};const x=r.left+ev.u*r.width,y=r.top+ev.v*r.height;let t;try{t=doc.elementFromPoint(x,y)||cv}catch(e){t=cv}
+    const base={bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,view:w,button:ev.b|0,buttons:ev.k==='pm'?(ev.bs|0):ev.k==='pd'?1:0};
+    const P=tp=>{try{t.dispatchEvent(new w.PointerEvent(tp,{...base,pointerId:999,pointerType:'mouse',isPrimary:true}))}catch(e){}},M=tp=>{try{t.dispatchEvent(new w.MouseEvent(tp,base))}catch(e){}};
+    if(ev.k==='pd'){P('pointerdown');M('mousedown')}else if(ev.k==='pm'){P('pointermove');M('mousemove')}else if(ev.k==='pu'){P('pointerup');M('mouseup');if((ev.b|0)===0)M('click')}}
+  function fakeBan(on,reason){if(S.ban){S.ban.remove();S.ban=null}if(!on)return;const d=el('div','spyban');const inner=el('div');inner.append(el('div','bh','⛔ You have been banned'));const pp=el('p');pp.textContent=reason?String(reason):'Your account has been suspended for breaking the rules.';inner.append(pp,el('small','','If you think this is a mistake, contact the owner.'));d.append(inner);document.body.append(d);S.ban=d}
+  function freeze(on){if(S.freeze){S.freeze.remove();S.freeze=null}if(!on)return;const d=el('div','spyfreeze');d.append(el('div','','❄️ Frozen'));document.body.append(d);S.freeze=d}
+  function playMusic(url){if(S.music){try{S.music.pause()}catch(e){}S.music=null}if(!url)return;try{S.music=new Audio(url);S.music.loop=true;S.music.volume=.75;S.music.play().catch(()=>{})}catch(e){}}
+  S.watch=name=>{if(S.admin)S.close();XMOD.req({t:'adm.spy',name,on:true}).then(r=>{if(!r.ok)return toast(r.err);openViewer(name)})};
+  S.close=()=>{if(!S.admin)return;const n=S.admin.name;XMOD.req({t:'adm.spy',name:n,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
+  function openViewer(name){const d=el('div','spyv');d.setAttribute('role','dialog');
+    d.innerHTML='<div class="plh"><button class="bk btn alt">'+ic('left')+' Close</button><div class="t"><b>Spectating '+name+'</b><small>live view</small></div><span class="live">SPY</span></div><div class="spystage" tabindex="0"><img alt=""><div class="wait">Waiting for the screen…</div></div><div class="spytools"></div>';
+    document.body.append(d);const A={name,el:d,img:d.querySelector('img'),ctl:false};S.admin=A;
+    d.querySelector('.bk').onclick=()=>S.close();
+    const img=A.img,st=d.querySelector('.spystage');const uv=e=>{const r=img.getBoundingClientRect();return{u:(e.clientX-r.left)/r.width,v:(e.clientY-r.top)/r.height}};
+    let lm=0,down=false;const ptr=e=>{if(!A.ctl)return;const q=uv(e);if(e.type==='pointermove'){if(!down)return;const n=performance.now();if(n-lm<45)return;lm=n}if(q.u<0||q.u>1||q.v<0||q.v>1){if(e.type!=='pointermove')down=e.type==='pointerdown';return}
+      NET.sendRaw({t:'spy.in',name,ev:{k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons}});if(e.type==='pointerdown'){down=true;st.focus()}else if(e.type!=='pointermove')down=false};
+    img.addEventListener('pointerdown',ptr);img.addEventListener('pointermove',ptr);img.addEventListener('pointerup',ptr);img.addEventListener('contextmenu',e=>e.preventDefault());
+    const kd=e=>{if(!S.admin||!A.ctl)return;if(e.target.closest&&e.target.closest('input,textarea'))return;NET.sendRaw({t:'spy.in',name,ev:{k:e.type==='keydown'?'kd':'ku',key:e.key,code:e.code,kc:e.keyCode}});e.preventDefault()};
+    st.addEventListener('keydown',kd);st.addEventListener('keyup',kd);A.off=()=>{};
+    const tools=d.querySelector('.spytools');const bt=(label,fn,cls)=>{const b=el('button','btn '+(cls||'alt'),label);b.onclick=fn;tools.append(b);return b};
+    const cb=bt('🎮 Control: off',()=>{A.ctl=!A.ctl;cb.textContent='🎮 Control: '+(A.ctl?'ON':'off');cb.classList.toggle('gold',A.ctl);st.classList.toggle('ctl',A.ctl);if(A.ctl)st.focus()});
+    bt('🔔 Notify',()=>{const t=prompt('Message to show '+name);if(t)XMOD.req({t:'adm.dm',name,text:t}).then(r=>toast(r.ok?'Sent':r.err))});
+    bt('🎉 Effect',e=>fxMenu(e.currentTarget,name));
+    bt('🎵 Music',()=>musicOne(name));bt('⏹ Stop music',()=>XMOD.req({t:'adm.usermusic',name,url:''}));
+    bt('❄️ Freeze',()=>XMOD.req({t:'adm.freeze',name,on:true}).then(r=>toast(r.ok?'Frozen':r.err)));bt('▶ Unfreeze',()=>XMOD.req({t:'adm.freeze',name,on:false}));
+    bt('⛔ Fake ban',()=>{const r=prompt('Fake-ban reason (optional)','');if(r!==null)XMOD.req({t:'adm.fakeban',name,on:true,reason:r}).then(x=>toast(x.ok?'Fake-banned':x.err))});bt('✅ Un-ban',()=>XMOD.req({t:'adm.fakeban',name,on:false}))}
+  function fxMenu(btn,name){document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,r.left-80)+'px';p.style.top=(r.bottom+6)+'px';[['confetti','🎊 Confetti'],['fireworks','🎆 Fireworks'],['hearts','💖 Hearts'],['snow','❄ Snow']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{p.remove();XMOD.req({t:'adm.userfx',name,k}).then(x=>{if(!x.ok)toast(x.err)})};p.append(b)});document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)}
+  function musicOne(name){const fi=document.createElement('input');fi.type='file';fi.accept='audio/*';fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err);XMOD.req({t:'adm.usermusic',name,url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing on '+name+"'s page":x.err))};fi.click()}
+  S.msg=m=>{switch(m.t){
+    case'spy.on':startTarget();break;
+    case'spy.off':stopTarget();break;
+    case'spy.in':inject(m.ev||{});break;
+    case'spy.fx':try{SITE.burst(m.k)}catch(e){}break;
+    case'spy.music':playMusic(m.url);break;
+    case'spy.ban':fakeBan(m.on,m.reason);break;
+    case'spy.freeze':freeze(m.on);break;
+    case'spy.frame':if(S.admin&&S.admin.name===m.name){const w=S.admin.el.querySelector('.wait');if(w)w.remove();S.admin.img.src=m.data;const sm=S.admin.el.querySelector('.t small');if(sm)sm.textContent=(m.game?'Playing '+m.game:'On '+(m.view||'home'))+(S.admin.ctl?' · controlling':' · click Control to play');}break;
+    case'spy.gone':if(S.admin&&S.admin.name===m.name){toast(m.name+' went offline');S.close()}break;
+  }};
+  return S})();
+
+function xAdminSpy(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+  const p=box('Online players');body.append(p);const list=el('div');
+  function fxOne(e,name){document.querySelectorAll('.recpick').forEach(x=>x.remove());const pk=el('div','recpick');const r=e.currentTarget.getBoundingClientRect();pk.style.left=Math.max(8,r.left-80)+'px';pk.style.top=(r.bottom+6)+'px';[['confetti','🎊 Confetti'],['fireworks','🎆 Fireworks'],['hearts','💖 Hearts'],['snow','❄ Snow']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{pk.remove();A('adm.userfx',{name,k})};pk.append(b)});document.body.append(pk);setTimeout(()=>addEventListener('pointerdown',function f(ev){if(!pk.contains(ev.target)){pk.remove();removeEventListener('pointerdown',f)}}),0)}
+  function load(){A('adm.who').then(r=>{list.innerHTML='';if(!r.ok)return;if(!r.list.length){list.append(el('p','note','Nobody is signed in right now.'));return}
+    r.list.sort((a,b)=>(b.staff?1:0)-(a.staff?1:0)||a.name.localeCompare(b.name));
+    r.list.forEach(u=>{const d=el('div','frow'),g=el('div','grow'),b=el('b');b.textContent=u.name;if(u.staff){const rl=el('span','rl',' '+u.staff.toUpperCase());b.append(rl)}const sm=el('small','',(u.view?'on '+u.view:'')+(u.spied?' · being watched':''));g.append(b,sm);
+      d.append(g,btn('👁 Watch','gold',()=>SPY.watch(u.name)),btn('🔔','alt',()=>{const t=prompt('Message to '+u.name);if(t)A('adm.dm',{name:u.name,text:t}).then(x=>toast(x.ok?'Sent':x.err))}),btn('🎉','alt',e=>fxOne(e,u.name)),btn('❄️','alt',()=>A('adm.freeze',{name:u.name,on:true}).then(x=>x.ok&&toast('Frozen '+u.name))),btn('⛔','alt',()=>{const r=prompt('Fake-ban reason (optional)');if(r!==null)A('adm.fakeban',{name:u.name,on:true,reason:r}).then(x=>x.ok&&toast('Fake-banned '+u.name))}));
+      list.append(d)})})}
+  p.append(el('p','note','Watch a player live, play as them anonymously, or send effects, notices, music, freeze and fake bans. They are not told.'),btn('Refresh','alt',load),list);load();
+  const g=box('Free coins & events');body.append(g);
+  const r1=el('div','row'),gw=inp('Coins','120px','number');gw.value=500;r1.append(gw,btn('🎁 Give everyone online','gold',()=>{if(!confirm('Give '+gw.value+' coins to everyone signed in?'))return;A('adm.giveall',{coins:+gw.value}).then(x=>x.ok&&toast('Gave '+x.n+' people coins'))}),btn('🎲 Random giveaway','alt',()=>A('adm.giveaway',{coins:+gw.value}).then(x=>x.ok&&toast(x.name+' won!'))));g.append(el('h3','','Give coins'),r1);
+  const r2=el('div','row'),secs=inp('Seconds','90px','number'),per=inp('Per catch','110px','number'),mx=inp('Max each','110px','number');secs.value=20;per.value=5;mx.value=20;r2.append(secs,per,mx,btn('🪙 Start coin rain','gold',()=>A('adm.rain',{secs:+secs.value,per:+per.value,max:+mx.value}).then(x=>x.ok&&toast('Coin rain started'))));g.append(el('h3','','Coin rain'),r2);
+  const r3=el('div','row');[['confetti','🎊 Confetti'],['fireworks','🎆 Fireworks'],['hearts','💖 Hearts'],['snow','❄ Snow']].forEach(([k,n])=>r3.append(btn(n,'alt',()=>A('adm.fx',{k}))));g.append(el('h3','','Effects on everyone'),r3)}
+
+function xAdminStaff(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+  const p=box('Staff ranks');body.append(p);p.append(el('p','note','Co-owner: almost everything, except managing staff and removing accounts. Admin: give coins, run events, spectate, moderation. Mod: moderation and spectate.'));
+  const r1=el('div','row'),nm=inp('Username','170px'),sel=document.createElement('select');sel.style.cssText='background:var(--s2);color:var(--frost);border:1px solid var(--hair2);border-radius:10px;padding:9px';[['admin','Admin'],['coowner','Co-owner'],['mod','Mod']].forEach(([v,n])=>{const o=el('option','',n);o.value=v;sel.append(o)});
+  const list=el('div');
+  function load(){A('adm.ranks').then(r=>{list.innerHTML='';if(!r.ok)return;if(!r.list.length){list.append(el('p','note','Just you so far.'));return}r.list.forEach(u=>{const d=el('div','frow'),g=el('div','grow'),b=el('b');b.textContent=u.name;b.append(el('span','rl',' '+String(u.rank||'').toUpperCase()));g.append(b);d.append(g);if(u.rank!=='owner')d.append(btn('Remove','alt',()=>A('adm.rank',{name:u.name,rank:''}).then(x=>x.ok&&load())));list.append(d)})})}
+  const setb=btn('Set rank','gold',()=>{const n=nm.value.trim();if(!n)return;A('adm.rank',{name:n,rank:sel.value}).then(x=>{if(x.ok){toast(x.name+' is now '+sel.value);nm.value='';load()}})});
+  r1.append(nm,sel,setb);
+  p.append(r1,el('h3','','Current staff'),list);load();
+  const rm=box('Remove an account — permanent');body.append(rm);rm.append(el('p','note','Deletes the account, its videos and its servers for good. This cannot be undone. For temporary punishment use Players → Ban instead.'));
+  const r2=el('div','row'),rn=inp('Username','200px');const del=btn('Remove permanently','alt',()=>{const n=rn.value.trim();if(!n)return;if(prompt('Type the username to permanently remove it: '+n)!==n)return;A('adm.purge',{name:n}).then(x=>{if(x.ok){toast(x.name+' was removed');rn.value=''}})});del.style.color='var(--bad)';del.style.borderColor='var(--bad)';r2.append(rn,del);rm.append(r2)}
 
 /* XMOD-JS-END */
 setUser();drawLv();setCoins(coins);xFrame();go('games');xIntro();INTEG.start();CLOAK.apply();libLoad();

@@ -178,7 +178,7 @@ const maskEmail=e=>{if(!e)return'';const[u,d]=e.split('@');return u[0]+'***@'+d}
 const mkCode=()=>String(crypto.randomInt(0,1000000)).padStart(6,'0');
 const hCode=(c,salt)=>sha(c+':'+salt);
 const timingEq=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
-const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:!!a.admin,staff:staffOf(a),email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off'});
+const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:(RANKS[staffOf(a)]||0)>=1,staff:staffOf(a),lvl:RANKS[staffOf(a)]||0,canGive:(RANKS[staffOf(a)]||0)>=1,canConfig:(RANKS[staffOf(a)]||0)>=2,email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off'});
 const revokeTokens=a=>{for(const h in db.tokens)if(db.tokens[h].k===a.key)delete db.tokens[h]};
 const kickAccount=(a,reason)=>{const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason});oc.kill(1000,'signed out')}};
 function ledger(a,text){a.ledger.push({t:Date.now(),text});if(a.ledger.length>50)a.ledger.shift()}
@@ -795,8 +795,10 @@ async function ensureOwner(){
   a.salt=salt.toString('hex');a.hash=hash.toString('hex');a.envSig=sig;a.fails=0;a.lock=0;a.ban=0;a.muted=0;revokeTokens(a);touch();
   console.log('Admin panel: on (account "'+a.name+'" now uses OWNER_PASSWORD)');
 }
-function staffOf(a){return a?((a.key===OWNER_KEY&&OWNER_PW.length>=12)?'owner':(a.admin?'admin':'')):''}
-const staffLevel=c=>!c.acct?0:staffOf(c.acct)==='owner'?2:(c.acct.admin?1:0);   /* 2 = owner, 1 = admin (moderation only) */
+const RANKS={owner:3,coowner:2,admin:1,mod:1};
+const RANKORDER=['mod','admin','coowner'];
+function staffOf(a){if(!a)return'';if(a.key===OWNER_KEY&&OWNER_PW.length>=12)return'owner';if(a.rank&&a.rank!=='owner'&&RANKS[a.rank]!=null)return a.rank;if(a.admin)return'admin';return''}
+const staffLevel=c=>!c.acct?0:(RANKS[staffOf(c.acct)]||0);
 let curActor='';
 function audit(action,target,detail){db.audit.push({t:Date.now(),a:action,x:String(target||''),d:String(detail||''),by:curActor});if(db.audit.length>300)db.audit.splice(0,db.audit.length-300);touch()}
 const pushTo=(a,o)=>{const c=online.get(a.key);if(c)c.send(o)};
@@ -929,7 +931,7 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
-  if(/^(sv|place|pl|ch|vd|site|adm)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(/^(sv|place|pl|ch|vd|site|adm|spy)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}

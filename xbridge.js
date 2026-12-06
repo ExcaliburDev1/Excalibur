@@ -1,21 +1,18 @@
-/* Excalibur live bridge. Runs inside a web game's sealed frame (it cannot see Excalibur's storage or account).
-   When the player goes live, Excalibur asks it for the game's picture: it copies the game's canvas each frame and hands
-   it to the page, and it presses the keys, clicks and taps that viewers with a controller send. It only listens to the
-   Excalibur page that holds this game. */
+
 (function(){
   if(window.__xbridge)return;window.__xbridge=1;
   var TOP=null;try{TOP=window.parent.parent}catch(e){}
   if(!TOP||TOP===window)return;
   var on=false,fps=30,last=0,cv=null,busy=false,T=new WeakMap();
-  /* remember what kind of drawing each canvas uses */
+
   try{var gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){var c=gc.apply(this,arguments);if(c)T.set(this,String(t));return c}}catch(e){}
-  /* pictures from the game's own host load with CORS, so the canvas can be copied */
+
   try{var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{get:d.get,configurable:true,
     set:function(v){try{var u=new URL(v,document.baseURI);if(/(^|\.)jsdelivr\.net$|githack\.com$|githubusercontent\.com$/.test(u.hostname)&&!this.hasAttribute('crossorigin'))this.crossOrigin='anonymous'}catch(x){}d.set.call(this,v)}})}catch(e){}
   function all(root,out){root.querySelectorAll('canvas').forEach(function(c){out.push(c)});root.querySelectorAll('*').forEach(function(e){if(e.shadowRoot)all(e.shadowRoot,out)});return out}
   function best(){var b=null,a=0;all(document,[]).forEach(function(c){var r=c.getBoundingClientRect(),x=r.width*r.height;if(x>a){a=x;b=c}});return a>=innerWidth*innerHeight*0.15?b:null}
   function grab(force){if(!on||busy)return;var n=performance.now();if(n-last<1000/fps-3)return;if(!cv||!cv.isConnected)cv=best();if(!cv||!cv.width||!cv.height)return;
-    if(!force&&T.get(cv)&&T.get(cv)!=='2d')return;   /* WebGL is copied right after the game draws (below), while the picture is still there */
+    if(!force&&T.get(cv)&&T.get(cv)!=='2d')return;
     last=n;busy=true;
     try{createImageBitmap(cv).then(function(b){busy=false;try{TOP.postMessage({xbf:b,w:b.width,h:b.height},'*',[b])}catch(e){try{b.close()}catch(_){}}},function(){busy=false})}catch(e){busy=false}}
   var raf=window.requestAnimationFrame.bind(window);
