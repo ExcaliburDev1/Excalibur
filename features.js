@@ -133,7 +133,27 @@ module.exports=function(X){
     {id:'rainbow',name:'Rainbow',k:'anim',a:'rainbow',c:['#FF0000','#00FF00'],p:800},{id:'pulse',name:'Heartbeat',k:'anim',a:'pulse',c:['#FF1744','#5A0010'],p:500},
     {id:'neon',name:'Neon flicker',k:'anim',a:'pulse',c:['#39FF14','#0B3D02'],p:500},{id:'glitter',name:'Glitter',k:'anim',a:'sparkle',c:['#E8C547','#FFFFFF'],p:600},
     {id:'lava',name:'Lava',k:'anim',a:'flow',c:['#FF4E00','#8B0000'],p:650},{id:'galaxy',name:'Galaxy',k:'anim',a:'sparkle',c:['#1A0B3B','#C9B8FF'],p:700},
-    {id:'ice',name:'Ice shimmer',k:'anim',a:'flow',c:['#A5F2FF','#3A7BD5'],p:550},{id:'disco',name:'Disco',k:'anim',a:'disco',c:['#FF00CC','#00E5FF'],p:900}];
+    {id:'ice',name:'Ice shimmer',k:'anim',a:'flow',c:['#A5F2FF','#3A7BD5'],p:550},{id:'disco',name:'Disco',k:'anim',a:'disco',c:['#FF00CC','#00E5FF'],p:900},
+    {id:'emerald',name:'Emerald',k:'grad',c:['#43E97B','#38F9D7'],p:200},{id:'ruby',name:'Ruby',k:'grad',c:['#E52D27','#B31217'],p:200},
+    {id:'sapphire',name:'Sapphire',k:'grad',c:['#2193B0','#6DD5ED'],p:200},{id:'amethyst',name:'Amethyst',k:'grad',c:['#9D50BB','#6E48AA'],p:220},
+    {id:'coral',name:'Coral',k:'grad',c:['#FF9A8B','#FF6A88'],p:180},{id:'teal',name:'Teal',k:'grad',c:['#11998E','#38EF7D'],p:180},
+    {id:'crimson',name:'Crimson',k:'solid',c:['#8E0E00','#D31027'],p:160},{id:'indigo',name:'Indigo',k:'grad',c:['#4B6CB7','#182848'],p:200},
+    {id:'lime',name:'Lime',k:'grad',c:['#A8FF78','#78FFD6'],p:180},{id:'magenta',name:'Magenta',k:'solid',c:['#C31432','#240B36'],p:170},
+    {id:'slate',name:'Slate',k:'grad',c:['#616161','#9BC5C3'],p:150},{id:'rose',name:'Rose gold',k:'grad',c:['#F4C4F3','#FC67FA'],p:260},
+    {id:'amber',name:'Amber',k:'grad',c:['#FFB75E','#ED8F03'],p:180},{id:'jade',name:'Jade',k:'grad',c:['#1D976C','#93F9B9'],p:200},
+    {id:'bronze',name:'Bronze',k:'solid',c:['#CD7F32','#8C5A1B'],p:170},{id:'copper',name:'Copper',k:'grad',c:['#B79891','#94716B'],p:160},
+    {id:'pearl',name:'Pearl',k:'grad',c:['#EAECC6','#2BC0E4'],p:220},{id:'onyx',name:'Onyx',k:'solid',c:['#333333','#000000'],p:150},
+    {id:'turquoise',name:'Turquoise',k:'grad',c:['#06BEB6','#48B1BF'],p:190},{id:'lavender',name:'Lavender',k:'grad',c:['#C9D6FF','#E2E2E2'],p:160},
+    {id:'peach',name:'Peach',k:'grad',c:['#FFD3A5','#FD6585'],p:190},{id:'grape',name:'Grape',k:'grad',c:['#DA22FF','#9733EE'],p:230},
+    {id:'forest',name:'Forest',k:'grad',c:['#5A3F37','#2C7744'],p:200},{id:'flamingo',name:'Flamingo',k:'grad',c:['#F09819','#FF5858'],p:210},
+    {id:'steel',name:'Steel',k:'grad',c:['#BDC3C7','#2C3E50'],p:170},{id:'bubblegum',name:'Bubblegum',k:'grad',c:['#FC5C7D','#6A82FB'],p:220},
+    {id:'tropic',name:'Tropic',k:'grad',c:['#00F260','#0575E6'],p:230},{id:'ember',name:'Ember',k:'grad',c:['#FF512F','#DD2476'],p:240},
+    {id:'arctic',name:'Arctic',k:'grad',c:['#E0EAFC','#CFDEF3'],p:160},{id:'dusk',name:'Dusk',k:'grad',c:['#2C3E50','#FD746C'],p:230},
+    {id:'meadow',name:'Meadow',k:'grad',c:['#C6FFDD','#FBD786'],p:200},{id:'cherry',name:'Cherry',k:'grad',c:['#EB3349','#F45C43'],p:200},
+    {id:'twilight',name:'Twilight',k:'grad',c:['#0F2027','#2C5364'],p:240},{id:'seafoam',name:'Seafoam',k:'grad',c:['#4DA0B0','#D39D38'],p:200},
+    {id:'strobe',name:'Strobe',k:'anim',a:'pulse',c:['#FFFFFF','#111111'],p:500},{id:'comet',name:'Comet',k:'anim',a:'flow',c:['#5433FF','#20BDFF'],p:650},
+    {id:'prism',name:'Prism',k:'anim',a:'rainbow',c:['#FF0000','#0000FF'],p:850},{id:'electric',name:'Electric',k:'anim',a:'sparkle',c:['#F0FF00','#00D4FF'],p:700},
+    {id:'phantom',name:'Phantom',k:'anim',a:'flow',c:['#3A1C71','#D76D77'],p:650},{id:'solarflare',name:'Solar flare',k:'anim',a:'disco',c:['#FFD200','#FF512F'],p:900}];
   const PW=256,PH=256;
   if(!db.place||typeof db.place!=='object')db.place={};
   const P=db.place;P.cd=Math.max(1,Math.min(3600,+P.cd||15));P.lock=!!P.lock;if(!P.n||typeof P.n!=='object')P.n={};if(!Array.isArray(P.names))P.names=[''];
@@ -165,7 +185,7 @@ module.exports=function(X){
         const x=m.x|0,y=m.y|0,col=m.c|0;if(x<0||y<0||x>=PW||y>=PH||col<0)return;
         if(col>=PAL.length){const it=PREM[col-32];if(col<32||!it)return;if(staffLevel(c)<2&&!pOwn(c).includes(it.id))return c.send({t:'place.no',err:'Buy '+it.name+' in the Canvas shop first.'})}
         const wait=nextFor(c);if(wait>0)return c.send({t:'place.no',err:'Wait '+Math.ceil(wait/1000)+'s',next:wait});
-        const i=y*PW+x;board[i]=col;byIdx[i]=idxFor(a.key);last.set(a.key,now());P.n[a.key]=(P.n[a.key]||0)+1;pTouch();
+        const i=y*PW+x;board[i]=col;byIdx[i]=idxFor(a.key);last.set(a.key,now());P.n[a.key]=(P.n[a.key]||0)+1;questTick(a,'pixel',1);pTouch();
         c.send({t:'place.ok',next:nextFor(c)});pcast({t:'place.px',x,y,c:col,by:a.name});return}
       case'place.buy':{const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to buy colors.'});const it=PREM.find(x=>x.id===String(m.id));if(!it)return;const pr=priceOf(it);
         if(!Array.isArray(a.plOwn))a.plOwn=[];if(a.plOwn.includes(it.id))return c.send({t:'notice',text:'You already own '+it.name+'.'});
@@ -193,6 +213,7 @@ module.exports=function(X){
   if(!Array.isArray(S.gamesHide))S.gamesHide=[];if(!Array.isArray(S.gamesAdd))S.gamesAdd=[];
   if(!S.chest||typeof S.chest!=='object')S.chest={};if(!S.price||typeof S.price!=='object')S.price={};
   if(!Array.isArray(S.banWords))S.banWords=['avik','rungta'];if(!Array.isArray(S.flagWords))S.flagWords=['mateo','algo'];
+  if(!S.likes||typeof S.likes!=='object')S.likes={};
   for(const w of S.words)if(!BAD.includes(w))BAD.push(w);
   const BANNERS=12;
   function prof(a){if(!a.prof||typeof a.prof!=='object')a.prof={};const p=a.prof;if(typeof p.bio!=='string')p.bio='';if(!Array.isArray(p.mods))p.mods=[];if(!Array.isArray(p.bans))p.bans=[];
@@ -549,6 +570,17 @@ module.exports=function(X){
     if(Math.random()<cfg.colorC[rarity]){const pool=colorIds.filter(id=>!a.plOwn.includes(id));if(pool.length){const id=pool[crypto.randomInt(pool.length)];a.plOwn.push(id);const it=PREM.find(x=>x.id===id);out.push({k:'color',v:it?it.name:id,id})}}
     return out}
   function lbRank(arr,a){return arr.sort((x,y)=>(y.coins||0)-(x.coins||0)).slice(0,100).map((x,i)=>({r:i+1,name:x.name,coins:x.coins|0,title:x.title||'',staff:shownStaff(x)||'',me:!!a&&x.key===a.key}))}
+  /* daily quests + play/visit streak */
+  const QUESTS=[{id:'play',label:'Play 3 games',goal:3,reward:150},{id:'chest',label:'Open your daily chest',goal:1,reward:100},{id:'pixel',label:'Place 15 canvas pixels',goal:15,reward:150}];
+  const QALL=300; /* bonus for finishing all */
+  function questState(a){if(!a.quests||typeof a.quests!=='object')a.quests={day:'',prog:{},claimed:{}};const q=a.quests,td=dayKey();
+    if(q.day!==td){q.day=td;q.prog={};q.claimed={}}if(!q.prog)q.prog={};if(!q.claimed)q.claimed={};return q}
+  function questTick(a,type,n){if(!a)return;const q=questState(a);const def=QUESTS.find(x=>x.id===type);if(!def)return;q.prog[type]=Math.min(def.goal,(q.prog[type]|0)+(n||1));touch()}
+  function questView(a){const q=questState(a);const items=QUESTS.map(d=>({id:d.id,label:d.label,goal:d.goal,prog:Math.min(d.goal,q.prog[d.id]|0),reward:d.reward,done:(q.prog[d.id]|0)>=d.goal,claimed:!!q.claimed[d.id]}));
+    const allClaimed=items.every(i=>i.claimed);return{items,all:QALL,allClaimed,bonusClaimed:!!q.claimed.__all}}
+  function streakTouch(a){const s=a.streak=a.streak&&typeof a.streak==='object'?a.streak:{day:'',n:0};const td=dayKey();
+    if(s.day===td)return{n:s.n,coins:0};const d=new Date();d.setUTCDate(d.getUTCDate()-1);const y=d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate();
+    s.n=(s.day===y)?(s.n|0)+1:1;s.day=td;const coins=Math.min(500,40+s.n*20);X.addCoins(a,coins,'Daily streak (day '+s.n+')');touch();return{n:s.n,coins}}
   function appMsg(c,m){const a=c.acct,t=m.t;
     const reply=(ok,err,extra)=>c.send({t:t.split('.')[0]+'.res',req:m.req,ok,err,...(extra||{})});
     if(t==='lb.get'){const all=Object.values(db.accounts);
@@ -561,7 +593,7 @@ module.exports=function(X){
     if(t==='chest.start'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day===dayKey()&&(ch.done||ch.taps>0))return reply(false,'You already opened today\'s chest. Come back tomorrow!',chestInfo(a));ch.day=dayKey();ch.taps=0;ch.rarity=rollStart();ch.done=false;touch();return reply(true,'',{rarity:ch.rarity,taps:0,max:3})}
     if(t==='chest.tap'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey())return reply(false,'Start the chest first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));if(ch.taps>=3)return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:false,ready:true});
       let up=false;if(ch.rarity<5&&Math.random()<chestCfg().up[ch.rarity]){ch.rarity++;up=true}ch.taps++;touch();return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:up,ready:ch.taps>=3})}
-    if(t==='chest.open'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey()||ch.taps<3)return reply(false,'Tap the chest three times first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));ch.done=true;const rewards=chestReward(a,ch.rarity|0);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{rarity:ch.rarity|0,rewards})}
+    if(t==='chest.open'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey()||ch.taps<3)return reply(false,'Tap the chest three times first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));ch.done=true;const rewards=chestReward(a,ch.rarity|0);questTick(a,'chest',1);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{rarity:ch.rarity|0,rewards})}
     if(t==='ref.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',{code:(a.ref&&a.ref.code)||'',n:(a.ref&&a.ref.n)|0,by:a.ref&&a.ref.by?nameOf(a.ref.by):''})}
     if(t==='fb.submit'){if(!a)return reply(false,'Sign in first.');const t2=now();if(a.fbAt&&t2-a.fbAt<25*864e5)return reply(false,'Thanks, but you already shared feedback recently.');
       const plat=clean(m.platform,24),rating=Math.max(1,Math.min(5,m.rating|0)),improve=filter(m.improve,600),add=filter(m.add,600);
@@ -572,14 +604,32 @@ module.exports=function(X){
       if(!dev)return reply(false,'We could not read your device id. Try reloading the page.');
       if(db.appeals.some(x=>x.dev===dev&&x.status==='open'))return reply(false,'You already sent a request. An admin will review it soon.');
       db.appeals.push({id:rid(5),dev,name:want,why,at:now(),status:'open'});if(db.appeals.length>500)db.appeals.shift();touch();
-      return reply(true,'',{sent:true})}}
+      return reply(true,'',{sent:true})}
+    /* game meta: likes, plays, trending */
+    if(t==='gm.get'){const ids=(Array.isArray(m.ids)?m.ids:[]).slice(0,300).map(x=>String(x).toLowerCase().slice(0,48));
+      const likes={},plays={},P=S.plays||{},L=S.likes||{};for(const id of ids){if(L[id])likes[id]=L[id];if(P[id])plays[id]=P[id]}
+      return reply(true,'',{likes,plays,liked:a?(a.liked||[]).filter(id=>ids.includes(id)):[]})}
+    if(t==='gm.like'){if(!a)return reply(false,'Sign in to like games.');const id=String(m.id||'').toLowerCase().slice(0,48);if(!id)return reply(false,'No game.');
+      if(!Array.isArray(a.liked))a.liked=[];const has=a.liked.includes(id);const want=m.on!==false&&!has;
+      S.likes[id]=S.likes[id]|0;if(want&&!has){a.liked.push(id);S.likes[id]++}else if(!want&&has){a.liked=a.liked.filter(x=>x!==id);S.likes[id]=Math.max(0,S.likes[id]-1)}
+      if(a.liked.length>2000)a.liked.shift();touch();return reply(true,'',{id,likes:S.likes[id],liked:a.liked.includes(id)})}
+    if(t==='gm.trending'){const n=Math.max(1,Math.min(40,m.n|0||20));const P=S.plays||{},L=S.likes||{};
+      const ids=new Set([...Object.keys(P),...Object.keys(L)]);
+      const rows=[...ids].map(id=>({id,plays:P[id]|0,likes:L[id]|0,score:(P[id]|0)+(L[id]|0)*3})).filter(r=>r.score>0).sort((x,y)=>y.score-x.score).slice(0,n);
+      return reply(true,'',{list:rows})}
+    /* daily quests + streak */
+    if(t==='quest.get'){if(!a)return reply(false,'Sign in to see your quests.');const streak=streakTouch(a);return reply(true,'',{...questView(a),streak:{n:a.streak.n,coins:streak.coins},coins:a.coins})}
+    if(t==='quest.claim'){if(!a)return reply(false,'Sign in first.');const q=questState(a);
+      if(m.id==='__all'){const v=questView(a);if(!v.items.every(i=>i.claimed))return reply(false,'Finish and claim every quest first.');if(q.claimed.__all)return reply(false,'Already claimed.');q.claimed.__all=true;X.addCoins(a,QALL,'All daily quests');touch();X.walletPush(c,a);return reply(true,'',{...questView(a),coins:a.coins})}
+      const def=QUESTS.find(x=>x.id===String(m.id));if(!def)return reply(false,'No such quest.');if((q.prog[def.id]|0)<def.goal)return reply(false,'Not finished yet.');if(q.claimed[def.id])return reply(false,'Already claimed.');
+      q.claimed[def.id]=true;X.addCoins(a,def.reward,'Quest: '+def.label);touch();X.walletPush(c,a);return reply(true,'',{...questView(a),coins:a.coins})}}
 
   return{
     handle(c,m){const t=m.t;
       if(t.startsWith('sv.'))return svMsg(c,m);
       if(t.startsWith('place.'))return placeMsg(c,m);
       if(t.startsWith('ch.'))return chMsg(c,m);
-      if(/^(lb|chest|ref|fb|areq)\./.test(t))return appMsg(c,m);
+      if(/^(lb|chest|ref|fb|areq|gm|quest)\./.test(t))return appMsg(c,m);
       if(t.startsWith('vd.'))return vdMsg(c,m);
       if(t.startsWith('site.'))return siteMsg(c,m);
       if(t.startsWith('adm.'))return admMsg(c,m);
@@ -590,6 +640,7 @@ module.exports=function(X){
       try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=online.get(c.spying);if(x)x.send({t:'spy.off'})}}c.spying=null}
         if(c.acct&&spies.has(c.acct.key)){for(const ad of spies.get(c.acct.key))ad.send({t:'spy.gone',name:c.acct.name});spies.delete(c.acct.key)}}catch(e){}},
     onAuth(c){try{svList(c)}catch(e){}},
+    onPlay(c,id){try{if(c.acct)questTick(c.acct,'play',1)}catch(e){}},
     onConnect(c){try{c.send(siteState())}catch(e){}},
     vcAllowed,vcKeys,vcTitle,http,
     stats:()=>({servers:Object.keys(db.sv).length,rooms:plRooms.size,pixels:Object.values(P.n).reduce((a,b)=>a+b,0)})

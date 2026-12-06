@@ -129,6 +129,9 @@ async function loadDb(){
     if(!a.ref.code){a.ref.code=newRefCode();db.refcodes[a.ref.code]=a.key}
     if(typeof a.dev!=='string')a.dev='';
     if(typeof a.fbAt!=='number')a.fbAt=0;
+    if(!Array.isArray(a.liked))a.liked=[];
+    if(!a.streak||typeof a.streak!=='object')a.streak={day:'',n:0};
+    if(!a.quests||typeof a.quests!=='object')a.quests={day:'',prog:{},claimed:{}};
   }
   indexEmails();
 }
@@ -407,7 +410,7 @@ async function authMsg(c,m){
     /* a new account always starts fresh: coins, XP and items a guest had in the browser are never carried over */
     const a={name:u,key:key(u),salt:salt.toString('hex'),hash:hash.toString('hex'),created:Date.now(),coins:100,xp:0,owned:cosList(null),eq:eqObj(null),
       friends:{},ledger:[],gift:{d:'',n:0},lastSync:Date.now(),fails:0,lock:0,muted:0,email:'',emailVerified:false,ban:0,
-      titles:[],title:'',chest:{day:'',taps:0,rarity:0,done:false},ref:{code:newRefCode(),by:'',n:0},dev,fbAt:0};
+      titles:[],title:'',chest:{day:'',taps:0,rarity:0,done:false},ref:{code:newRefCode(),by:'',n:0},dev,fbAt:0,liked:[],streak:{day:'',n:0},quests:{day:'',prog:{},claimed:{}}};
     db.refcodes[a.ref.code]=a.key;
     if(dev){(db.devices[dev]=db.devices[dev]||[]).push(a.key);}
     /* referral: whoever invited them, and the newcomer, each get coins and become friends (no titles) */
@@ -1003,8 +1006,8 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
-  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
-  if(t==='stat.play'){const id=String(m.id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48);if(!id)return;if(!db.site||typeof db.site!=='object')db.site={};const P=db.site.plays=db.site.plays&&typeof db.site.plays==='object'?db.site.plays:{};if(Object.keys(P).length<6000||P[id]!=null)P[id]=(P[id]|0)+1;const D=db.site.playday=db.site.playday&&typeof db.site.playday==='object'?db.site.playday:{};const dk=new Date().toISOString().slice(0,10);D[dk]=(D[dk]|0)+1;touch();return}
+  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(t==='stat.play'){const id=String(m.id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48);if(!id)return;if(!db.site||typeof db.site!=='object')db.site={};const P=db.site.plays=db.site.plays&&typeof db.site.plays==='object'?db.site.plays:{};if(Object.keys(P).length<6000||P[id]!=null)P[id]=(P[id]|0)+1;const D=db.site.playday=db.site.playday&&typeof db.site.playday==='object'?db.site.playday:{};const dk=new Date().toISOString().slice(0,10);D[dk]=(D[dk]|0)+1;if(c.acct&&FX&&FX.onPlay)try{FX.onPlay(c,id)}catch(e){}touch();return}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}
@@ -1148,7 +1151,7 @@ function library(){
     const seen=new Set();
     games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.name==='string'&&(typeof x.path==='string'||(typeof x.url==='string'&&/^https:\/\/[^\s"'<>]+$/i.test(x.url)))).slice(0,3000).map(x=>({
       id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:typeof x.path==='string'?String(x.path).replace(/^\/+/,''):'',url:typeof x.path==='string'?'':String(x.url).slice(0,500),
-      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:0,desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]})).filter(g=>!seen.has(g.id)&&seen.add(g.id));
+      thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:0,desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',nw:!!x.new,tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]})).filter(g=>!seen.has(g.id)&&seen.add(g.id));
     for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}   /* extra folders the games load from */
     for(const g of games)for(const f of[g.path,g.thumb]){if(!f)continue;const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
   catch(e){err=e.code==='ENOENT'?'':e.message}

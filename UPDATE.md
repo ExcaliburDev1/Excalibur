@@ -135,3 +135,41 @@ Pulled the game catalog from the ScrollHub source and added **753 new games** th
 - The new games stream from `gospel.newcovenant-teaching.org`. If that host ever goes down or blocks the server, those games won't load (the built-in and Nexora-CDN games are unaffected). If you'd rather not depend on it, the long-term option is to self-host the game files — tell me and I'll set that up.
 - A game that itself calls out to its own servers (online leaderboards, etc.) may have those calls blocked by the sandbox; self-contained games like Retro Bowl (which save locally) play fine.
 - First load of each new game is fetched through your server and then cached for 10 minutes, so repeat plays are fast and light.
+
+---
+
+# Update 5 — performance: the menu no longer lags with 1,300+ games
+
+The home screen and Library used to build a card (and generate art) for every single game at once, which stalled the menu once the library grew past a thousand games. Fixed:
+- **Home shelf** is now a featured carousel (originals + a sample of library games, ~60) with an "All games" tile to the full Library — it no longer renders the entire catalog.
+- **Home tiles use the game's real thumbnail** when it has one, instead of generating placeholder art for every tile.
+- **Library renders in batches of 60** and loads the next batch as you scroll (via an on-screen sentinel), so opening it is instant no matter how many games there are. Search and category chips still filter the whole catalog.
+
+---
+
+# Update 6 — organized home, discovery features, bigger canvas palette
+
+## A lot more canvas colors
+Added **40 new premium canvas colors** (emerald, ruby, sapphire, coral, rose gold, grape, ember, twilight, plus animated ones like comet, prism and solar flare) — the canvas shop now has 58 premium colors on top of the base palette. Daily chests can award any of them, and their prices are editable in Admin → Games & economy.
+
+## The home screen is now organized into shelves
+Instead of one giant list, the menu now has a featured hero plus rows:
+- **Continue playing** — games you opened recently (saved in your browser).
+- **Your favourites** — star any game to collect it here.
+- **New games** — a rotating sample of the 750+ newly added games.
+- **Trending now** — the most-played/most-liked games right now.
+- **Browse by category** — jump into the Library filtered to a category.
+
+## Library: favourites, filters, sort, and NEW badges
+- **Star button** on every card (and on the game page) — builds your Favourites.
+- **Filters:** All · Favourites · New · Multiplayer.
+- **Sort:** Featured · Newest first · A–Z.
+- **NEW badges** on recently added games. The Library still loads in batches so it stays fast.
+
+## Game pages with likes and play counts
+Clicking a game now opens its page with a Play button, a **like** button and live **like + play counts**. Likes are per-account (one per game); play counts are tracked whenever a game is opened and also power the Trending row and the admin analytics.
+
+## Daily quests, streaks, and achievements (Rewards)
+- **Daily quests:** play 3 games, open your daily chest, place 15 canvas pixels — each pays coins, with a bonus for finishing all three. They reset every day.
+- **Play streak:** a coin bonus that grows each day you come back.
+- **Achievements:** badges for milestones (games played, favourites, titles earned, level, coins) that light up as you hit them.
