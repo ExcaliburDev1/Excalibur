@@ -349,6 +349,12 @@ module.exports=function(X){
       case'adm.usermusic':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.music',url:m.url?clean(m.url,300):null,name:clean(m.title,80)});return reply(true)}
       case'adm.fakeban':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
       case'adm.freeze':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.freeze',on:!!m.on});return reply(true)}
+      case'adm.appeals':return reply(true,'',{list:db.appeals.filter(x=>x.status==='open').map(x=>({id:x.id,name:x.name,why:x.why,at:x.at,accts:(db.devices[x.dev]||[]).map(nameOf)}))});
+      case'adm.appeal':{const x=db.appeals.find(y=>y.id===String(m.id));if(!x)return reply(false,'That request is gone.');
+        if(m.ok){db.devGrant[x.dev]=(db.devGrant[x.dev]|0)+1;x.status='done';audit('account request approved',x.name||'(no name)','')}else{x.status='denied';audit('account request denied',x.name||'(no name)','')}
+        touch();return reply(true,'',{id:x.id})}
+      case'adm.feedback':return reply(true,'',{list:db.feedback.slice(-120).reverse().map(x=>({id:x.id,name:x.name,platform:x.platform,rating:x.rating,improve:x.improve,add:x.add,at:x.at}))});
+      case'adm.fbclear':{if(ownerOnly())return;db.feedback=[];touch();return reply(true)}
     }}
 
   const plRooms=new Map(),PL_MAX=16,SLOTS=['watch','all','p1','p2'];
@@ -492,11 +498,58 @@ module.exports=function(X){
       const file=path.join(MEDIA,'e_'+f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
     return false}
 
+  /* ---------- coin leaderboard, daily chest, referral, feedback, device appeals ---------- */
+  const dayKey=()=>{const d=new Date();return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()};
+  const CHEST_R=['common','uncommon','rare','epic','legendary','godly'];
+  const TITLES=['Rookie','Collector','Lucky','Sharpshooter','Night Owl','Legend','Mythic','Pixel Lord','High Roller','Chosen One','Godlike','Trailblazer','Veteran','Prodigy','Unstoppable','Daredevil','Champion','Phantom'];
+  const colorIds=PREM.map(x=>x.id);
+  function rollStart(){const r=Math.random();if(r<0.70)return 0;if(r<0.88)return 1;if(r<0.96)return 2;if(r<0.99)return 3;if(r<0.997)return 4;return 5}
+  const UP=[0.55,0.45,0.35,0.25,0.15];
+  function chestState(a){if(!a.chest||typeof a.chest!=='object')a.chest={day:'',taps:0,rarity:0,done:false};return a.chest}
+  function chestInfo(a){const ch=chestState(a),td=dayKey();
+    if(ch.day!==td)return{ready:true,taps:0,max:3,rarity:0,open:false,done:false};
+    return{ready:false,taps:ch.taps|0,max:3,rarity:ch.rarity|0,open:!ch.done&&ch.taps>=3,done:!!ch.done}}
+  function chestReward(a,rarity){const out=[];
+    const base=[80,180,350,650,1200,2800][rarity],span=[40,90,180,350,600,1400][rarity];
+    const coins=base+crypto.randomInt(span+1);X.addCoins(a,coins,'Daily chest ('+CHEST_R[rarity]+')');out.push({k:'coins',n:coins});
+    if(!Array.isArray(a.titles))a.titles=[];if(!Array.isArray(a.plOwn))a.plOwn=[];
+    const titleChance=[0,0.05,0.12,0.25,0.5,1][rarity];
+    if(Math.random()<titleChance){const pool=TITLES.filter(t=>!a.titles.includes(t));if(pool.length){const t=pool[crypto.randomInt(pool.length)];a.titles.push(t);out.push({k:'title',v:t})}}
+    const colChance=[0,0,0.15,0.3,0.6,1][rarity];
+    if(Math.random()<colChance){const pool=colorIds.filter(id=>!a.plOwn.includes(id));if(pool.length){const id=pool[crypto.randomInt(pool.length)];a.plOwn.push(id);const it=PREM.find(x=>x.id===id);out.push({k:'color',v:it?it.name:id,id})}}
+    return out}
+  function lbRank(arr,a){return arr.sort((x,y)=>(y.coins||0)-(x.coins||0)).slice(0,100).map((x,i)=>({r:i+1,name:x.name,coins:x.coins|0,title:x.title||'',staff:shownStaff(x)||'',me:!!a&&x.key===a.key}))}
+  function appMsg(c,m){const a=c.acct,t=m.t;
+    const reply=(ok,err,extra)=>c.send({t:t.split('.')[0]+'.res',req:m.req,ok,err,...(extra||{})});
+    if(t==='lb.get'){const all=Object.values(db.accounts);
+      const global=lbRank(all.slice(),a);let friends=[];
+      if(a){const set=new Set(Object.keys(a.friends||{}));set.add(a.key);friends=lbRank(all.filter(x=>set.has(x.key)),a)}
+      let me=null;if(a){const s=all.slice().sort((x,y)=>(y.coins||0)-(x.coins||0));const i=s.findIndex(x=>x.key===a.key);if(i>=0)me={r:i+1,coins:a.coins|0,of:all.length}}
+      return reply(true,'',{global,friends,me});}
+    if(t==='lb.title'){if(!a)return reply(false,'Sign in first.');const v=String(m.title||'').slice(0,24);if(v&&!(a.titles||[]).includes(v))return reply(false,'You have not unlocked that title.');a.title=v;touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{title:a.title})}
+    if(t==='chest.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',{...chestInfo(a),titles:a.titles||[],title:a.title||''})}
+    if(t==='chest.start'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day===dayKey()&&(ch.done||ch.taps>0))return reply(false,'You already opened today\'s chest. Come back tomorrow!',chestInfo(a));ch.day=dayKey();ch.taps=0;ch.rarity=rollStart();ch.done=false;touch();return reply(true,'',{rarity:ch.rarity,taps:0,max:3})}
+    if(t==='chest.tap'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey())return reply(false,'Start the chest first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));if(ch.taps>=3)return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:false,ready:true});
+      let up=false;if(ch.rarity<5&&Math.random()<UP[ch.rarity]){ch.rarity++;up=true}ch.taps++;touch();return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:up,ready:ch.taps>=3})}
+    if(t==='chest.open'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey()||ch.taps<3)return reply(false,'Tap the chest three times first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));ch.done=true;const rewards=chestReward(a,ch.rarity|0);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{rarity:ch.rarity|0,rewards})}
+    if(t==='ref.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',{code:(a.ref&&a.ref.code)||'',n:(a.ref&&a.ref.n)|0,by:a.ref&&a.ref.by?nameOf(a.ref.by):''})}
+    if(t==='fb.submit'){if(!a)return reply(false,'Sign in first.');const t2=now();if(a.fbAt&&t2-a.fbAt<25*864e5)return reply(false,'Thanks, but you already shared feedback recently.');
+      const plat=clean(m.platform,24),rating=Math.max(1,Math.min(5,m.rating|0)),improve=filter(m.improve,600),add=filter(m.add,600);
+      db.feedback.push({id:rid(5),name:a.name,platform:plat,rating,improve,add,at:t2});if(db.feedback.length>1000)db.feedback.shift();
+      a.fbAt=t2;X.addCoins(a,300,'Feedback reward');touch();X.walletPush(c,a);return reply(true,'',{coins:a.coins})}
+    if(t==='fb.skip'){if(a){a.fbAt=now()-20*864e5;touch()}return reply(true)}
+    if(t==='areq.send'){const dev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';const want=clean(m.name,16),why=filter(m.why,400);
+      if(!dev)return reply(false,'We could not read your device id. Try reloading the page.');
+      if(db.appeals.some(x=>x.dev===dev&&x.status==='open'))return reply(false,'You already sent a request. An admin will review it soon.');
+      db.appeals.push({id:rid(5),dev,name:want,why,at:now(),status:'open'});if(db.appeals.length>500)db.appeals.shift();touch();
+      return reply(true,'',{sent:true})}}
+
   return{
     handle(c,m){const t=m.t;
       if(t.startsWith('sv.'))return svMsg(c,m);
       if(t.startsWith('place.'))return placeMsg(c,m);
       if(t.startsWith('ch.'))return chMsg(c,m);
+      if(/^(lb|chest|ref|fb|areq)\./.test(t))return appMsg(c,m);
       if(t.startsWith('vd.'))return vdMsg(c,m);
       if(t.startsWith('site.'))return siteMsg(c,m);
       if(t.startsWith('adm.'))return admMsg(c,m);

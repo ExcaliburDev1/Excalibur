@@ -109,6 +109,8 @@ async function loadDb(){
     }
   }else{try{db=Object.assign(db,JSON.parse(fs.readFileSync(DB_FILE,'utf8')));storage.ok=true;storage.at=Date.now()}catch(e){}}
   db.reports=db.reports||[];db.tokens=db.tokens||{};db.accounts=db.accounts||{};db.audit=db.audit||[];db.worlds=Array.isArray(db.worlds)?db.worlds:[];db.dm=db.dm&&typeof db.dm==='object'?db.dm:{};db.ac=Array.isArray(db.ac)?db.ac:[];db.gc=db.gc&&typeof db.gc==='object'?db.gc:{};
+  db.devices=db.devices&&typeof db.devices==='object'?db.devices:{};db.appeals=Array.isArray(db.appeals)?db.appeals:[];db.feedback=Array.isArray(db.feedback)?db.feedback:[];db.refcodes=db.refcodes&&typeof db.refcodes==='object'?db.refcodes:{};db.devGrant=db.devGrant&&typeof db.devGrant==='object'?db.devGrant:{};
+  for(const k in db.accounts){const a=db.accounts[k];if(a.ref&&a.ref.code&&!db.refcodes[a.ref.code])db.refcodes[a.ref.code]=k;}
   /* accounts made by older versions may be missing fields: fill them in so nothing downstream ever sees undefined */
   for(const a of Object.values(db.accounts)){
     if(!Array.isArray(a.owned)||!a.owned.length)a.owned=cosList(a.owned);
@@ -119,6 +121,13 @@ async function loadDb(){
     if(!a.gift||typeof a.gift!=='object')a.gift={d:'',n:0};
     if(typeof a.coins!=='number'||!isFinite(a.coins))a.coins=0;
     if(typeof a.xp!=='number'||!isFinite(a.xp))a.xp=0;
+    if(!Array.isArray(a.titles))a.titles=[];
+    if(typeof a.title!=='string')a.title='';
+    if(!a.chest||typeof a.chest!=='object')a.chest={day:'',taps:0,rarity:0,done:false};
+    if(!a.ref||typeof a.ref!=='object')a.ref={code:'',by:'',n:0};
+    if(!a.ref.code){a.ref.code=newRefCode();db.refcodes[a.ref.code]=a.key}
+    if(typeof a.dev!=='string')a.dev='';
+    if(typeof a.fbAt!=='number')a.fbAt=0;
   }
   indexEmails();
 }
@@ -176,9 +185,10 @@ const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
 const EMAIL_RE=/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const maskEmail=e=>{if(!e)return'';const[u,d]=e.split('@');return u[0]+'***@'+d};
 const mkCode=()=>String(crypto.randomInt(0,1000000)).padStart(6,'0');
+function newRefCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c='';for(let i=0;i<6;i++)c+=A[crypto.randomInt(A.length)]}while(db.refcodes&&db.refcodes[c]);return c}
 const hCode=(c,salt)=>sha(c+':'+salt);
 const timingEq=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
-const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:(RANKS[staffOf(a)]||0)>=1,staff:staffOf(a),lvl:RANKS[staffOf(a)]||0,canGive:(RANKS[staffOf(a)]||0)>=1,canConfig:(RANKS[staffOf(a)]||0)>=2,email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off'});
+const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:(RANKS[staffOf(a)]||0)>=1,staff:staffOf(a),lvl:RANKS[staffOf(a)]||0,canGive:(RANKS[staffOf(a)]||0)>=1,canConfig:(RANKS[staffOf(a)]||0)>=2,email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off',title:a.title||'',titles:a.titles||[],refCode:(a.ref&&a.ref.code)||''});
 const revokeTokens=a=>{for(const h in db.tokens)if(db.tokens[h].k===a.key)delete db.tokens[h]};
 const kickAccount=(a,reason)=>{const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason});oc.kill(1000,'signed out')}};
 function ledger(a,text){a.ledger.push({t:Date.now(),text});if(a.ledger.length>50)a.ledger.shift()}
@@ -377,11 +387,26 @@ async function authMsg(c,m){
     if(p.length<8||p.length>72)return fail('Passwords need 8 to 72 characters.');
     if(db.accounts[key(u)])return fail('That username is taken.');
     if(Object.keys(db.accounts).length>=LIM.accounts)return fail('Sign ups are closed right now.');
+    const dev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';
+    if(dev){const prior=(db.devices[dev]||[]).filter(k=>db.accounts[k]);const allow=1+((db.devGrant&&db.devGrant[dev])|0);
+      if(prior.length>=allow)return fail('DEVICE_LIMIT');}
     const salt=crypto.randomBytes(16),hash=await pwHash(p,salt);
     if(db.accounts[key(u)])return fail('That username is taken.');
     /* a new account always starts fresh: coins, XP and items a guest had in the browser are never carried over */
     const a={name:u,key:key(u),salt:salt.toString('hex'),hash:hash.toString('hex'),created:Date.now(),coins:100,xp:0,owned:cosList(null),eq:eqObj(null),
-      friends:{},ledger:[],gift:{d:'',n:0},lastSync:Date.now(),fails:0,lock:0,muted:0,email:'',emailVerified:false,ban:0};
+      friends:{},ledger:[],gift:{d:'',n:0},lastSync:Date.now(),fails:0,lock:0,muted:0,email:'',emailVerified:false,ban:0,
+      titles:[],title:'',chest:{day:'',taps:0,rarity:0,done:false},ref:{code:newRefCode(),by:'',n:0},dev,fbAt:0};
+    db.refcodes[a.ref.code]=a.key;
+    if(dev){(db.devices[dev]=db.devices[dev]||[]).push(a.key);}
+    /* referral: whoever invited them, and the newcomer, each get coins and become friends (no titles) */
+    const rc=typeof m.ref==='string'?m.ref.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10):'';
+    if(rc&&db.refcodes[rc]){const inviter=db.accounts[db.refcodes[rc]];
+      if(inviter&&inviter.key!==a.key){
+        addCoins(a,1000,'Joined with '+inviter.name+'\'s invite');addCoins(inviter,1000,'Invited '+a.name);
+        a.ref.by=inviter.key;inviter.ref.n=(inviter.ref.n|0)+1;
+        a.friends[inviter.key]='friend';inviter.friends[a.key]='friend';
+        const oc=online.get(inviter.key);if(oc){walletPush(oc,inviter);oc.send({t:'nt',kind:'gift',text:a.name+' joined with your invite code! +1000 coins, and you are now friends.'})}
+      }}
     db.accounts[a.key]=a;touch();return bind(c,a,m.req,newToken(a));
   }
   if(m.t==='auth.login'){
@@ -931,7 +956,7 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
-  if(/^(sv|place|pl|ch|vd|site|adm|spy)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}

@@ -1439,6 +1439,50 @@ body.x-shorts .xmain{padding:0!important;overflow:hidden}
 @keyframes fz{50%{transform:scale(1.08)}}
 .frow .rl{font:800 9px var(--ui);color:var(--gold);letter-spacing:.04em;margin-left:4px}
 
+/* ---------- chest, leaderboard, titles, referral, feedback ---------- */
+.xrewx{max-width:880px;margin:0 0 16px;display:grid;gap:14px}
+.chestcard{text-align:center}
+.chestm{text-align:center;max-width:420px}
+.chestm h2{margin:.2em 0}
+.chrar{font-weight:800;font-size:19px;letter-spacing:.04em;margin:6px 0}
+.chrar.up{animation:chpop .4s ease}
+.chbox{font-size:88px;line-height:1;background:#15151a;border:2px solid #444;border-radius:22px;padding:22px 30px;margin:8px auto;cursor:pointer;transition:transform .12s ease,box-shadow .2s ease,border-color .2s ease;display:block}
+.chbox:hover{transform:translateY(-2px)}
+.chbox:disabled{cursor:default}
+.chbox.open{cursor:default}
+.chbox.shake{animation:chshake .32s ease}
+.chbox.up{animation:chpop .4s ease}
+@keyframes chshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-4deg)}40%{transform:translateX(8px) rotate(4deg)}60%{transform:translateX(-5px) rotate(-2deg)}80%{transform:translateX(5px) rotate(2deg)}}
+@keyframes chpop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+.chprog{display:flex;gap:10px;justify-content:center;margin:6px 0 2px}
+.chdot{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.16);transition:background .2s ease,transform .2s ease}
+.chdot.on{background:var(--gold,#F5B700);transform:scale(1.15)}
+.chrew{display:grid;gap:8px;margin:12px 0}
+.chrewr{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-weight:700;font-size:15px}
+.chtitle{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:linear-gradient(90deg,#F5B70033,#E5484D33);border:1px solid rgba(245,183,0,.5);color:var(--gold,#F5B700);font:700 12px var(--ui);vertical-align:middle}
+.lbm{max-width:460px}
+.lblist{display:grid;gap:6px;margin:10px 0;max-height:52vh;overflow:auto}
+.lbrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.lbrow.me{background:rgba(245,183,0,.14);border:1px solid rgba(245,183,0,.4)}
+.lbrow .lbr{width:40px;font-weight:800;color:var(--mist,#9aa4b2);text-align:center}
+.lbrow .av{width:34px;height:34px;font-size:15px}
+.lbrow b{font-size:15px}
+.lbrow .lbc{font-weight:800;color:var(--gold,#F5B700);margin-left:auto}
+.lbrow:nth-child(1) .lbr{color:#f5c518}.lbrow:nth-child(2) .lbr{color:#cfd6e0}.lbrow:nth-child(3) .lbr{color:#d7915b}
+.titm{max-width:420px}
+.titlist{display:grid;gap:8px;margin-top:10px;max-height:52vh;overflow:auto}
+.titrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+.titrow.on{border:1px solid rgba(245,183,0,.5)}
+.titrow b{flex:1}
+.refm{max-width:440px;text-align:center}
+.refcode{font:800 30px var(--ui);letter-spacing:.24em;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.3);border-radius:14px;padding:16px;margin:12px 0}
+.fbm{max-width:460px}
+.fbm .fblab{font-weight:800;margin:14px 0 6px}
+.fbm .stars{display:flex;gap:6px}
+.fbm .star{font-size:30px;line-height:1;background:none;border:0;color:rgba(255,255,255,.22);cursor:pointer;padding:0 2px}
+.fbm .star.on{color:var(--gold,#F5B700)}
+.fbm .fbarea{width:100%;box-sizing:border-box;margin:6px 0;min-height:60px;resize:vertical;background:var(--s2,#15151a);color:var(--frost,#eaf1ff);border:1px solid var(--hair2,rgba(255,255,255,.15));border-radius:10px;padding:9px;font:inherit}
+
 /* XMOD-CSS-END */
 </style>
 </head>
@@ -1706,7 +1750,7 @@ function render(){
   if(view.startsWith('u:'))return WATCH.renderChannel(v,view.slice(2));
   if(view==='place')return PLACE.render(v);
   if(view==='web')return;
-  if(view==='rewards'){const r=renderRewards(v);try{xRedeem(v)}catch(e){}return r}
+  if(view==='rewards'){const r=renderRewards(v);try{xRedeem(v)}catch(e){}try{xRewardsExtra(v)}catch(e){}return r}
   if(view==='chat'||view==='friends')return DSC.render(v);
   if(view==='account'){const r=renderAccount(v);try{xAccountExtra(v)}catch(e){}return r}
   if(view==='settings')return renderSettings(v);
@@ -3055,7 +3099,7 @@ const NET=(()=>{
     sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
-      if(/^(sv|place|pl|ch|vd|site|adm|spy)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
+      if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
     sock.onclose=()=>{clearTimeout(to);const was=online;online=false;connecting=false;if(ws===sock)ws=null;readyRes();if(was){for(const s of sessions)s.connLost();ACC.onClose()}
@@ -3506,6 +3550,10 @@ const INTEG=(()=>{
     /* a new sign-in starts fresh, so reports land on that account and not on the guest before it */
     reset(){last.clear()}};
 })();
+function deviceId(){try{let id=localStorage.getItem('xdev');if(!id){id=(Date.now().toString(36)+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,12)).replace(/[^a-z0-9]/g,'').slice(0,40);localStorage.setItem('xdev',id)}return id}catch(e){return''}}
+try{const rf=new URLSearchParams(location.search).get('ref');if(rf)localStorage.setItem('xref',String(rf).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10))}catch(e){}
+function pendingRef(){try{return localStorage.getItem('xref')||''}catch(e){return''}}
+function clearRef(){try{localStorage.removeItem('xref')}catch(e){}}
 const ACC=(()=>{
   let n=0,dt=0;const reqs=new Map(),subs=new Set();
   const blocked=new Map(store.get('blocked',[]).map(n=>[String(n).toLowerCase(),String(n)]));   /* lowercase name -> name as typed */
@@ -3559,14 +3607,14 @@ const ACC=(()=>{
     case'acct.push':if('disg' in m){setDisg(m.disg);fire('disg');break}if(m.coins!=null)setCoins(m.coins,true);if(m.owned){owned=m.owned.slice();store.set('owned',owned);if(ECON.srv)ECON.srv.owned=owned.slice()}toast('The owner updated your account');fire('wallet');break;
     case'user.update':A.info=m.user;signedOwner=!!(m.user.owner||m.user.admin);signedStaff=m.user.staff||'';setUser();fire('auth');break;
     case'gift.in':setCoins(coins+m.amount,true);A.ledger.push({t:Date.now(),text:'Received '+m.amount+' coins from '+m.from});toast(m.from+' gifted you '+m.amount+' coins!');AUD.sfx('coin');fire('wallet');break;
-    case'wallet.set':ECON.apply(m);fire('wallet');break;
+    case'wallet.set':ECON.apply(m);if(A.info){if(m.title!=null)A.info.title=m.title;if(m.titles)A.info.titles=m.titles}fire('wallet');break;
     case'g.history':chan(m.ch).msgs=(Array.isArray(m.msgs)?m.msgs:[]).slice();fire('chat');break;
     case'g.msg':{const c=chan(m.ch);c.msgs.push({from:m.from,text:m.text,ts:m.ts,staff:m.staff||''});if(c.msgs.length>100)c.msgs.shift();fire('chat');break}
     case'g.count':chan(m.ch).n=m.n;fire('chat');break;
     case'g.del':{const c=chan(m.ch);c.msgs=c.msgs.filter(x=>!(x.ts===m.ts&&x.from===m.from));fire('chat');break}
     case'g.clear':chan(m.ch).msgs=[];fire('chat');break;
   }};
-  A.register=(u,p)=>A.req({t:'auth.register',u,p});   /* a new account starts fresh: nothing from the guest wallet goes with it */
+  A.register=(u,p,ref)=>A.req({t:'auth.register',u,p,dev:deviceId(),ref:ref||pendingRef()});   /* a new account starts fresh: nothing from the guest wallet goes with it */
   A.login=(u,p)=>A.req({t:'auth.login',u,p});
   A.logout=()=>{NET.sendRaw({t:'auth.logout',token:A.token});A.token='';store.set('token','');signed(false)};
   A.syncNow=()=>{clearTimeout(dt);if(A.name&&NET.online())NET.sendRaw({t:'wallet.sync',eq})};   /* only what you wear; the server owns coins, XP and items */
@@ -3969,13 +4017,21 @@ function renderAccount(v){
       const t1=el('button','btn'+(mode==='in'?'':' alt'),'Sign in'),t2=el('button','btn'+(mode==='up'?'':' alt'),'Create account');
       t1.onclick=()=>{mode='in';draw()};t2.onclick=()=>{mode='up';draw()};tabs.append(t1,t2);p.append(tabs);
       const u=mk(mode==='in'?'Username or email':'Username','text','username'),pw=mk('Password','password',mode==='in'?'current-password':'new-password'),pw2=mk('Repeat password','password','new-password');
-      u.maxLength=mode==='in'?120:16;p.append(u,pw);if(mode==='up')p.append(pw2);
+      u.maxLength=mode==='in'?120:16;p.append(u,pw);let refIn;if(mode==='up'){p.append(pw2);refIn=mk('Invite code (optional)','text','off');refIn.maxLength=10;refIn.style.textTransform='uppercase';refIn.value=pendingRef();p.append(refIn)}
       const err=el('p','rmsg');red(err);const go2=el('button','btn gold',mode==='in'?'Sign in':'Create account');go2.style.marginTop='12px';
       const note=connNote();if(note)err.textContent=note;
+      const appeal=()=>{v.innerHTML='';v.append(el('h1','','One account per device'),el('p','sub','This device already has an account. To keep things fair, each device gets one account. If you think this is a mistake, or you share this device with family, you can ask an admin for another account.'));
+        const q=el('div','panel');q.style.maxWidth='460px';const nm=mk('The username you want','text','off');nm.maxLength=16;const why=mk('Why do you need another account?','text','off');why.maxLength=300;const e2=el('p','rmsg');red(e2);
+        const sb=el('button','btn gold','Send request');sb.style.marginTop='12px';const bk=el('button','btn alt','Back');bk.style.cssText='margin-top:12px;margin-left:8px';bk.onclick=()=>{mode='up';draw()};
+        sb.onclick=async()=>{sb.disabled=true;const r=await XMOD.req({t:'areq.send',dev:deviceId(),name:nm.value.trim(),why:why.value.trim()});sb.disabled=false;
+          if(r.ok){q.innerHTML='';q.append(el('h2','','Request sent'),el('p','note','An admin will look at your request. Check back later and try creating your account again once it is approved.'),bk)}else e2.textContent=r.err||'Could not send that.'};
+        q.append(nm,why,e2,sb,bk);v.append(q)};
       const submit=async()=>{err.textContent='';
         if(mode==='up'&&pw.value!==pw2.value){err.textContent='The passwords do not match.';return}
-        go2.disabled=true;const r=await(mode==='in'?ACC.login(u.value.trim(),pw.value):ACC.register(u.value.trim(),pw.value));go2.disabled=false;
-        if(r.ok)toast(mode==='in'?'Welcome back, '+ACC.name:'Account created. Welcome, '+ACC.name+'! Add an email below so you can reset your password.');else err.textContent=r.err||'Something went wrong.'};
+        go2.disabled=true;const r=await(mode==='in'?ACC.login(u.value.trim(),pw.value):ACC.register(u.value.trim(),pw.value,refIn?refIn.value.trim():''));go2.disabled=false;
+        if(r.ok){clearRef();toast(mode==='in'?'Welcome back, '+ACC.name:'Account created. Welcome, '+ACC.name+'! Add an email below so you can reset your password.')}
+        else if(r.err==='DEVICE_LIMIT'){appeal()}
+        else err.textContent=r.err||'Something went wrong.'};
       go2.onclick=submit;p.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
       p.append(err,go2);
       if(mode==='in'){const fg=el('button','btn alt','Forgot password?');fg.style.cssText='margin-top:12px;margin-left:8px';fg.onclick=()=>{mode='reset';step=1;draw()};p.append(fg)}
@@ -4002,12 +4058,12 @@ function renderAdmin(v){
   const setTab=t=>{stopAll();tab=t;draw()};
   function draw(){
     tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);let TB=[['over','Overview'],['pl','Players'],['spy','Spy & tools']];
-    if(lv>=2)TB=TB.concat([['site','Site & events'],['fx','Canvas & live'],['media','Videos']]);
+    if(lv>=2)TB=TB.concat([['site','Site & events'],['fx','Canvas & live'],['media','Videos'],['fb','Feedback']]);
     if(lv>=3)TB.push(['staff','Staff & accounts']);
-    TB=TB.concat([['dm','Messages'],['rep','Reports'],['ac','Anti-cheat'],['ap','Appeals'],['log','Audit log']]);
+    TB=TB.concat([['dm','Messages'],['rep','Reports'],['ac','Anti-cheat'],['ap','Appeals'],['areq','Account requests'],['log','Audit log']]);
     if(!TB.some(x=>x[0]===tab))tab='over';
     TB.forEach(([k,n])=>tabs.append(btn(n,k===tab?'':'alt',()=>setTab(k))));
-    body.innerHTML='';({over:overview,spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
+    body.innerHTML='';({over:overview,spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
   }
   /* direct messages between players, for safety checks (reading one is written to the audit log) */
   function dms(){
@@ -4988,20 +5044,28 @@ REC.toggle=o=>{if(REC.on)return REC.stop();REC.start(o)};
 REC.start=o=>{if(REC.on)return;const mime=REC.mime();if(!mime)return toast('Recording is not supported in this browser');
   let vtrack=null;try{const vs=o.video&&o.video();const vt=vs&&vs.getVideoTracks&&vs.getVideoTracks();if(vt&&vt[0]&&vt[0].readyState==='live')vtrack=vt[0]}catch(e){}
   if(!vtrack)return toast('Nothing to record yet — wait for the game to show, then try again.');
-  const tracks=[vtrack];try{const a=o.audio&&o.audio();if(a&&a.getAudioTracks)for(const t of a.getAudioTracks())if(t.readyState==='live')tracks.push(t)}catch(e){}
+  let atracks=[];try{const a=o.audio&&o.audio();if(a&&a.getAudioTracks)atracks=a.getAudioTracks().filter(t=>t.readyState==='live')}catch(e){}
   let sz={w:1280,h:720};try{const q=o.size&&o.size();if(q&&q.w)sz={w:q.w,h:q.h}}catch(e){}
-  let mr;try{mr=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:5e6,audioBitsPerSecond:128000})}catch(e){return toast('Could not start recording here')}
-  const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  const t0=Date.now(),max=600*1000;
-  const ui=el('div','recui');ui.innerHTML='<i></i><b>REC</b><span>0:00</span><button>Stop</button>';document.body.append(ui);ui.querySelector('button').onclick=()=>REC.stop();
-  const tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);ui.querySelector('span').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');try{mr.requestData()}catch(e){}if(Date.now()-t0>=max)REC.stop()},1000);
-  mr.onstop=async()=>{clearInterval(tick);ui.remove();const dur=Math.max(.4,(Date.now()-t0)/1000);REC.on=null;if(o.onChange)o.onChange();
-    if(!chunks.length)return toast('That recording came out empty. Try again, or record from a computer.');
-    let blob=new Blob(chunks,{type:mime.split(';')[0]});if(/webm/.test(mime))blob=await fixWebm(blob,dur*1000);
-    if(blob.size<1500)return toast('That recording came out empty. Try again.');
-    const item={blob,url:URL.createObjectURL(blob),dur,tall:sz.h>sz.w,title:o.title||'',game:o.game||'',at:Date.now(),w:sz.w,h:sz.h};REC.list.unshift(item);if(REC.list.length>8){URL.revokeObjectURL(REC.list.pop().url)}
-    try{AUD.ui2('trophy')}catch(e){}POST.open({clip:item})};
-  mr.start(1000);REC.on={mr,o};toast('Recording… tap stop when you are done');if(o.onChange)o.onChange()};
+  const begin=(recStream,acx)=>{
+    let mr;try{mr=new MediaRecorder(recStream,{mimeType:mime,videoBitsPerSecond:5e6,audioBitsPerSecond:128000})}catch(e){try{mr=new MediaRecorder(new MediaStream([vtrack]),{mimeType:mime,videoBitsPerSecond:5e6})}catch(e2){try{acx&&acx.close()}catch(_){}
+      return toast('Could not start recording here')}}
+    const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    const t0=Date.now(),max=600*1000;
+    const ui=el('div','recui');ui.innerHTML='<i></i><b>REC</b><span>0:00</span><button>Stop</button>';document.body.append(ui);ui.querySelector('button').onclick=()=>REC.stop();
+    const tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);ui.querySelector('span').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');try{mr.requestData()}catch(e){}if(Date.now()-t0>=max)REC.stop()},1000);
+    mr.onstop=async()=>{clearInterval(tick);ui.remove();const dur=Math.max(.4,(Date.now()-t0)/1000);REC.on=null;try{acx&&acx.close()}catch(e){}if(o.onChange)o.onChange();
+      if(!chunks.length)return toast('That recording came out empty. Try again, or record from a computer.');
+      let blob=new Blob(chunks,{type:mime.split(';')[0]});if(/webm/.test(mime))blob=await fixWebm(blob,dur*1000);
+      if(blob.size<1200)return toast('That recording came out empty. Try again.');
+      const item={blob,url:URL.createObjectURL(blob),dur,tall:sz.h>sz.w,title:o.title||'',game:o.game||'',at:Date.now(),w:sz.w,h:sz.h};REC.list.unshift(item);if(REC.list.length>8){URL.revokeObjectURL(REC.list.pop().url)}
+      try{AUD.ui2('trophy')}catch(e){}POST.open({clip:item})};
+    mr.start(1000);REC.on={mr};toast('Recording… tap stop when you are done');if(o.onChange)o.onChange()};
+  if(atracks.length){let acx=null;try{acx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){acx=null}
+    if(acx){const withAudio=()=>{try{const dest=acx.createMediaStreamDestination();const osc=acx.createOscillator(),g=acx.createGain();g.gain.value=0.00004;osc.frequency.value=30;osc.connect(g).connect(dest);osc.start();
+        for(const t of atracks){try{acx.createMediaStreamSource(new MediaStream([t])).connect(dest)}catch(e){}}begin(new MediaStream([vtrack,dest.stream.getAudioTracks()[0]]),acx)}catch(e){try{acx.close()}catch(_){}begin(new MediaStream([vtrack]),null)}};
+      const fin=()=>{setTimeout(()=>{if(acx.state==='running')withAudio();else{try{acx.close()}catch(e){}begin(new MediaStream([vtrack]),null)}},70)};
+      let pr;try{pr=acx.resume()}catch(e){pr=null}if(pr&&pr.then)pr.then(fin,fin);else fin();return}}
+  begin(new MediaStream([vtrack]),null)};
 REC.stop=()=>{if(!REC.on)return;try{REC.on.mr.stop()}catch(e){}};
 
 async function fixWebm(blob,ms){try{const n=Math.min(blob.size,262144),h=new Uint8Array(await blob.slice(0,n).arrayBuffer());
@@ -5417,7 +5481,7 @@ WATCH.renderShorts=async function(v,id){document.body.classList.add('x-shorts');
 WATCH.renderChannel=async function(v,name){const w=el('div','cpage');v.append(w);const r=await req('ch.get',{name});if(!r.ok){w.append(el('div','dsempty',r.err||'No channel with that name.'));return}
   const ch=r.ch;const draw=()=>{w.innerHTML='';const bn=el('div','cban');bn.style.background=BANNERS[ch.banner]||BANNERS[0];w.append(bn);
     const hd=el('div','chead');const a=avEl(ch.name);a.classList.add('big');hd.append(a);const tx=el('div','grow');const h=el('h1');h.append(chName(ch.name,ch.verified));if(ch.staff)h.append(el('span','dstag',ch.staff==='owner'?'OWNER':'STAFF'));
-    const st=el('p','cstats','@'+ch.name+' · '+nfmt(ch.subs)+' subscriber'+(ch.subs===1?'':'s')+' · '+ch.nv+' videos · '+ch.ns+' Shorts · '+nfmt(ch.likes)+' likes');const bio=el('p','cbio');bio.append(richText(ch.bio||(ch.me?'Add a description in Customize channel.':'')));tx.append(h,st,bio);
+    const st=el('p','cstats',nfmt(ch.subs)+' subscriber'+(ch.subs===1?'':'s')+' · '+ch.nv+' videos · '+ch.ns+' Shorts · '+nfmt(ch.likes)+' likes');const bio=el('p','cbio');bio.append(richText(ch.bio||(ch.me?'Add a description in Customize channel.':'')));tx.append(h,st,bio);
     const btns=el('div','cbtns');btns.append(subButton(ch,draw));
     if(ch.pass.on&&!ch.me){const pb=el('button','btn alt',ch.hasPass?'⭐ Pass active':'⭐ Channel pass · '+ch.pass.price);pb.title='Unlocks custom emotes and GIFs in this channel\'s streams for 30 days';pb.onclick=async()=>{if(!ACC.name)return toast('Sign in first');if(!confirm('Buy '+ch.name+'\'s channel pass for '+ch.pass.price+' coins? It lasts 30 days.'))return;const x=await req('ch.pass',{name:ch.name});if(x.ok){Object.assign(ch,x.ch);toast('Pass active! Emotes unlocked.');draw()}else toast(x.err)};btns.append(pb)}
     btns.append(Object.assign(el('button','btn alt','↗ Share'),{onclick:()=>inviteFriends('channel',ch.name,ch.name)}));
@@ -5570,9 +5634,9 @@ function xAdminMedia(body,box,btn){const p=box('Videos and Shorts');body.append(
   p.append(btn('Refresh','alt',load));load()}
 
 function xAccountExtra(v){if(!ACC.name)return;const p=el('div','panel acch');p.style.cssText='max-width:720px;margin:0 0 16px';const row=el('div','acrow');const a=avEl(ACC.name);a.classList.add('big');row.append(a);
-  const t=el('div','grow');const b=el('h2','');b.textContent=ACC.name;t.append(b,el('p','note','Your channel is your profile: icon, banner, description, videos, Shorts and your channel pass.'));
+  const t=el('div','grow');const b=el('h2','');b.textContent=ACC.name;if(ACC.info&&ACC.info.title)b.append(el('span','chtitle',' '+ACC.info.title));t.append(b,el('p','note','Your channel is your profile: icon, banner, description, videos, Shorts and your channel pass.'));
   const bt=el('div','row');const c1=el('button','btn gold','Customize channel');c1.onclick=async()=>{const r=await XMOD.req({t:'ch.get',name:ACC.name});if(r.ok)customize(r.ch,()=>{xMe();go('account')})};
-  const c2=el('button','btn alt','View my channel');c2.onclick=()=>WATCH.channel(ACC.name);const c3=el('button','btn alt','＋ Create');c3.onclick=()=>POST.open();bt.append(c1,c2,c3);t.append(bt);row.append(t);p.append(row);v.prepend(p);
+  const c2=el('button','btn alt','View my channel');c2.onclick=()=>WATCH.channel(ACC.name);const c3=el('button','btn alt','＋ Create');c3.onclick=()=>POST.open();const c4=el('button','btn alt','🏷 Titles');c4.onclick=()=>titlesModal();bt.append(c1,c2,c3,c4);t.append(bt);row.append(t);p.append(row);v.prepend(p);
   XMOD.req({t:'ch.get',name:ACC.name}).then(r=>{if(r.ok&&p.isConnected)t.querySelector('.note').textContent=nfmt(r.ch.subs)+' subscribers · '+r.ch.nv+' videos · '+r.ch.ns+' Shorts · '+nfmt(r.ch.likes)+' likes'})}
 
 const EDIT=(()=>{
@@ -5631,7 +5695,7 @@ const EDIT=(()=>{
   function stop(){E.playing=false;cancelAnimationFrame(raf);try{vid.pause()}catch(e){}stopMusic();if(E.pb)E.pb.textContent='▶'}
 
   async function exportVideo(){if(!E.clips.length)return toast('Add a clip first');stop();const[W,H]=FMT[E.fmt];const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-    const xac=new(window.AudioContext||window.webkitAudioContext)();const dest=xac.createMediaStreamDestination();const v=document.createElement('video');v.playsInline=true;v.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.append(v);
+    const xac=new(window.AudioContext||window.webkitAudioContext)();const dest=xac.createMediaStreamDestination();try{xac.resume&&xac.resume()}catch(e){}try{const _o=xac.createOscillator(),_g=xac.createGain();_g.gain.value=0.00004;_o.frequency.value=30;_o.connect(_g).connect(dest);_o.start()}catch(e){}const v=document.createElement('video');v.playsInline=true;v.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.append(v);
     const vs=xac.createMediaElementSource(v),og=xac.createGain();og.gain.value=E.orig;vs.connect(og).connect(dest);let ms=null;
     const tot=total();if(E.music.buf){ms=xac.createBufferSource();ms.buffer=E.music.buf;ms.loop=true;const mg=xac.createGain();mg.gain.value=E.music.vol;if(E.fadeOut){mg.gain.setValueAtTime(E.music.vol,xac.currentTime+Math.max(0,tot-1.2));mg.gain.linearRampToValueAtTime(0,xac.currentTime+tot)}ms.connect(mg).connect(dest)}
     const mime=REC.mime();const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);const mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:E.fmt==='wide'?6e6:5e6,audioBitsPerSecond:160000});const ch=[];mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
@@ -5813,6 +5877,112 @@ function xAdminStaff(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).t
   p.append(r1,el('h3','','Current staff'),list);load();
   const rm=box('Remove an account — permanent');body.append(rm);rm.append(el('p','note','Deletes the account, its videos and its servers for good. This cannot be undone. For temporary punishment use Players → Ban instead.'));
   const r2=el('div','row'),rn=inp('Username','200px');const del=btn('Remove permanently','alt',()=>{const n=rn.value.trim();if(!n)return;if(prompt('Type the username to permanently remove it: '+n)!==n)return;A('adm.purge',{name:n}).then(x=>{if(x.ok){toast(x.name+' was removed');rn.value=''}})});del.style.color='var(--bad)';del.style.borderColor='var(--bad)';r2.append(rn,del);rm.append(r2)}
+
+/* ---------- coin leaderboard, daily chest, referral, titles, feedback ---------- */
+const RAR=[['common','#9aa4b2','Common'],['uncommon','#3fb950','Uncommon'],['rare','#3a7bff','Rare'],['epic','#a371f7','Epic'],['legendary','#f5a623','Legendary'],['godly','#ff4d6d','Godly']];
+function xmBtn(t,fn){const b=el('button','btn alt',t);b.onclick=fn;return b}
+function xCopy(t){try{navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast(t)}}
+
+function xRewardsExtra(v){if(!ACC.name)return;
+  const wrap=el('div','xrewx');
+  const ch=el('div','panel chestcard');ch.append(el('h2','','Daily chest'));
+  ch.append(el('p','note','One free chest a day. Tap it three times — each tap might upgrade it. Rarer chests give more coins, titles and canvas colors.'));
+  const open=el('button','btn gold','Open today\'s chest');open.onclick=()=>chestModal();ch.append(open);
+  XMOD.req({t:'chest.info'}).then(r=>{if(r.ok&&r.done&&open.isConnected){open.textContent='Come back tomorrow';open.className='btn alt'}});
+  wrap.append(ch);
+  const q=el('div','panel');q.append(el('h2','','More rewards'));const row=el('div','row');row.style.flexWrap='wrap';
+  row.append(xmBtn('🏆 Coin leaderboard',()=>leaderboardModal()),xmBtn('🎁 Invite friends',()=>refModal()),xmBtn('🏷 My titles',()=>titlesModal()));
+  q.append(row);wrap.append(q);v.append(wrap);
+}
+
+function chestModal(){modal(async(b,close)=>{b.classList.add('chestm');b.append(el('p','note','Loading…'));
+  const info=await XMOD.req({t:'chest.info'});b.innerHTML='';
+  if(!info.ok){b.append(el('h2','','Daily chest'),el('p','note',info.err||'Could not load the chest.'),xmBtn('Close',close));return}
+  if(info.done){b.append(el('h2','','Chest opened'),el('p','note','You already opened today\'s chest. Come back tomorrow for another one!'),xmBtn('Close',close));return}
+  let rarity=info.rarity|0,taps=info.taps|0,opened=false,busy=false;
+  if(info.ready){const s=await XMOD.req({t:'chest.start'});if(!s.ok){b.append(el('h2','','Daily chest'),el('p','note',s.err||'Could not start.'),xmBtn('Close',close));return}rarity=s.rarity|0;taps=0}
+  b.append(el('h2','','Daily chest'));
+  const rar=el('div','chrar');const box=el('button','chbox','🎁');const hint=el('p','note','Tap the chest! Each tap has a chance to make it rarer.');
+  const prog=el('div','chprog');const dots=[];for(let i=0;i<3;i++){const d=el('span','chdot');dots.push(d);prog.append(d)}
+  const paint=()=>{const r=RAR[rarity];rar.textContent=r[2];rar.style.color=r[1];box.style.boxShadow='0 0 0 4px '+r[1]+'55, 0 14px 40px '+r[1]+'66';box.style.borderColor=r[1];dots.forEach((d,i)=>d.classList.toggle('on',i<taps))};
+  paint();b.append(rar,box,prog,hint);
+  const act=el('div','row');act.style.justifyContent='center';const openBtn=el('button','btn gold','Open it!');openBtn.style.display='none';act.append(openBtn);b.append(act);
+  const finish=async()=>{if(opened||busy)return;busy=true;openBtn.disabled=true;const r=await XMOD.req({t:'chest.open'});busy=false;if(!r.ok){toast(r.err||'Could not open');openBtn.disabled=false;return}opened=true;reveal(r)};
+  const reveal=(r)=>{b.innerHTML='';const rr=RAR[r.rarity|0];b.append(el('h2','',rr[2]+' chest!'));const bx=el('div','chbox open');bx.textContent='🎉';bx.style.boxShadow='0 0 0 4px '+rr[1]+'55,0 14px 40px '+rr[1]+'66';bx.style.borderColor=rr[1];b.append(bx);
+    const ul=el('div','chrew');(r.rewards||[]).forEach(x=>{const d=el('div','chrewr');if(x.k==='coins'){d.textContent='🪙  +'+nfmt(x.n)+' coins'}else if(x.k==='title'){d.textContent='🏷  New title: '+x.v;if(ACC.info){ACC.info.titles=(ACC.info.titles||[]).concat([x.v])}}else if(x.k==='color'){d.textContent='🎨  Canvas color: '+x.v}ul.append(d)});
+    b.append(ul);try{SITE.burst((r.rarity|0)>=4?'fireworks':'confetti')}catch(e){}try{AUD.sfx('coin')}catch(e){}
+    const done=el('button','btn gold','Nice!');done.onclick=close;const wrap=el('div','row');wrap.style.justifyContent='center';wrap.append(done);b.append(wrap)};
+  box.onclick=async()=>{if(busy||opened||taps>=3)return;busy=true;box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');try{AUD.sfx('click')}catch(e){}
+    const r=await XMOD.req({t:'chest.tap'});busy=false;if(!r.ok){toast(r.err||'Try again');return}const was=rarity;rarity=r.rarity|0;taps=r.taps|0;paint();
+    if(r.upgraded){box.classList.remove('up');void box.offsetWidth;box.classList.add('up');rar.classList.remove('up');void rar.offsetWidth;rar.classList.add('up');try{AUD.sfx('coin')}catch(e){}}
+    if(taps>=3){box.disabled=true;hint.textContent='Your chest is ready — open it!';openBtn.style.display='';}};
+  openBtn.onclick=finish;
+})}
+
+function leaderboardModal(){modal(async(b,close)=>{b.classList.add('lbm');b.append(el('h2','','Coin leaderboard'));
+  const tabs=el('div','row');const gTab=el('button','btn gold','Global'),fTab=el('button','btn alt','Friends');tabs.append(gTab,fTab);b.append(tabs);
+  const list=el('div','lblist');const meRow=el('p','note');b.append(list,meRow);
+  const r=await XMOD.req({t:'lb.get'});if(!r.ok){list.append(el('p','note',r.err||'Could not load.'));return}
+  const paint=arr=>{list.innerHTML='';if(!arr||!arr.length){list.append(el('p','note','Nobody here yet.'));return}
+    arr.forEach(u=>{const d=el('div','lbrow'+(u.me?' me':''));const rk=el('span','lbr','#'+u.r);const a=avEl(u.name);const nm=el('div','grow');const nb=el('b','',u.name);if(u.staff)nb.append(el('span','rl',' '+String(u.staff).toUpperCase()));if(u.title)nm.append(nb,el('span','chtitle',u.title));else nm.append(nb);const co=el('span','lbc',nfmt(u.coins));d.append(rk,a,nm,co);list.append(d)})};
+  paint(r.global);if(r.me)meRow.textContent='You are #'+r.me.r+' of '+nfmt(r.me.of)+' with '+nfmt(r.me.coins)+' coins.';
+  gTab.onclick=()=>{gTab.className='btn gold';fTab.className='btn alt';paint(r.global);meRow.style.display=''};
+  fTab.onclick=()=>{fTab.className='btn gold';gTab.className='btn alt';paint(r.friends);meRow.style.display='none'};
+})}
+
+function refModal(){modal(async(b,close)=>{b.classList.add('refm');b.append(el('h2','','Invite friends'));
+  b.append(el('p','note','Share your code. When a friend makes an account with it, you BOTH get 1000 coins and become friends.'));
+  const r=await XMOD.req({t:'ref.info'});if(!r.ok){b.append(el('p','note',r.err||'Sign in first.'));return}
+  const link=location.origin+'/?ref='+r.code;const cb=el('div','refcode',r.code);b.append(cb);
+  const row=el('div','row');row.style.justifyContent='center';row.append(xmBtn('Copy code',()=>xCopy(r.code)),xmBtn('Copy invite link',()=>xCopy(link)));b.append(row);
+  const note=(r.n?('You have invited '+r.n+' '+(r.n===1?'person':'people')+'. '):'')+(r.by?('You joined with '+r.by+'\'s invite.'):'');
+  if(note)b.append(el('p','note',note))})}
+
+function titlesModal(){modal((b,close)=>{b.classList.add('titm');b.append(el('h2','','Your titles'));
+  const info=ACC.info||{},titles=info.titles||[],cur=info.title||'';
+  b.append(el('p','note','Earn titles from daily chests. Pick one to show next to your name.'));
+  const list=el('div','titlist');b.append(list);
+  const mkrow=(tv,label)=>{const d=el('div','titrow'+(tv===cur?' on':''));d.append(el('b','',label||'None'));const bb=el('button','btn '+(tv===cur?'gold':'alt'),tv===cur?'Wearing':'Wear');
+    bb.onclick=async()=>{const r=await XMOD.req({t:'lb.title',title:tv});if(r.ok){if(ACC.info)ACC.info.title=r.title;toast(tv?('Now wearing "'+tv+'"'):'Title removed');close();titlesModal()}else toast(r.err)};d.append(bb);return d};
+  list.append(mkrow('','No title'));
+  if(!titles.length)list.append(el('p','note','No titles yet. Open daily chests to earn some!'));
+  titles.forEach(tv=>list.append(mkrow(tv,tv)))})}
+
+function xAdminAppeals(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+  const p=box('Account requests');body.append(p);p.append(el('p','note','When the one-account-per-device rule blocks someone, they can ask for another account here. Approving lets that device make one more account.'));
+  const list=el('div');p.append(btn('Refresh','alt',load),list);
+  function load(){A('adm.appeals').then(r=>{list.innerHTML='';if(!r.ok)return;if(!r.list.length){list.append(el('p','note','No pending requests.'));return}
+    r.list.forEach(x=>{const d=el('div','frow'),g=el('div','grow'),b=el('b','',x.name||'(no name given)'),sm=el('small','',(x.why||'No reason given')+' · device already has: '+(x.accts.join(', ')||'none')+' · '+timeAgo(x.at));g.append(b,sm);
+      d.append(g,btn('Approve','gold',()=>A('adm.appeal',{id:x.id,ok:true}).then(z=>{if(z.ok){toast('Approved');load()}})),btn('Deny','alt',()=>A('adm.appeal',{id:x.id,ok:false}).then(z=>{if(z.ok){toast('Denied');load()}})));list.append(d)})})}
+  load()}
+
+function xAdminFeedback(body,box,btn){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+  const p=box('Player feedback');body.append(p);const list=el('div');
+  p.append(btn('Refresh','alt',load),btn('Clear all','alt',()=>{if(confirm('Delete all feedback?'))A('adm.fbclear').then(r=>r.ok&&load())}),list);
+  function load(){A('adm.feedback').then(r=>{list.innerHTML='';if(!r.ok)return;if(!r.list.length){list.append(el('p','note','No feedback yet.'));return}
+    r.list.forEach(x=>{const d=el('div','frow'),g=el('div','grow'),b=el('b','',x.name+'  ·  '+'★'.repeat(x.rating)+'☆'.repeat(5-x.rating)+'  ·  '+(x.platform||'?'));
+      const parts=[];if(x.improve)parts.push('Improve: '+x.improve);if(x.add)parts.push('Add: '+x.add);const sm=el('small','',parts.join('  ·  ')||'(no comments)');const tm=el('small','',timeAgo(x.at));tm.style.opacity='.6';g.append(b,sm,tm);d.append(g);list.append(d)})})}
+  load()}
+
+const FB={shown:false,timer:0};
+FB.recent=()=>{try{return Date.now()-(+localStorage.getItem('xfb')||0)<25*864e5}catch(e){return false}};
+FB.ok=()=>!!ACC.name&&(typeof WM==='undefined'||!WM.wins.length)&&!document.querySelector('.gmodal')&&view!=='web'&&document.visibilityState==='visible';
+FB.done=()=>{try{localStorage.setItem('xfb',String(Date.now()))}catch(e){}};
+FB.maybe=()=>{if(FB.shown)return;if(!ACC.name||FB.recent()){FB.timer=setTimeout(FB.maybe,120000);return}if(!FB.ok()){FB.timer=setTimeout(FB.maybe,45000);return}fbForm()};
+FB.schedule=()=>{clearTimeout(FB.timer);FB.timer=setTimeout(FB.maybe,180000+Math.random()*300000)};
+function fbForm(){FB.shown=true;modal((b,close)=>{b.classList.add('fbm');b.append(el('h2','','Help us improve Excalibur'),el('p','note','Answer a few quick questions and get 300 coins.'));
+  let plat='';const pr=el('div','row');[['PC','PC'],['Phone','Phone'],['Tablet','Tablet'],['Console','Console']].forEach(([vv,n])=>{const bb=el('button','btn alt',n);bb.onclick=()=>{plat=vv;pr.querySelectorAll('.btn').forEach(x=>x.className='btn alt');bb.className='btn gold'};pr.append(bb)});
+  b.append(el('div','fblab','What do you play on?'),pr);
+  let rating=0;const rr=el('div','stars');for(let i=1;i<=5;i++){const s=el('button','star','★');s.dataset.i=i;s.onclick=()=>{rating=i;rr.querySelectorAll('.star').forEach(x=>x.classList.toggle('on',+x.dataset.i<=i))};rr.append(s)}
+  b.append(el('div','fblab','How much do you like the site?'),rr);
+  const imp=el('textarea','fbarea');imp.placeholder='What should we improve?';imp.maxLength=600;const add=el('textarea','fbarea');add.placeholder='What should we add?';add.maxLength=600;
+  b.append(el('div','fblab','Tell us more (optional)'),imp,add);
+  const err=el('p','rmsg');err.style.color='#ff9b9b';const go2=el('button','btn gold','Submit for 300 coins'),skip=el('button','btn alt','Not now');
+  go2.onclick=async()=>{if(!plat){err.textContent='Pick what you play on.';return}if(!rating){err.textContent='Pick a rating.';return}go2.disabled=true;const r=await XMOD.req({t:'fb.submit',platform:plat,rating,improve:imp.value,add:add.value});go2.disabled=false;
+    if(r.ok){FB.done();try{setCoins(r.coins,true)}catch(e){}try{SITE.burst('confetti')}catch(e){}toast('Thanks for the feedback! +300 coins');close()}else err.textContent=r.err||'Could not send that.'};
+  skip.onclick=()=>{FB.done();XMOD.req({t:'fb.skip'});close()};
+  const row=el('div','row');row.append(go2,skip);b.append(err,row)})}
+setTimeout(()=>{try{FB.schedule()}catch(e){}},0);
 
 /* XMOD-JS-END */
 setUser();drawLv();setCoins(coins);xFrame();go('games');xIntro();INTEG.start();CLOAK.apply();libLoad();
