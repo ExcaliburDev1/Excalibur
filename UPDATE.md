@@ -87,3 +87,36 @@ like the site, and what to improve or add. Filling it out once pays 300 coins. A
 
 ## Channel pages
 Removed the duplicate `@name` line under the big channel title — the username now appears once.
+
+---
+
+# Update 3 — ScrollHub-style admin + anti-alt names + responsive top bar
+
+## Live player count (CCU)
+A green "online" chip in the top bar shows the current number of people on the site, updating live for everyone (signed-in count, with total connections on hover). Visible on the title screen and every page.
+
+## Admin — Analytics
+New Analytics tab: signed-in now, total connections, accounts, coins in the economy, active users (24h / 7d / 30d), new signups, 14-day signup and games-opened charts, and a most-played-games leaderboard. Game opens are counted server-side.
+
+## Admin — Users (everyone, online first)
+New Users tab lists every connection online at the top, then all accounts (most recent first), searchable. "Manage" opens a full card: coins, XP, rank, device, invite code, titles, ban status and flags, plus actions — add/set coins, set XP, grant/remove titles, ban (1d/7d/forever with category + reason), unban, force sign-out, kick + 10-min IP block, and device ban/unban.
+
+## Admin — Site control
+- **Maintenance mode:** turn it on with a custom message; everyone except staff is blocked from signing in or playing and sees your message full-screen. Staff keep full access.
+- **Announcement popup:** broadcast a banner to everyone for a chosen number of seconds.
+- **Global chat:** clear a channel, or set a per-channel slow mode (seconds between messages; staff exempt).
+- **Flagged-name watch list:** see below.
+
+## Admin — Games & economy
+- **Games:** hide any library game, or add your own by name + URL (+ optional category/thumbnail); changes apply to everyone immediately.
+- **Daily chest tuning:** edit start-rarity weights, per-tap upgrade chances, coin ranges, and title/colour chances for all six rarities.
+- **Canvas color prices:** set or reset the coin price of each premium canvas colour.
+
+## Anti-alt name watch list
+New accounts whose username contains a **ban keyword** are permanently device-banned on sight (not IP-banned) with the message: "Your account has been flagged, and you have been device banned because you're account is suspected to be owned by a banned user. If you believe this is a mistake, you can submit an appeal." New accounts containing a **flag keyword** are allowed but marked in the Users panel. Seeded with ban: `avik`, `rungta`; flag: `mateo`, `algo`. Both lists are editable in Admin → Site control (matching is case-insensitive, anywhere in the name).
+
+## One account per device / IP controls
+Device bans block new sign-ups and logins from that device (staff exempt). Persistent IP bans can be added/removed in the user manager; they survive restarts.
+
+## Responsive top bar
+The top bar now scrolls sideways instead of overflowing, so coins, the online count and your profile stay reachable on any screen size. The coin balance is width-capped so a big number can't push your profile off-screen.

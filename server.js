@@ -110,6 +110,7 @@ async function loadDb(){
   }else{try{db=Object.assign(db,JSON.parse(fs.readFileSync(DB_FILE,'utf8')));storage.ok=true;storage.at=Date.now()}catch(e){}}
   db.reports=db.reports||[];db.tokens=db.tokens||{};db.accounts=db.accounts||{};db.audit=db.audit||[];db.worlds=Array.isArray(db.worlds)?db.worlds:[];db.dm=db.dm&&typeof db.dm==='object'?db.dm:{};db.ac=Array.isArray(db.ac)?db.ac:[];db.gc=db.gc&&typeof db.gc==='object'?db.gc:{};
   db.devices=db.devices&&typeof db.devices==='object'?db.devices:{};db.appeals=Array.isArray(db.appeals)?db.appeals:[];db.feedback=Array.isArray(db.feedback)?db.feedback:[];db.refcodes=db.refcodes&&typeof db.refcodes==='object'?db.refcodes:{};db.devGrant=db.devGrant&&typeof db.devGrant==='object'?db.devGrant:{};
+  db.ipbans=db.ipbans&&typeof db.ipbans==='object'?db.ipbans:{};db.devBan=db.devBan&&typeof db.devBan==='object'?db.devBan:{};
   for(const k in db.accounts){const a=db.accounts[k];if(a.ref&&a.ref.code&&!db.refcodes[a.ref.code])db.refcodes[a.ref.code]=k;}
   /* accounts made by older versions may be missing fields: fill them in so nothing downstream ever sees undefined */
   for(const a of Object.values(db.accounts)){
@@ -222,7 +223,7 @@ class Conn{
   }
   send(o){if(this.alive)try{this.s.write(frame(1,Buffer.from(JSON.stringify(o))))}catch(e){}}
   kill(c,reason){if(!this.alive)return;try{const r=Buffer.from(String(reason||'').slice(0,100));const b=Buffer.alloc(2+r.length);b.writeUInt16BE(c||1000,0);r.copy(b,2);this.s.write(frame(8,b))}catch(e){}try{this.s.end()}catch(e){}this.drop()}
-  drop(){if(!this.alive)return;this.alive=false;try{callLeave(this)}catch(e){}try{if(FX)FX.drop(this)}catch(e){}leaveRoom(this);partyLeave(this);unbind(this);conns.delete(this.id);perIp.set(this.ip,Math.max(0,(perIp.get(this.ip)||1)-1))}
+  drop(){if(!this.alive)return;this.alive=false;try{callLeave(this)}catch(e){}try{if(FX)FX.drop(this)}catch(e){}leaveRoom(this);partyLeave(this);unbind(this);conns.delete(this.id);perIp.set(this.ip,Math.max(0,(perIp.get(this.ip)||1)-1));ccuBump()}
   data(d){
     this.buf=Buffer.concat([this.buf,d]);
     for(;;){
@@ -279,10 +280,11 @@ function enter(c,room,p,req){
 }
 
 /* ---------- accounts, wallet, gifts ---------- */
-function unbind(c){const a=c.acct;if(!a)return;try{callLeave(c)}catch(e){}c.acct=null;if(online.get(a.key)===c){online.delete(a.key);presence(a.key)}}
+function unbind(c){const a=c.acct;if(!a)return;try{callLeave(c)}catch(e){}c.acct=null;if(online.get(a.key)===c){online.delete(a.key);presence(a.key);ccuBump()}}
 function banLeft(ms){const m=Math.max(1,Math.ceil(ms/60000));if(m<60)return m+' minute'+(m===1?'':'s');const h=Math.floor(m/60),r=m%60;if(h<48)return h+'h'+(r?' '+r+'m':'');return Math.ceil(h/24)+' days'}
 /* a ban no longer locks the account: you can sign in, but multiplayer rooms refuse you until it runs out */
 const BAN_CATS=['Cheating','Harassment','Inappropriate language','Scamming','Spam','Ban evasion','Other'],PERM=8.64e15;
+const BANWORD_REASON="Your account has been flagged, and you have been device banned because you're account is suspected to be owned by a banned user. If you believe this is a mistake, you can submit an appeal.";
 const BAN_DEFAULT='You have violated this sites rules, and have been banned. If you would like to appeal this ban, click the button below.';
 /* what a banned player sees: category, reason, when it ends, and where their appeal stands */
 const banView=a=>a.ban>Date.now()?{until:a.ban,perm:a.ban>=PERM,cat:a.banCat||'Other',reason:a.banReason||BAN_DEFAULT,appeal:a.appeal?{text:a.appeal.text,at:a.appeal.at,status:a.appeal.status,reply:a.appeal.reply||''}:null}:null;
@@ -363,12 +365,17 @@ function acMsg(c,m){const now=Date.now();
 function clipServe(res,ticket){const t=clipTickets.get(ticket);if(!t||t.exp<Date.now()){res.writeHead(403);return res.end('expired')}
   const send=b=>{res.writeHead(200,{'Content-Type':'application/json','Content-Encoding':'gzip','Content-Length':b.length,'Cache-Control':'private, no-store','Access-Control-Allow-Origin':'*'});res.end(b)};
   const b=clipMem.get(t.file);if(b)return send(b);fs.readFile(path.join(CLIPS,t.file),(e,d)=>{if(e){res.writeHead(404);return res.end('gone')}send(d)})}
+const isStaffAcct=a=>(RANKS[staffOf(a)]||0)>=1;
+const maintOn=()=>!!(db.site&&db.site.maint);
+let ccuT=0,ccuLast=-1,ccuLastC=-1;
+function ccuNow(){return{n:online.size,c:conns.size}}
+function ccuBump(){if(ccuT)return;ccuT=setTimeout(()=>{ccuT=0;const {n,c}=ccuNow();if(n===ccuLast&&c===ccuLastC)return;ccuLast=n;ccuLastC=c;const o={t:'site.ccu',n,c};for(const x of conns.values())x.send(o)},400)}
 function bind(c,a,req,token){
   unbind(c);const old=online.get(a.key);
   if(old&&old!==c){old.send({t:'kicked',reason:'You signed in from another place.'});old.acct=null;online.delete(a.key);old.kill(1000,'signed in elsewhere')}
-  c.acct=a;online.set(a.key,c);
+  c.acct=a;online.set(a.key,c);a.seen=Date.now();
   const o={t:'auth.ok',req,user:userView(a),friends:friendList(a),ledger:a.ledger.slice(-20)};if(token)o.token=token;
-  c.send(o);presence(a.key);try{gcSendList(c);callsFor(c);if(FX)FX.onAuth(c)}catch(e){}
+  c.send(o);presence(a.key);ccuBump();try{gcSendList(c);callsFor(c);if(FX)FX.onAuth(c)}catch(e){}
 }
 function newToken(a){const t=crypto.randomBytes(32).toString('hex');db.tokens[sha(t)]={k:a.key,exp:Date.now()+LIM.tokenDays*864e5};
   const now=Date.now();for(const h in db.tokens)if(db.tokens[h].exp<now)delete db.tokens[h];touch();return t}
@@ -378,7 +385,10 @@ async function authMsg(c,m){
   if(m.t==='auth.token'){
     if(!authOk(c.ip))return fail('Too many attempts. Wait a minute.');
     const r=db.tokens[sha(String(m.token||''))];if(!r||r.exp<Date.now())return fail('Please sign in again.');
-    const a=db.accounts[r.k];if(!a)return fail('Please sign in again.');return bind(c,a,m.req,null);
+    const a=db.accounts[r.k];if(!a)return fail('Please sign in again.');
+    if(a.dev&&db.devBan[a.dev]&&!isStaffAcct(a))return fail('This device is blocked from Excalibur.');
+    if(maintOn()&&!isStaffAcct(a))return fail('MAINT');
+    return bind(c,a,m.req,null);
   }
   const u=String(m.u||'').trim(),p=String(m.p||'');
   if(!authOk(c.ip))return fail('Too many attempts. Wait a minute.');
@@ -387,7 +397,9 @@ async function authMsg(c,m){
     if(p.length<8||p.length>72)return fail('Passwords need 8 to 72 characters.');
     if(db.accounts[key(u)])return fail('That username is taken.');
     if(Object.keys(db.accounts).length>=LIM.accounts)return fail('Sign ups are closed right now.');
+    if(maintOn())return fail('MAINT');
     const dev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';
+    if(dev&&db.devBan[dev])return fail('This device is blocked from Excalibur.');
     if(dev){const prior=(db.devices[dev]||[]).filter(k=>db.accounts[k]);const allow=1+((db.devGrant&&db.devGrant[dev])|0);
       if(prior.length>=allow)return fail('DEVICE_LIMIT');}
     const salt=crypto.randomBytes(16),hash=await pwHash(p,salt);
@@ -407,6 +419,12 @@ async function authMsg(c,m){
         a.friends[inviter.key]='friend';inviter.friends[a.key]='friend';
         const oc=online.get(inviter.key);if(oc){walletPush(oc,inviter);oc.send({t:'nt',kind:'gift',text:a.name+' joined with your invite code! +1000 coins, and you are now friends.'})}
       }}
+    /* flagged-name watch list (editable in admin): ban keywords device-ban on sight, flag keywords just get marked */
+    {const lname=u.toLowerCase(),Sx=db.site||{};
+      const bw=(Array.isArray(Sx.banWords)?Sx.banWords:[]).find(w=>w&&lname.includes(String(w).toLowerCase()));
+      const fw=(Array.isArray(Sx.flagWords)?Sx.flagWords:[]).find(w=>w&&lname.includes(String(w).toLowerCase()));
+      if(bw){applyBan(a,PERM,'Ban evasion',Sx.banWordReason||BANWORD_REASON);if(dev)db.devBan[dev]=true;audit('auto device-ban (name match)',a.name,bw)}
+      else if(fw){a.flagged={why:'Username contains "'+fw+'" — suspected alt of a banned user.',at:Date.now()};audit('auto-flag (name match)',a.name,fw)}}
     db.accounts[a.key]=a;touch();return bind(c,a,m.req,newToken(a));
   }
   if(m.t==='auth.login'){
@@ -414,6 +432,9 @@ async function authMsg(c,m){
     if(a.lock>Date.now())return fail('Too many wrong passwords. Try again in a few minutes.');
     const h=await pwHash(p,Buffer.from(a.salt,'hex')),good=crypto.timingSafeEqual(h,Buffer.from(a.hash,'hex'));
     if(!good){if(++a.fails>=5){a.lock=Date.now()+5*60000;a.fails=0}touch();return fail('Wrong username or password.')}
+    if(a.dev&&db.devBan[a.dev]&&!isStaffAcct(a))return fail('This device is blocked from Excalibur.');
+    if(maintOn()&&!isStaffAcct(a))return fail('MAINT');
+    const ldev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';if(ldev&&!a.dev)a.dev=ldev;
     a.fails=0;return bind(c,a,m.req,newToken(a));
   }
 }
@@ -717,6 +738,8 @@ function globalMsg(c,m){
   if(m.t==='g.say'){
     const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to chat in global channels.'});
     if(a.muted>Date.now()||c.muteUntil>Date.now())return c.send({t:'notice',text:'You are muted.'});
+    const slow=db.site&&db.site.slow&&+db.site.slow[ch]||0;
+    if(slow&&!isStaffAcct(a)){const gap=Date.now()-(c.slowAt&&c.slowAt[ch]||0);if(gap<slow*1000)return c.send({t:'notice',text:'Slow mode is on. Wait '+Math.ceil((slow*1000-gap)/1000)+'s.'});(c.slowAt=c.slowAt||{})[ch]=Date.now()}
     const now=Date.now();c.ctok=Math.min(LIM.chatBurst,c.ctok+(now-c.clast)/1000*LIM.chatPerSec);c.clast=now;
     if(c.ctok<1)return c.send({t:'notice',text:'You are chatting too fast.'});
     const text=sChat(m.text);if(!text)return;c.ctok--;
@@ -827,6 +850,8 @@ const staffLevel=c=>!c.acct?0:(RANKS[staffOf(c.acct)]||0);
 let curActor='';
 function audit(action,target,detail){db.audit.push({t:Date.now(),a:action,x:String(target||''),d:String(detail||''),by:curActor});if(db.audit.length>300)db.audit.splice(0,db.audit.length-300);touch()}
 const pushTo=(a,o)=>{const c=online.get(a.key);if(c)c.send(o)};
+const ipbanList=()=>Object.entries(db.ipbans).map(([ip,v])=>({ip,until:v===true?0:v,perm:v===true})).slice(0,300);
+const devbanList=()=>Object.keys(db.devBan).map(dev=>({dev,accts:(db.devices[dev]||[]).map(k=>(db.accounts[k]||{}).name).filter(Boolean)})).slice(0,300);
 /* ---------- parties: a group that plays together ---------- */
 const parties=new Map();
 function pcode(){let s;do{s=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[crypto.randomInt(31)]).join('')}while(parties.has(s));return s}
@@ -858,8 +883,8 @@ function adminMsg(c,m){
       storage:{mode:storage.mode,ok:storage.ok,at:storage.at,err:storage.err},
       lvl,staff:Object.values(db.accounts).filter(a=>a.admin).map(a=>a.name),
       players:[...conns.values()].map(x=>({id:x.id,name:x.p?x.p.name:(x.acct?x.acct.name:'(browsing)'),acct:x.acct?x.acct.name:'',staff:staffOf(x.acct),room:x.room&&rooms.get(x.room)?rooms.get(x.room).name:'',ip:lvl>=2?x.ip:''})).slice(0,200)}});
-    case'admin.lookup':{const a=acct();if(!a)return no('No account with that name.');const now=Date.now();
-      return ok({u:{name:a.name,coins:a.coins,xp:a.xp,created:a.created,online:!!online.get(a.key),email:lvl>=2&&a.email?maskEmail(a.email):'',admin:!!a.admin,verified:!!a.emailVerified,ban:a.ban>now?a.ban:0,perm:a.ban>=PERM,banCat:a.ban>now?a.banCat||'':'',banReason:a.ban>now?a.banReason||'':'',muted:a.muted>now?a.muted:0,friends:Object.keys(a.friends||{}).length,owned:(a.owned||[]).length,ledger:(a.ledger||[]).slice(-5),owner:!notOwner(a)}})}
+    case'admin.lookup':{const a=acct();if(!a)return no('No account with that name.');const now=Date.now();const oc=online.get(a.key);
+      return ok({u:{name:a.name,coins:a.coins,xp:a.xp,created:a.created,seen:a.seen||0,online:!!oc,ip:lvl>=2&&oc?oc.ip:'',dev:lvl>=2?(a.dev||''):'',email:lvl>=2&&a.email?maskEmail(a.email):'',admin:!!a.admin,staff:staffOf(a),verified:!!a.emailVerified,ban:a.ban>now?a.ban:0,perm:a.ban>=PERM,banCat:a.ban>now?a.banCat||'':'',banReason:a.ban>now?a.banReason||'':'',muted:a.muted>now?a.muted:0,flagged:a.flagged?a.flagged.why:'',friends:Object.keys(a.friends||{}).length,owned:(a.owned||[]).length,titles:a.titles||[],title:a.title||'',ref:(a.ref&&a.ref.code)||'',refBy:a.ref&&a.ref.by?((db.accounts[a.ref.by]||{}).name||''):'',invited:(a.ref&&a.ref.n)|0,ledger:(a.ledger||[]).slice(-5),owner:!notOwner(a)}})}
     case'admin.coins':{if(ownerOnly())return;const a=acct();if(!a)return no('No account with that name.');const amt=Math.floor(+m.amount);
       if(!Number.isFinite(amt)||Math.abs(amt)>1e9)return no('Use a whole number up to 1,000,000,000.');
       const n=m.mode==='set'?amt:a.coins+amt;a.coins=Math.max(0,Math.min(1e9,n));a.lastSync=Date.now();
@@ -915,6 +940,28 @@ function adminMsg(c,m){
       ghist[ch].splice(i,1);for(const x of conns.values())if(x.gch.has(ch))x.send({t:'g.del',ch,ts:m.ts,from:m.from});audit('delete message',m.from,'#'+ch);return ok({})}
     case'admin.clear':{const ch=String(m.ch||'');if(!GCH.includes(ch))return no('Unknown channel.');ghist[ch].length=0;for(const x of conns.values())if(x.gch.has(ch))x.send({t:'g.clear',ch});audit('clear channel','#'+ch,'');return ok({})}
     case'admin.announce':{if(ownerOnly())return;const text=clean(m.text,200);if(!text)return no('Type a message first.');const secs=int(m.secs,5,60,15);for(const x of conns.values())x.send({t:'user.announce',text,by:c.acct.name,secs});audit('announce','',text);return ok({})}
+    case'admin.people':{const now=Date.now();const on=[];for(const x of conns.values()){const a=x.acct;on.push(a?{name:a.name,coins:a.coins|0,staff:staffOf(a),room:x.room&&rooms.get(x.room)?rooms.get(x.room).name:'',ip:lvl>=2?x.ip:'',id:x.id}:{name:'(browsing)',guest:true,id:x.id,ip:lvl>=2?x.ip:''})}
+      const onKeys=new Set([...conns.values()].filter(x=>x.acct).map(x=>x.acct.key));
+      const all=Object.values(db.accounts).sort((a,b)=>(b.seen||b.created||0)-(a.seen||a.created||0)).slice(0,1000)
+        .map(a=>({name:a.name,coins:a.coins|0,xp:a.xp|0,staff:staffOf(a),online:onKeys.has(a.key),ban:a.ban>now?a.ban:0,perm:a.ban>=PERM,flagged:a.flagged?a.flagged.why:'',created:a.created,seen:a.seen||0}));
+      return ok({online:on,all,total:Object.keys(db.accounts).length,ccu:ccuNow()})}
+    case'admin.unflag':{const a=acct();if(!a)return no('No account with that name.');a.flagged=null;audit('clear flag',a.name,'');touch();return ok({})}
+    case'admin.signout':{const a=acct();if(!a)return no('No account with that name.');if(guard(a))return;revokeTokens(a);const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason:'You were signed out by staff.'});oc.kill(1000,'signed out')}audit('force sign-out',a.name,'');touch();return ok({})}
+    case'admin.setxp':{if(ownerOnly())return;const a=acct();if(!a)return no('No account with that name.');const amt=Math.floor(+m.xp);if(!Number.isFinite(amt)||amt<0||amt>1e7)return no('XP must be 0 to 10,000,000.');a.xp=amt;a.lastSync=Date.now();audit('set xp',a.name,String(amt));touch();pushTo(a,{t:'acct.push',xp:a.xp});return ok({xp:a.xp})}
+    case'admin.title':{const a=acct();if(!a)return no('No account with that name.');if(!Array.isArray(a.titles))a.titles=[];const tt=clean(m.title,24);if(!tt)return no('Type a title.');
+      if(m.remove){a.titles=a.titles.filter(x=>x!==tt);if(a.title===tt)a.title=''}else if(!a.titles.includes(tt))a.titles.push(tt);
+      audit(m.remove?'remove title':'grant title',a.name,tt);touch();pushTo(a,{t:'acct.push',titles:a.titles,title:a.title});return ok({titles:a.titles})}
+    case'admin.ipban':{if(ownerOnly())return;const ip=String(m.ip||'').trim().slice(0,60);
+      if(m.remove&&ip){delete db.ipbans[ip];audit('ip unban',ip,'');touch();return ok({ipbans:ipbanList()})}
+      if(m.list||!ip)return ok({ipbans:ipbanList()});
+      const mins=int(m.mins,0,525600,0);db.ipbans[ip]=mins>0?Date.now()+mins*60000:true;
+      for(const x of[...conns.values()])if(x.ip===ip)x.kill(1008,'blocked');audit('ip ban',ip,mins>0?mins+' min':'permanent');touch();return ok({ipbans:ipbanList()})}
+    case'admin.devban':{if(ownerOnly())return;if(m.list)return ok({devbans:devbanList()});let dev=String(m.dev||'').replace(/[^a-z0-9]/gi,'').slice(0,64),nm='';
+      if(!dev&&m.name){const a=acct();if(!a)return no('No account with that name.');dev=a.dev||'';nm=a.name;if(!dev)return no(a.name+' has no device on record yet.')}
+      if(!dev)return ok({devbans:devbanList()});
+      if(m.remove){delete db.devBan[dev];audit('device unban',nm||dev,'')}
+      else{db.devBan[dev]=true;for(const k of db.devices[dev]||[]){const oc=online.get(k);if(oc){oc.send({t:'kicked',reason:'This device is blocked.'});oc.kill(1000,'device blocked')}}audit('device ban',nm||dev,'')}
+      touch();return ok({devbans:devbanList()})}
     case'admin.reports':return ok({reports:db.reports.filter(r=>m.all||r.open).slice(-100).reverse()});
     case'admin.resolve':{const r=db.reports.find(x=>x.id===m.id);if(!r)return no('That report is gone.');const a0=db.accounts[r.tk],a=a0&&notOwner(a0)&&!(lvl<2&&a0.admin)?a0:null;
       if(m.action==='mute'&&a){a.muted=Date.now()+60*60000;const oc=online.get(a.key);if(oc)oc.muteUntil=a.muted}
@@ -957,6 +1004,7 @@ async function handle(c,m){
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
   if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(t==='stat.play'){const id=String(m.id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48);if(!id)return;if(!db.site||typeof db.site!=='object')db.site={};const P=db.site.plays=db.site.plays&&typeof db.site.plays==='object'?db.site.plays:{};if(Object.keys(P).length<6000||P[id]!=null)P[id]=(P[id]|0)+1;const D=db.site.playday=db.site.playday&&typeof db.site.playday==='object'?db.site.playday:{};const dk=new Date().toISOString().slice(0,10);D[dk]=(D[dk]|0)+1;touch();return}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}
@@ -1072,7 +1120,8 @@ function okTicket(tk,id){const m=/^(\d{10,16})\.([A-Za-z0-9_-]{32})$/.exec(Strin
   const s=crypto.createHmac('sha256',TSEC).update(id+'.'+m[1]).digest('base64url').slice(0,32);return crypto.timingSafeEqual(Buffer.from(s),Buffer.from(m[2]))}
 const cookieOf=(req,name)=>{for(const part of String(req.headers.cookie||'').split(';')){const i=part.indexOf('=');if(i>0&&part.slice(0,i).trim()===name)return part.slice(i+1).trim()}return''};
 function library(){
-  if(Date.now()-libCache.at<15e3)return libCache;
+  const sig=((db.site&&db.site.gamesHide||[]).length)+':'+((db.site&&db.site.gamesAdd||[]).length);
+  if(Date.now()-libCache.at<15e3&&libCache.sig===sig)return libCache;
   const dirs=new Set(['icons','sounds']);let games=[],err='';
   let j0={};
   try{const j=JSON.parse(fs.readFileSync(path.join(LIB,'games.json'),'utf8'));j0=j&&typeof j==='object'?j:{};
@@ -1083,11 +1132,18 @@ function library(){
     for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}   /* extra folders the games load from */
     for(const g of games)for(const f of[g.path,g.thumb]){if(!f)continue;const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
   catch(e){err=e.code==='ENOENT'?'':e.message}
+  /* admin overrides: hide games and add custom ones, kept in the database */
+  const Sx=db.site||{};
+  const hide=new Set(Array.isArray(Sx.gamesHide)?Sx.gamesHide:[]);if(hide.size)games=games.filter(g=>!hide.has(g.id));
+  {const ids=new Set(games.map(g=>g.id));for(const cu of Array.isArray(Sx.gamesAdd)?Sx.gamesAdd:[]){if(!cu||!cu.name||typeof cu.url!=='string'||!/^https:\/\/[^\s"'<>]+$/i.test(cu.url))continue;
+    const id=String(cu.id||cu.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40);if(!id||ids.has(id))continue;ids.add(id);
+    const thumb=typeof cu.thumb==='string'?cu.thumb.replace(/^\/+/,''):'';games.push({id,name:String(cu.name).slice(0,60),path:'',url:String(cu.url).slice(0,500),thumb,price:0,desc:typeof cu.desc==='string'?cu.desc.slice(0,200):'',cat:typeof cu.cat==='string'?cu.cat.slice(0,24):'Arcade',tags:[]});
+    if(thumb&&thumb.includes('/')){const top=thumb.split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}}
   /* a top folder is locked when every game that lives in it costs coins (shared folders like js stay open) */
   const by=new Map();for(const g of games){if(!g.path)continue;const top=g.path.includes('/')?g.path.split('/')[0]:'';if(!top)continue;(by.get(top)||by.set(top,[]).get(top)).push(g)}
   const paid=new Map(),thumbs=new Set(games.map(g=>g.thumb).filter(Boolean));
   for(const[top,L]of by)if(L.length===1&&L[0].price>0&&!(Array.isArray(j0.folders)&&j0.folders.some(f=>String(f).replace(/^\/+|\/+$/g,'').split('/')[0]===top)))paid.set(top,L[0]);
-  libCache={at:Date.now(),games,dirs,err,paid,thumbs};return libCache}
+  libCache={at:Date.now(),sig:((db.site&&db.site.gamesHide||[]).length)+':'+((db.site&&db.site.gamesAdd||[]).length),games,dirs,err,paid,thumbs};return libCache}
 function iconList(){try{return fs.readdirSync(path.join(LIB,'icons')).filter(f=>/\.(ico|png|svg|gif|jpe?g|webp)$/i.test(f)).sort().slice(0,200)}catch(e){return[]}}
 /* streams a file with caching (ETag, 304), byte ranges for audio and video, and the right content type */
 function sendFile(req,res,file,st){
@@ -1166,6 +1222,7 @@ server.on('upgrade',(req,socket)=>{
   if(u.pathname!=='/ws')return refuse(404,'Not Found');
   const origin=req.headers.origin;if(ALLOWED.length&&origin&&!ALLOWED.includes(origin))return refuse(403,'Forbidden');
   const ip=clientIp(req),until=bans.get(ip);if(until&&until>Date.now())return refuse(403,'Forbidden');
+  const pb=db.ipbans&&db.ipbans[ip];if(pb&&(pb===true||pb>Date.now()))return refuse(403,'Forbidden');
   if(conns.size>=LIM.global||(perIp.get(ip)||0)>=LIM.perIp)return refuse(429,'Too Many Requests');
   const k=req.headers['sec-websocket-key'];if(!k||String(req.headers.upgrade).toLowerCase()!=='websocket')return refuse(400,'Bad Request');
   const accept=crypto.createHash('sha1').update(k+GUID).digest('base64');
@@ -1173,8 +1230,8 @@ server.on('upgrade',(req,socket)=>{
   socket.setNoDelay(true);
   const c=new Conn(socket,ip);conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
   if((METERED_KEY||CF_TOKEN)&&Date.now()-iceCache.at>12*3600e3)refreshIce();
-  c.send({t:'welcome',id:c.id,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay}});
-  eventInvite(c);if(FX)FX.onConnect(c);
+  c.send({t:'welcome',id:c.id,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay},ccu:ccuNow()});
+  eventInvite(c);if(FX)FX.onConnect(c);ccuBump();
   if(poll){const left=Math.max(1,Math.ceil((poll.end-Date.now())/1000));c.send({t:'user.poll',poll:{id:poll.id,q:poll.q,a:poll.a,b:poll.b,by:poll.by,secs:left,left}})}
 });
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();

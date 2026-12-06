@@ -684,15 +684,24 @@ body:not(.x-home) .xbg .shade{background:radial-gradient(90% 60% at 80% -10%,rgb
 /* ---------- the frame ---------- */
 .xapp{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
 .xtop{position:relative;flex:none;z-index:50;height:var(--topbar);display:flex;align-items:center;gap:28px;padding:0 clamp(16px,3vw,44px);
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
   background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.55) 70%,rgba(0,0,0,0));}
+.xtop::-webkit-scrollbar{display:none}
+.xtop>*{flex:none}
 body:not(.x-home) .xtop{background:rgba(0,0,0,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
 .xbrand{display:flex;align-items:center;background:none;color:var(--frost);font:800 17px var(--display);letter-spacing:.16em;text-transform:uppercase;padding:6px 4px;border-radius:10px}
 .xtabs{display:flex;gap:4px}
+.xccu{display:flex;align-items:center;gap:7px;height:42px;padding:0 13px;border-radius:21px;background:rgba(255,255,255,.08);color:var(--frost);font:700 14px var(--ui);font-variant-numeric:tabular-nums;cursor:default}
+.xccu .xccu-dot{width:9px;height:9px;border-radius:50%;background:var(--good,#36d399);box-shadow:0 0 0 0 rgba(54,211,153,.6);animation:ccupulse 2.4s infinite}
+@keyframes ccupulse{0%{box-shadow:0 0 0 0 rgba(54,211,153,.5)}70%{box-shadow:0 0 0 7px rgba(54,211,153,0)}100%{box-shadow:0 0 0 0 rgba(54,211,153,0)}}
+.xccu .xccu-lbl{color:var(--mist);font-weight:600}
 .xtab{position:relative;background:none;color:var(--mist);font:600 16px var(--ui);padding:10px 14px;border-radius:10px;transition:color .2s}
 .xtab:hover{color:var(--frost)}
 .xtab.on{color:var(--frost)}
 .xtab.on::after{content:'';position:absolute;left:14px;right:14px;bottom:2px;height:3px;border-radius:3px;background:var(--gold)}
 .xright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.xright>*{flex:none}
+#bal{display:inline-block;max-width:10ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xico{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:none;color:var(--frost);transition:background .2s}
 .xico:hover{background:rgba(255,255,255,.1)}
 .xsearch{display:flex;align-items:center;gap:8px;height:42px;border-radius:21px;padding:0 6px 0 12px;width:42px;overflow:hidden;transition:width .35s var(--ease),background .2s;cursor:text}
@@ -1483,6 +1492,44 @@ body.x-shorts .xmain{padding:0!important;overflow:hidden}
 .fbm .star.on{color:var(--gold,#F5B700)}
 .fbm .fbarea{width:100%;box-sizing:border-box;margin:6px 0;min-height:60px;resize:vertical;background:var(--s2,#15151a);color:var(--frost,#eaf1ff);border:1px solid var(--hair2,rgba(255,255,255,.15));border-radius:10px;padding:9px;font:inherit}
 
+/* ---------- admin: users / control / content / analytics ---------- */
+.urow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin:5px 0}
+.urow .av{width:34px;height:34px;font-size:15px;display:flex;align-items:center;justify-content:center}
+.urow b{font-size:15px}
+.urow small{display:block;color:var(--mist,#9aa4b2);font-size:12px}
+.urow .btn{flex:none}
+.uflag{color:#ffb020;font-weight:700}
+.uban{color:#ff6b6b;font-weight:700}
+.umodal{max-width:620px}
+.umeta{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:8px 0 14px}
+.uline{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding:4px 0}
+.uline .uk{color:var(--mist,#9aa4b2);font-size:13px}
+.uline .uv{font-weight:700;font-size:13px;text-align:right}
+.ualert{background:rgba(255,80,80,.12);border:1px solid rgba(255,80,80,.35);border-radius:10px;padding:8px 11px;margin:8px 0;font-size:13px}
+.uacts{display:grid;gap:4px;margin-top:8px}
+.uacts .ulbl{margin-top:8px}
+.ulbl{font-weight:800;font-size:13px;color:var(--mist,#9aa4b2);margin:6px 0 2px}
+.xchip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:4px 11px;margin:3px;font:700 13px var(--ui);cursor:pointer}
+.xchip:hover{background:rgba(255,80,80,.2);border-color:rgba(255,80,80,.4)}
+.antiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.antile{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px}
+.antile .anv{font:800 24px var(--display,var(--ui));color:var(--gold,#F5B700)}
+.antile .ank{color:var(--mist,#9aa4b2);font-size:12px;margin-top:2px}
+.anchart{margin:14px 0}
+.anbars{display:flex;align-items:flex-end;gap:5px;height:140px;padding-top:8px}
+.anbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.anfill{width:70%;min-height:2px;background:linear-gradient(180deg,var(--gold,#F5B700),#C98A00);border-radius:4px 4px 0 0;transition:height .4s var(--ease,ease)}
+.anlabel{font-size:9px;color:var(--mist,#9aa4b2);margin-top:4px;transform:rotate(-45deg);white-space:nowrap}
+.gadmin{max-height:46vh;overflow:auto;margin-top:8px}
+.chestcfg{display:grid;gap:4px;overflow-x:auto;margin:8px 0}
+.ccrow{display:flex;align-items:center;gap:6px}
+.ccrow .cck{width:220px;flex:none;font-size:12px;color:var(--mist,#9aa4b2)}
+.ccrow .cch{width:64px;flex:none;font-size:11px;font-weight:700;text-align:center;color:var(--mist,#9aa4b2)}
+#xmaint{position:fixed;inset:0;z-index:300;background:rgba(6,6,10,.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px}
+.xmaintbox{max-width:460px;text-align:center;background:var(--s1,#101014);border:1px solid var(--hair,rgba(255,255,255,.12));border-radius:18px;padding:30px}
+.xmaintbox .xmaintt{font:800 24px var(--display,var(--ui));margin-bottom:10px}
+body.xmaint-on{overflow:hidden}
+
 /* XMOD-CSS-END */
 </style>
 </head>
@@ -1504,6 +1551,7 @@ body.x-shorts .xmain{padding:0!important;overflow:hidden}
       <label class="xsearch" id="xsearch"><i data-xi="search"></i><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"></label>
       <span id="audSlot"></span>
       <button class="xico" data-v="settings" aria-label="Settings"><i data-xi="sliders"></i></button>
+      <span class="xccu" id="xccu" aria-label="Players online" title="Players online now"><span class="xccu-dot"></span><span class="xccu-n">0</span><span class="xccu-lbl">online</span></span>
       <button class="coins" id="coinsBtn" aria-label="Coins and rewards"><i></i><span id="bal">0</span></button>
       <button class="xme" id="meBtn" aria-label="Your profile" aria-haspopup="menu"><canvas width="92" height="92"></canvas><svg class="xring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" stroke="rgba(234,241,255,.16)"/><circle id="meRing" cx="26" cy="26" r="24" stroke="#FFC933" stroke-linecap="round"/></svg><i class="xdot" id="meDot"></i></button>
       <span class="xclock" id="xclock" aria-hidden="true"></span>
@@ -3097,7 +3145,7 @@ const NET=(()=>{
     ws=sock;const to=setTimeout(()=>{if(!opened){try{sock.close()}catch(e){}}},3500);
     sock.onopen=()=>{opened=true;clearTimeout(to)};
     sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-      if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
+      if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
       if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
@@ -3573,7 +3621,7 @@ const ACC=(()=>{
   A.onWelcome=()=>{if(A.token)NET.sendRaw({t:'auth.token',token:A.token});if(A.cur)NET.sendRaw({t:'g.join',ch:A.cur});fire('conn')};
   A.onClose=()=>fire('conn');
   A.msg=m=>{switch(m.t){
-    case'auth.ok':A.name=m.user.name;A.info=m.user;banSet(m.user.ban||0);banPage(m.user.ban>Date.now()?m.user.banInfo:null);setDisg(m.user.disg);INTEG.reset();A.friends=m.friends||[];A.ledger=m.ledger||[];if(m.token){A.token=m.token;store.set('token',m.token)}
+    case'auth.ok':A.name=m.user.name;A.info=m.user;banSet(m.user.ban||0);banPage(m.user.ban>Date.now()?m.user.banInfo:null);setDisg(m.user.disg);INTEG.reset();A.friends=m.friends||[];A.ledger=m.ledger||[];if(m.token){A.token=m.token;store.set('token',m.token)}try{SITE.setMaint(SITE.maint,SITE.maintMsg)}catch(e){}
       applyWallet(m.user);user=A.name;signedIn=true;signedOwner=!!(m.user.owner||m.user.admin);signedStaff=m.user.staff||'';setUser();done(m,{ok:true});fire('auth');fire('friends');break;
     case'auth.err':if(!reqs.has(m.req)){A.token='';store.set('token','')}done(m,{ok:false,err:m.err});break;
     case'auth.out':signed(false);break;
@@ -3604,7 +3652,7 @@ const ACC=(()=>{
     case'user.eventend':eventEnded();break;
     case'friend.res':if(!NET.fail(m.req,m.err))done(m,m);break;
     case'gift.res':case'email.res':case'reset.res':case'report.res':case'admin.res':case'econ.res':case'appeal.res':done(m,m);break;
-    case'acct.push':if('disg' in m){setDisg(m.disg);fire('disg');break}if(m.coins!=null)setCoins(m.coins,true);if(m.owned){owned=m.owned.slice();store.set('owned',owned);if(ECON.srv)ECON.srv.owned=owned.slice()}toast('The owner updated your account');fire('wallet');break;
+    case'acct.push':if('disg' in m){setDisg(m.disg);fire('disg');break}if(m.coins!=null)setCoins(m.coins,true);if(m.owned){owned=m.owned.slice();store.set('owned',owned);if(ECON.srv)ECON.srv.owned=owned.slice()}if(m.xp!=null&&A.info)A.info.xp=m.xp;if(m.titles&&A.info)A.info.titles=m.titles;if(m.title!=null&&A.info)A.info.title=m.title;toast('The owner updated your account');fire('wallet');break;
     case'user.update':A.info=m.user;signedOwner=!!(m.user.owner||m.user.admin);signedStaff=m.user.staff||'';setUser();fire('auth');break;
     case'gift.in':setCoins(coins+m.amount,true);A.ledger.push({t:Date.now(),text:'Received '+m.amount+' coins from '+m.from});toast(m.from+' gifted you '+m.amount+' coins!');AUD.sfx('coin');fire('wallet');break;
     case'wallet.set':ECON.apply(m);if(A.info){if(m.title!=null)A.info.title=m.title;if(m.titles)A.info.titles=m.titles}fire('wallet');break;
@@ -4031,6 +4079,7 @@ function renderAccount(v){
         go2.disabled=true;const r=await(mode==='in'?ACC.login(u.value.trim(),pw.value):ACC.register(u.value.trim(),pw.value,refIn?refIn.value.trim():''));go2.disabled=false;
         if(r.ok){clearRef();toast(mode==='in'?'Welcome back, '+ACC.name:'Account created. Welcome, '+ACC.name+'! Add an email below so you can reset your password.')}
         else if(r.err==='DEVICE_LIMIT'){appeal()}
+        else if(r.err==='MAINT'){err.textContent=(SITE&&SITE.maintMsg)||'Excalibur is down for maintenance. Check back soon!'}
         else err.textContent=r.err||'Something went wrong.'};
       go2.onclick=submit;p.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
       p.append(err,go2);
@@ -4057,13 +4106,13 @@ function renderAdmin(v){
   const stopAll=()=>{clearInterval(timer);if(off){off();off=null}if(ACC.cur){NET.sendRaw({t:'g.leave',ch:ACC.cur});ACC.cur=null}};
   const setTab=t=>{stopAll();tab=t;draw()};
   function draw(){
-    tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);let TB=[['over','Overview'],['pl','Players'],['spy','Spy & tools']];
-    if(lv>=2)TB=TB.concat([['site','Site & events'],['fx','Canvas & live'],['media','Videos'],['fb','Feedback']]);
+    tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);let TB=[['over','Overview'],['an','Analytics'],['users','Users'],['spy','Spy & tools']];
+    if(lv>=2)TB=TB.concat([['ctrl','Site control'],['site','Site & events'],['econ','Games & economy'],['fx','Canvas & live'],['media','Videos'],['fb','Feedback']]);
     if(lv>=3)TB.push(['staff','Staff & accounts']);
     TB=TB.concat([['dm','Messages'],['rep','Reports'],['ac','Anti-cheat'],['ap','Appeals'],['areq','Account requests'],['log','Audit log']]);
     if(!TB.some(x=>x[0]===tab))tab='over';
     TB.forEach(([k,n])=>tabs.append(btn(n,k===tab?'':'alt',()=>setTab(k))));
-    body.innerHTML='';({over:overview,spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
+    body.innerHTML='';({over:overview,an:()=>xAdminAnalytics(body,box,btn,inp),users:()=>xAdminUsers(body,box,btn,inp),ctrl:()=>xAdminControl(body,box,btn,inp),econ:()=>xAdminContent(body,box,btn,inp),spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
   }
   /* direct messages between players, for safety checks (reading one is written to the audit log) */
   function dms(){
@@ -5573,9 +5622,17 @@ NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}co
   if(act){const b=el('button','btn gold',act[0]);b.onclick=()=>{d.remove();act[1]()};d.append(b)}const x=el('button','nx','✕');x.setAttribute('aria-label','Dismiss');x.onclick=()=>d.remove();d.append(x);
   NT.box.prepend(d);while(NT.box.children.length>4)NT.box.lastChild.remove();try{AUD.ui2('prompt')}catch(e){}setTimeout(()=>d.remove(),m.kind==='owner'?20000:9000)};
 
-const SITE={lim:{v:500*1048576,s:150*1048576},theme:'none',banner:null,pick:null,rain:null,fx:null,parts:[],raf:0};
+const SITE={lim:{v:500*1048576,s:150*1048576},theme:'none',banner:null,pick:null,rain:null,fx:null,parts:[],raf:0,ccu:{n:0,c:0},maint:false,maintMsg:''};
+SITE.setCCU=o=>{if(!o)return;SITE.ccu={n:o.n|0,c:o.c|0};const show=Math.max(o.c|0,o.n|0);document.querySelectorAll('.xccu-n').forEach(e=>e.textContent=nfmt(show));const w=$('#xccu');if(w)w.title=(o.n|0)+' signed in · '+(o.c|0)+' online now';};
+SITE.isStaff=()=>!!(ACC.info&&(ACC.info.lvl|0)>=1);
+SITE.setMaint=(on,msg)=>{SITE.maint=!!on;if(typeof msg==='string')SITE.maintMsg=msg;let e=$('#xmaint');
+  if(!on||SITE.isStaff()){if(e)e.remove();document.body.classList.remove('xmaint-on');return}
+  if(!e){e=el('div');e.id='xmaint';document.body.append(e)}e.innerHTML='';
+  const box=el('div','xmaintbox');box.append(el('div','xmaintt','🛠 Under maintenance'),el('p','',SITE.maintMsg||'Excalibur is down for maintenance. Check back soon!'));
+  if(SITE.isStaff())box.append(el('p','note','(Staff can still use the site.)'));e.append(box);document.body.classList.add('xmaint-on')};
 SITE.msg=m=>{switch(m.t){
-  case'site.state':Object.assign(ICONV,m.icons||{});if(m.lim)SITE.lim=m.lim;SITE.pick=m.pick;SITE.setBanner(m.banner);SITE.setTheme(m.theme);if(m.rain)SITE.startRain(m.rain);break;
+  case'site.state':Object.assign(ICONV,m.icons||{});if(m.lim)SITE.lim=m.lim;SITE.pick=m.pick;SITE.setBanner(m.banner);SITE.setTheme(m.theme);SITE.setMaint(m.maint,m.maintMsg);if(m.rain)SITE.startRain(m.rain);break;
+  case'site.ccu':SITE.setCCU(m);break;
   case'site.icon':if(m.v)ICONV[m.name]=m.v;else delete ICONV[m.name];document.querySelectorAll('.av[data-n="'+CSS.escape(m.name)+'"]').forEach(a=>avIcon(a,m.name));if(m.name===(ACC.name||user))xMe();break;
   case'site.rain':SITE.startRain(m);break;
   case'site.fx':SITE.burst(m.k);break;
@@ -5983,6 +6040,121 @@ function fbForm(){FB.shown=true;modal((b,close)=>{b.classList.add('fbm');b.appen
   skip.onclick=()=>{FB.done();XMOD.req({t:'fb.skip'});close()};
   const row=el('div','row');row.append(go2,skip);b.append(err,row)})}
 setTimeout(()=>{try{FB.schedule()}catch(e){}},0);
+
+/* ---------- admin: users, site control, content & economy, analytics ---------- */
+function xaT(tag,cls,txt){const e=el(tag,cls);if(txt!=null)e.textContent=txt;return e}
+function xaBtn(t,fn,cls){const b=el('button','btn '+(cls||'alt'));b.textContent=t;b.onclick=fn;return b}
+function xaInp(ph,w){const i=el('input','num');i.placeholder=ph;i.setAttribute('aria-label',ph);i.style.width=w||'150px';return i}
+const xaAD=(a,o)=>ACC.req({t:'admin.'+a,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+const xaFX=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+
+function xAdminUsers(body,box,btn,inp){const owner=!!(ACC.info&&ACC.info.owner);
+  const top=box('Users');body.append(top);const sum=xaT('p','note','Loading…');top.append(sum);
+  const search=inp('Search by name…','220px');const srow=el('div','row');srow.append(search,xaBtn('Refresh',load));top.append(srow);
+  top.append(xaT('h3',null,'Online now'));const onW=el('div');top.append(onW);
+  top.append(xaT('h3',null,'All accounts (recent first)'));const allW=el('div');top.append(allW);
+  search.oninput=()=>paint();let data=null;
+  function load(){xaAD('people').then(r=>{if(!r.ok)return;data=r;sum.textContent=r.total+' accounts · '+r.online.length+' live connections'+(r.ccu?(' · '+r.ccu.n+' signed in now'):'');paint()})}
+  function row(u,live){const d=el('div','urow');const a=u.guest?xaT('div','av','·'):avEl(u.name);const g=el('div','grow');
+    const nm=el('b');nm.textContent=u.guest?'(browsing)':u.name;if(u.staff)nm.append(xaT('span','rl',' '+String(u.staff).toUpperCase()));
+    if(u.flagged)nm.append(xaT('span','uflag',' ⚑'));if(u.ban)nm.append(xaT('span','uban',u.perm?' BANNED':' banned'));
+    const sm=xaT('small',null,u.guest?'guest connection'+(u.ip?(' · '+u.ip):''):(nfmt(u.coins||0)+' coins'+(live?(u.room?(' · in '+u.room):' · online'+(u.ip?(' · '+u.ip):'')):(u.seen?(' · seen '+timeAgo(u.seen)):' · never on'))));
+    g.append(nm,sm);d.append(a,g);if(!u.guest)d.append(xaBtn('Manage',()=>userModal(u.name,load)));return d}
+  function paint(){if(!data)return;const q=(search.value||'').toLowerCase();
+    onW.innerHTML='';const on=data.online.filter(u=>!q||(u.name||'').toLowerCase().includes(q));on.length?on.forEach(u=>onW.append(row(u,true))):onW.append(xaT('p','note','Nobody connected.'));
+    allW.innerHTML='';const all=data.all.filter(u=>!q||u.name.toLowerCase().includes(q));all.length?all.slice(0,500).forEach(u=>allW.append(row(u,false))):allW.append(xaT('p','note','No accounts match.'))}
+  load()}
+
+function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const owner=!!(ACC.info&&ACC.info.owner);
+  const AD=(a,o)=>ACC.req({t:'admin.'+a,name,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
+  b.append(xaT('h2',null,name));const info=el('div');b.append(info);
+  const line=(k,v)=>{const d=el('div','uline');d.append(xaT('span','uk',k),xaT('span','uv',String(v)));return d};
+  const lbl=t=>xaT('div','ulbl',t);
+  function done(r){if(r&&r.ok){toast('Done');refresh();if(after)after()}return r}
+  async function refresh(){const r=await ACC.req({t:'admin.lookup',name});info.innerHTML='';if(!r.ok){info.append(xaT('p','note',r.err||'Not found'));return}const u=r.u;
+    const meta=el('div','umeta');meta.append(line('Coins',nfmt(u.coins)),line('XP',nfmt(u.xp)),line('Rank',u.staff||'player'),line('Joined',new Date(u.created).toLocaleDateString()),line('Last seen',u.seen?timeAgo(u.seen):'—'),line('Friends',u.friends),line('Invites',u.invited||0));
+    if(u.online)meta.append(line('Status','online'+(u.ip?(' · '+u.ip):'')));if(u.dev)meta.append(line('Device',String(u.dev).slice(0,18)+'…'));if(u.ref)meta.append(line('Invite code',u.ref));if(u.refBy)meta.append(line('Invited by',u.refBy));
+    if(u.titles&&u.titles.length)meta.append(line('Titles',u.titles.join(', ')+(u.title?(' (wearing '+u.title+')'):'')));
+    info.append(meta);
+    if(u.flagged){const f=xaT('div','ualert','⚑ Flagged: '+u.flagged);info.append(f)}
+    if(u.ban){info.append(xaT('div','ualert','⛔ Banned '+(u.perm?'permanently':('until '+new Date(u.ban).toLocaleString()))+' · '+(u.banCat||'')+' — '+(u.banReason||'')))}
+    const acts=el('div','uacts');
+    if(owner){const ci=xaInp('Amount','120px'),r1=el('div','row');r1.append(ci,xaBtn('Add coins',()=>AD('coins',{amount:+ci.value||0,mode:'add'}).then(done)),xaBtn('Set coins',()=>AD('coins',{amount:+ci.value||0,mode:'set'}).then(done)));acts.append(lbl('Coins'),r1);
+      const xi=xaInp('XP','120px'),r2=el('div','row');r2.append(xi,xaBtn('Set XP / level',()=>AD('setxp',{xp:+xi.value||0}).then(done)));acts.append(lbl('XP'),r2);
+      const ti=xaInp('Title text','160px'),r3=el('div','row');r3.append(ti,xaBtn('Grant',()=>AD('title',{title:ti.value.trim()}).then(done)),xaBtn('Remove',()=>AD('title',{title:ti.value.trim(),remove:true}).then(done)));acts.append(lbl('Titles'),r3)}
+    const br=el('div','row');
+    if(u.ban)br.append(xaBtn('Unban',()=>AD('ban',{on:false}).then(done),'gold'));
+    else{const rs=xaInp('Ban reason','180px');const sel=el('select','num');['Cheating','Harassment','Inappropriate language','Scamming','Spam','Ban evasion','Other'].forEach(c=>{const o=el('option');o.value=c;o.textContent=c;sel.append(o)});
+      br.append(sel,rs,xaBtn('1 day',()=>AD('ban',{on:true,hours:24,cat:sel.value,reason:rs.value}).then(done)),xaBtn('7 days',()=>AD('ban',{on:true,hours:168,cat:sel.value,reason:rs.value}).then(done)),xaBtn('Forever',()=>{if(confirm('Permanently ban '+name+'?'))AD('ban',{on:true,hours:0,perm:true,cat:sel.value,reason:rs.value}).then(done)},''))}
+    acts.append(lbl('Ban'),br);
+    const mr=el('div','row');mr.append(xaBtn('Force sign-out',()=>AD('signout').then(done)),xaBtn('Kick + 10m IP block',()=>AD('kick',{ban:true}).then(done)));if(u.flagged)mr.append(xaBtn('Clear flag',()=>AD('unflag').then(done)));acts.append(lbl('Session'),mr);
+    if(owner){const dr=el('div','row');dr.append(xaBtn('Device ban',()=>{if(confirm('Device-ban '+name+"? They can't make new accounts from that device."))AD('devban',{}).then(done)}),xaBtn('Remove device ban',()=>AD('devban',{remove:true}).then(done)));acts.append(lbl('Device'),dr)}
+    info.append(acts)}
+  refresh()})}
+
+function xAdminControl(body,box,btn,inp){
+  const mp=box('Maintenance mode');body.append(mp);mp.append(xaT('p','note','When on, only staff can sign in or play. Everyone else sees your message.'));
+  const msg=inp('Maintenance message','100%');msg.style.width='100%';const st=xaT('p','note','');
+  const row1=el('div','row');const onB=xaBtn('Turn ON',()=>xaFX('adm.maint',{v:true,msg:msg.value.trim()}).then(syn),'gold'),offB=xaBtn('Turn OFF',()=>xaFX('adm.maint',{v:false}).then(syn));row1.append(onB,offB);
+  mp.append(msg,row1,st);
+  function syn(r){if(r&&r.ok){st.textContent='Maintenance is '+(r.maint?'ON':'off')+'.';if(r.msg&&!msg.value)msg.value=r.msg}return r}
+  xaFX('adm.maint',{}).then(r=>{if(r.ok){msg.value=r.msg||'';st.textContent='Maintenance is '+(r.maint?'ON':'off')+'.'}});
+
+  const ap=box('Announcement popup');body.append(ap);ap.append(xaT('p','note','Shows a banner to everyone on every screen for a few seconds.'));
+  const at=inp('Announcement text','100%');at.style.width='100%';const asec=xaInp('Seconds (5-60)','120px');asec.value='15';
+  ap.append(at);const ar=el('div','row');ar.append(asec,xaBtn('Broadcast',()=>{xaAD('announce',{text:at.value.trim(),secs:+asec.value||15}).then(r=>{if(r.ok){toast('Announced');at.value=''}})},'gold'));ap.append(ar);
+
+  const cp=box('Global chat');body.append(cp);cp.append(xaT('p','note','Clear a channel or set a slow mode (seconds between messages; 0 = off). Staff are exempt from slow mode.'));
+  const ch=inp('Channel (e.g. general)','200px');ch.value='general';const sec=xaInp('Slow seconds','120px');sec.value='0';
+  const cr=el('div','row');cr.append(ch,sec,xaBtn('Apply slow mode',()=>xaFX('adm.slow',{ch:ch.value.trim(),secs:+sec.value||0}).then(r=>{if(r.ok)toast('Slow mode updated')})),xaBtn('Clear this channel',()=>{if(confirm('Clear all messages in #'+ch.value.trim()+'?'))xaAD('clear',{ch:ch.value.trim()}).then(r=>{if(r.ok)toast('Channel cleared')})}));cp.append(cr);
+
+  const np=box('Flagged-name watch list');body.append(np);np.append(xaT('p','note','New accounts whose name contains a BAN keyword are device-banned on sight. FLAG keywords just mark the account in Users. Match is case-insensitive and anywhere in the name.'));
+  const banWrap=el('div'),flagWrap=el('div');const bi=xaInp('Add ban keyword','160px'),fi=xaInp('Add flag keyword','160px');
+  np.append(xaT('div','ulbl','Ban keywords (device-ban)'),banWrap,el('div','row'),bi,xaBtn('Add ban keyword',()=>{if(bi.value.trim())xaFX('adm.namewords',{which:'ban',add:bi.value.trim()}).then(paintW)}));
+  np.append(xaT('div','ulbl','Flag keywords (just flag)'),flagWrap,fi,xaBtn('Add flag keyword',()=>{if(fi.value.trim())xaFX('adm.namewords',{which:'flag',add:fi.value.trim()}).then(paintW)}));
+  function chips(wrap,arr,which){wrap.innerHTML='';if(!arr||!arr.length){wrap.append(xaT('span','note','(none)'));return}arr.forEach(w=>{const c=el('span','xchip');c.textContent=w+'  ✕';c.title='Remove';c.onclick=()=>xaFX('adm.namewords',{which,remove:w}).then(paintW);wrap.append(c)})}
+  function paintW(r){if(r&&r.ok){chips(banWrap,r.ban,'ban');chips(flagWrap,r.flag,'flag');bi.value='';fi.value=''}return r}
+  xaFX('adm.namewords',{}).then(paintW);
+}
+
+function xAdminContent(body,box,btn,inp){
+  const gp=box('Games');body.append(gp);gp.append(xaT('p','note','Hide games from the library, or add your own by URL. Changes apply to everyone right away.'));
+  const gname=xaInp('Game name','180px'),gurl=xaInp('https://… game URL','240px'),gcat=xaInp('Category','120px'),gthumb=xaInp('Thumb URL (optional)','200px');
+  const ar=el('div','row');ar.style.flexWrap='wrap';ar.append(gname,gurl,gcat,gthumb,xaBtn('Add game',()=>{xaFX('adm.games',{act:'add',name:gname.value.trim(),url:gurl.value.trim(),cat:gcat.value.trim(),thumb:gthumb.value.trim()}).then(r=>{if(r.ok){toast('Game added');gname.value=gurl.value=gthumb.value='';loadGames()}})},'gold'));gp.append(ar);
+  const search=inp('Filter games…','220px');gp.append(search);const list=el('div','gadmin');gp.append(list);search.oninput=()=>renderGames();
+  let games=[],hide=[],custom=[];
+  function loadGames(){fetch('/games.json').then(r=>r.json()).then(j=>{games=j.games||[];xaFX('adm.games',{}).then(r=>{if(r.ok){hide=r.hide||[];custom=r.add||[]}renderGames()})}).catch(()=>{list.innerHTML='';list.append(xaT('p','note','Could not load the game list.'))})}
+  function renderGames(){list.innerHTML='';const q=(search.value||'').toLowerCase();const hs=new Set(hide);const cu=new Set(custom.map(c=>c.id));
+    games.filter(g=>!q||g.name.toLowerCase().includes(q)).slice(0,400).forEach(g=>{const d=el('div','urow');const g2=el('div','grow');const nm=el('b');nm.textContent=g.name;if(cu.has(g.id))nm.append(xaT('span','rl',' CUSTOM'));if(hs.has(g.id))nm.append(xaT('span','uban',' hidden'));g2.append(nm,xaT('small',null,g.cat||''));d.append(g2);
+      if(hs.has(g.id))d.append(xaBtn('Show',()=>xaFX('adm.games',{act:'show',id:g.id}).then(r=>{if(r.ok){hide=r.hide;renderGames()}})));
+      else d.append(xaBtn('Hide',()=>xaFX('adm.games',{act:'hide',id:g.id}).then(r=>{if(r.ok){hide=r.hide;renderGames()}})));
+      if(cu.has(g.id))d.append(xaBtn('Delete',()=>xaFX('adm.games',{act:'remove',id:g.id}).then(r=>{if(r.ok){custom=r.add;loadGames()}})));list.append(d)})}
+  loadGames();
+
+  const cp=box('Daily chest odds & rewards');body.append(cp);cp.append(xaT('p','note','Per rarity: common → godly. Start weights pick the chest you get; upgrade % is the chance each tap bumps it up a tier.'));
+  const cwrap=el('div');cp.append(cwrap);const RN=['Common','Uncommon','Rare','Epic','Legendary','Godly'];let cfg=null,def=null;
+  function chestEditor(){cwrap.innerHTML='';const tbl=el('div','chestcfg');
+    const mk=(label,key,n,pct)=>{const rrow=el('div','ccrow');rrow.append(xaT('div','cck',label));for(let i=0;i<n;i++){const v=el('input','num');v.style.width='64px';v.value=cfg[key][i];v.dataset.key=key;v.dataset.i=i;rrow.append(v)}tbl.append(rrow)};
+    const head=el('div','ccrow');head.append(xaT('div','cck',''));RN.slice(0,6).forEach(n=>head.append(xaT('div','cch',n)));tbl.append(head);
+    mk('Start weight','startW',6);mk('Upgrade % (taps 1-5, by current tier)','up',5);mk('Coins (base)','coinBase',6);mk('Coins (+random up to)','coinSpan',6);mk('Title chance 0-1','titleC',6);mk('Color chance 0-1','colorC',6);
+    cwrap.append(tbl);const r=el('div','row');r.append(xaBtn('Save chest config',()=>{const next={startW:[],up:[],coinBase:[],coinSpan:[],titleC:[],colorC:[]};tbl.querySelectorAll('input').forEach(i=>next[i.dataset.key][+i.dataset.i]=+i.value||0);xaFX('adm.chestcfg',{cfg:next}).then(z=>{if(z.ok){toast('Chest config saved');cfg=z.cfg&&Object.keys(z.cfg).length?z.cfg:def}})},'gold'),xaBtn('Reset to default',()=>{cfg=JSON.parse(JSON.stringify(def));chestEditor()}));cwrap.append(r)}
+  xaFX('adm.chestcfg',{}).then(r=>{if(r.ok){def=r.def;cfg=r.cfg&&r.cfg.startW?r.cfg:JSON.parse(JSON.stringify(r.def));chestEditor()}});
+
+  const pp=box('Canvas color prices');body.append(pp);pp.append(xaT('p','note','Set what each premium canvas color costs. Blank/0 restores the default.'));
+  const pwrap=el('div');pp.append(pwrap);
+  function loadPrices(){xaFX('adm.price',{}).then(r=>{if(!r.ok)return;pwrap.innerHTML='';(r.colors||[]).forEach(c=>{const d=el('div','urow');const g=el('div','grow');g.append(xaT('b',null,c.name),xaT('small',null,'default '+c.base));const i=el('input','num');i.style.width='100px';i.value=c.price;d.append(g,i,xaBtn('Set',()=>xaFX('adm.price',{id:c.id,price:+i.value||0}).then(z=>{if(z.ok)toast('Price updated')})),xaBtn('Default',()=>xaFX('adm.price',{id:c.id,price:-1}).then(z=>{if(z.ok){toast('Reset');loadPrices()}})));pwrap.append(d)})})}
+  loadPrices();
+}
+
+function xAdminAnalytics(body,box,btn,inp){const p=box('Analytics');body.append(p);const sum=el('div');p.append(sum);p.append(xaBtn('Refresh',load));
+  const tiles=el('div','antiles');p.append(tiles);const chartsW=el('div');p.append(chartsW);const playW=el('div');p.append(xaT('h3',null,'Most played games'),playW);
+  function tile(k,v){const d=el('div','antile');d.append(xaT('div','anv',nfmt(v)),xaT('div','ank',k));return d}
+  function bars(title,rows,key){const w=el('div','anchart');w.append(xaT('h3',null,title));const max=Math.max(1,...rows.map(r=>r[key]));const g=el('div','anbars');rows.forEach(r=>{const col=el('div','anbar');const fill=el('div','anfill');fill.style.height=Math.round((r[key]/max)*100)+'%';fill.title=r[key]+'';col.append(fill,xaT('span','anlabel',r.d));g.append(col)});w.append(g);return w}
+  function load(){xaFX('adm.analytics',{}).then(r=>{if(!r.ok)return;sum.textContent='';tiles.innerHTML='';
+    tiles.append(tile('Signed in now',r.online),tile('Connections',r.conns),tile('Accounts',r.total),tile('Coins in economy',r.coins),tile('Active 24h',r.active.d1),tile('Active 7d',r.active.d7),tile('Active 30d',r.active.d30),tile('New 7d',r.signups.d7));
+    chartsW.innerHTML='';chartsW.append(bars('New signups (14 days)',r.days,'signups'),bars('Games opened (14 days)',r.days,'plays'));
+    playW.innerHTML='';if(!r.plays||!r.plays.length)playW.append(xaT('p','note','No plays recorded yet.'));else r.plays.forEach((g,i)=>{const d=el('div','urow');d.append(xaT('span','lbr','#'+(i+1)),xaT('div','grow',''));d.lastChild.textContent=g.name;d.append(xaT('span','lbc',nfmt(g.n)))})})}
+  load()}
 
 /* XMOD-JS-END */
 setUser();drawLv();setCoins(coins);xFrame();go('games');xIntro();INTEG.start();CLOAK.apply();libLoad();

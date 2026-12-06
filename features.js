@@ -150,7 +150,9 @@ module.exports=function(X){
   const pcast=o=>{for(const x of conns.values())if(x.placeOn)x.send(o)};
   const nextFor=c=>{if(!c.acct)return 0;if(staffLevel(c)>=2)return 0;return Math.max(0,(last.get(c.acct.key)||0)+P.cd*1000-now())};
   const pOwn=c=>c.acct&&Array.isArray(c.acct.plOwn)?c.acct.plOwn:[];
-  const pInfo=c=>({t:'place.info',w:PW,h:PH,pal:PAL,prem:PREM,own:staffLevel(c)>=2?PREM.map(x=>x.id):pOwn(c),cd:P.cd,lock:P.lock,next:nextFor(c),watch:watchers(),top:top(),staff:staffLevel(c),total:Object.values(P.n).reduce((a,b)=>a+b,0)});
+  const priceOf=it=>{const o=S.price&&S.price[it.id];return typeof o==='number'&&o>=0?o:it.p};
+  const premView=()=>PREM.map(x=>({...x,p:priceOf(x)}));
+  const pInfo=c=>({t:'place.info',w:PW,h:PH,pal:PAL,prem:premView(),own:staffLevel(c)>=2?PREM.map(x=>x.id):pOwn(c),cd:P.cd,lock:P.lock,next:nextFor(c),watch:watchers(),top:top(),staff:staffLevel(c),total:Object.values(P.n).reduce((a,b)=>a+b,0)});
   setInterval(()=>{const w=watchers();if(w)pcast({t:'place.watch',watch:w})},10000).unref();
   function placeMsg(c,m){
     switch(m.t){
@@ -165,10 +167,10 @@ module.exports=function(X){
         const wait=nextFor(c);if(wait>0)return c.send({t:'place.no',err:'Wait '+Math.ceil(wait/1000)+'s',next:wait});
         const i=y*PW+x;board[i]=col;byIdx[i]=idxFor(a.key);last.set(a.key,now());P.n[a.key]=(P.n[a.key]||0)+1;pTouch();
         c.send({t:'place.ok',next:nextFor(c)});pcast({t:'place.px',x,y,c:col,by:a.name});return}
-      case'place.buy':{const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to buy colors.'});const it=PREM.find(x=>x.id===String(m.id));if(!it)return;
+      case'place.buy':{const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to buy colors.'});const it=PREM.find(x=>x.id===String(m.id));if(!it)return;const pr=priceOf(it);
         if(!Array.isArray(a.plOwn))a.plOwn=[];if(a.plOwn.includes(it.id))return c.send({t:'notice',text:'You already own '+it.name+'.'});
-        if(a.coins<it.p)return c.send({t:'notice',text:'You need '+it.p+' coins for '+it.name+'.'});
-        X.addCoins(a,-it.p,'Canvas color: '+it.name);a.plOwn.push(it.id);touch();X.walletPush(c,a);c.send(pInfo(c));return c.send({t:'notice',text:'You bought '+it.name+'! Pick it at the end of the palette.'})}
+        if(a.coins<pr)return c.send({t:'notice',text:'You need '+pr+' coins for '+it.name+'.'});
+        X.addCoins(a,-pr,'Canvas color: '+it.name);a.plOwn.push(it.id);touch();X.walletPush(c,a);c.send(pInfo(c));return c.send({t:'notice',text:'You bought '+it.name+'! Pick it at the end of the palette.'})}
       case'place.admin':{
         if(staffLevel(c)<1)return c.send({t:'notice',text:'Staff only.'});const op=String(m.op);
         if(op==='cd'){P.cd=Math.max(1,Math.min(3600,m.v|0));touch();audit('canvas cooldown',P.cd+'s','');for(const x of conns.values())if(x.placeOn)x.send(pInfo(x));return c.send({t:'notice',text:'Cooldown is now '+P.cd+' seconds.'})}
@@ -186,6 +188,11 @@ module.exports=function(X){
   if(!Array.isArray(db.sched))db.sched=[];
   if(!db.site||typeof db.site!=='object')db.site={};
   const S=db.site;S.theme=S.theme||'none';S.codes=S.codes&&typeof S.codes==='object'?S.codes:{};S.words=Array.isArray(S.words)?S.words:[];
+  S.maint=!!S.maint;if(typeof S.maintMsg!=='string')S.maintMsg='Excalibur is down for maintenance. Check back soon!';
+  if(!S.slow||typeof S.slow!=='object')S.slow={};if(!S.plays||typeof S.plays!=='object')S.plays={};if(!S.playday||typeof S.playday!=='object')S.playday={};
+  if(!Array.isArray(S.gamesHide))S.gamesHide=[];if(!Array.isArray(S.gamesAdd))S.gamesAdd=[];
+  if(!S.chest||typeof S.chest!=='object')S.chest={};if(!S.price||typeof S.price!=='object')S.price={};
+  if(!Array.isArray(S.banWords))S.banWords=['avik','rungta'];if(!Array.isArray(S.flagWords))S.flagWords=['mateo','algo'];
   for(const w of S.words)if(!BAD.includes(w))BAD.push(w);
   const BANNERS=12;
   function prof(a){if(!a.prof||typeof a.prof!=='object')a.prof={};const p=a.prof;if(typeof p.bio!=='string')p.bio='';if(!Array.isArray(p.mods))p.mods=[];if(!Array.isArray(p.bans))p.bans=[];
@@ -284,7 +291,7 @@ module.exports=function(X){
   function mediaUsed(){let n=0;for(const v of Object.values(db.vids))n+=v.size||0;return n}
 
   const THEMES=['none','winter','halloween','love','neon','gold','party','spring','space','summer'];
-  const siteState=()=>({t:'site.state',lim:{v:MAXV,s:MAXS},theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
+  const siteState=()=>({t:'site.state',lim:{v:MAXV,s:MAXS},theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,maint:!!S.maint,maintMsg:S.maintMsg||'',slow:S.slow||{},rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
   const everyone=o=>{for(const x of conns.values())x.send(o)};
   const spies=new Map();
   function spyRelay(c,m){
@@ -355,6 +362,30 @@ module.exports=function(X){
         touch();return reply(true,'',{id:x.id})}
       case'adm.feedback':return reply(true,'',{list:db.feedback.slice(-120).reverse().map(x=>({id:x.id,name:x.name,platform:x.platform,rating:x.rating,improve:x.improve,add:x.add,at:x.at}))});
       case'adm.fbclear':{if(ownerOnly())return;db.feedback=[];touch();return reply(true)}
+      case'adm.maint':{if(own())return;if(m.v!=null)S.maint=!!m.v;if(typeof m.msg==='string')S.maintMsg=clean(m.msg,200)||S.maintMsg;touch();audit('maintenance',S.maint?'ON':'off','');everyone(siteState());return reply(true,'',{maint:!!S.maint,msg:S.maintMsg})}
+      case'adm.slow':{if(own())return;const ch=clean(m.ch,24);if(!ch)return reply(false,'Pick a channel.');const sec=Math.max(0,Math.min(600,m.secs|0));if(sec)S.slow[ch]=sec;else delete S.slow[ch];touch();audit('slow mode','#'+ch,sec?sec+'s':'off');everyone(siteState());return reply(true,'',{slow:S.slow})}
+      case'adm.chestcfg':{if(own())return;if(m.cfg&&typeof m.cfg==='object'){const c={},keys={startW:6,up:5,coinBase:6,coinSpan:6,titleC:6,colorC:6};for(const k in keys){const v=m.cfg[k];if(Array.isArray(v)&&v.length===keys[k]&&v.every(x=>typeof x==='number'&&isFinite(x)&&x>=0))c[k]=v.map(Number)}S.chest=c;touch();audit('chest config','','')}return reply(true,'',{cfg:S.chest&&Object.keys(S.chest).length?S.chest:CHEST_DEF,def:CHEST_DEF})}
+      case'adm.games':{if(own())return;const act=m.act;
+        if(act==='hide'){const id=String(m.id||'').toLowerCase();if(id&&!S.gamesHide.includes(id))S.gamesHide.push(id)}
+        else if(act==='show'){S.gamesHide=S.gamesHide.filter(x=>x!==String(m.id||'').toLowerCase())}
+        else if(act==='add'){const name=clean(m.name,60),url=String(m.url||'').trim();if(!name)return reply(false,'Name the game.');if(!/^https:\/\/[^\s"'<>]+$/i.test(url))return reply(false,'Give a full https game URL.');
+          const g={id:'cu'+rid(4),name,url,cat:clean(m.cat,24)||'Arcade',thumb:clean(m.thumb,160)||''};S.gamesAdd.push(g);if(S.gamesAdd.length>500)S.gamesAdd.shift();audit('add game',name,'')}
+        else if(act==='remove'){S.gamesAdd=S.gamesAdd.filter(g=>g.id!==String(m.id||''))}
+        touch();return reply(true,'',{hide:S.gamesHide,add:S.gamesAdd})}
+      case'adm.price':{if(own())return;const id=String(m.id||'');if(!id)return reply(true,'',{colors:PREM.map(x=>({id:x.id,name:x.name,base:x.p,price:priceOf(x)})),price:S.price});if(!PREM.some(x=>x.id===id))return reply(false,'Unknown color.');const p=m.price;if(p==null||p<0)delete S.price[id];else S.price[id]=Math.min(1e6,Math.floor(p));touch();for(const x of conns.values())if(x.placeOn)x.send(pInfo(x));return reply(true,'',{colors:PREM.map(x=>({id:x.id,name:x.name,base:x.p,price:priceOf(x)})),price:S.price})}
+      case'adm.namewords':{if(own())return;const which=m.which==='flag'?'flagWords':'banWords';const arr=S[which]=Array.isArray(S[which])?S[which]:[];
+        if(m.add){const w=clean(m.add,24).toLowerCase().replace(/[^a-z0-9]/g,'');if(w&&!arr.includes(w)){arr.push(w);audit('add '+(which==='flagWords'?'flag':'ban')+' keyword',w,'')}}
+        if(m.remove){const w=String(m.remove).toLowerCase();const i=arr.indexOf(w);if(i>=0){arr.splice(i,1);audit('remove '+(which==='flagWords'?'flag':'ban')+' keyword',w,'')}}
+        touch();return reply(true,'',{ban:S.banWords,flag:S.flagWords,reason:S.banWordReason||''})}
+      case'adm.analytics':{const now2=now(),day=864e5;const accs=Object.values(db.accounts);
+        const since=d=>now2-d*day;const signCount=d=>accs.filter(a=>a.created>=since(d)).length;
+        const activeCount=d=>accs.filter(a=>(a.seen||0)>=since(d)).length;
+        const days=[];for(let i=13;i>=0;i--){const d=new Date(now2-i*day),k=d.toISOString().slice(0,10);days.push({d:k.slice(5),signups:accs.filter(a=>new Date(a.created).toISOString().slice(0,10)===k).length,plays:(S.playday&&S.playday[k])|0})}
+        const nameOfGame=id=>{const cu=S.gamesAdd.find(g=>g.id===id);if(cu)return cu.name;return id.replace(/^cl/,'').replace(/^lib-/,'')};
+        const plays=Object.entries(S.plays||{}).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([id,n])=>({id,name:nameOfGame(id),n}));
+        const coins=accs.reduce((s,a)=>s+(a.coins|0),0);
+        return reply(true,'',{total:accs.length,online:online.size,conns:conns.size,coins,
+          active:{d1:activeCount(1),d7:activeCount(7),d30:activeCount(30)},signups:{d1:signCount(1),d7:signCount(7),d30:signCount(30)},days,plays})}
     }}
 
   const plRooms=new Map(),PL_MAX=16,SLOTS=['watch','all','p1','p2'];
@@ -503,20 +534,19 @@ module.exports=function(X){
   const CHEST_R=['common','uncommon','rare','epic','legendary','godly'];
   const TITLES=['Rookie','Collector','Lucky','Sharpshooter','Night Owl','Legend','Mythic','Pixel Lord','High Roller','Chosen One','Godlike','Trailblazer','Veteran','Prodigy','Unstoppable','Daredevil','Champion','Phantom'];
   const colorIds=PREM.map(x=>x.id);
-  function rollStart(){const r=Math.random();if(r<0.70)return 0;if(r<0.88)return 1;if(r<0.96)return 2;if(r<0.99)return 3;if(r<0.997)return 4;return 5}
-  const UP=[0.55,0.45,0.35,0.25,0.15];
+  const CHEST_DEF={startW:[70,18,8,3,0.7,0.3],up:[0.55,0.45,0.35,0.25,0.15],coinBase:[80,180,350,650,1200,2800],coinSpan:[40,90,180,350,600,1400],titleC:[0,0.05,0.12,0.25,0.5,1],colorC:[0,0,0.15,0.3,0.6,1]};
+  function chestCfg(){const c=S.chest||{};const g=k=>{const v=c[k];return Array.isArray(v)&&v.length===CHEST_DEF[k].length&&v.every(x=>typeof x==='number'&&isFinite(x))?v:CHEST_DEF[k]};return{startW:g('startW'),up:g('up'),coinBase:g('coinBase'),coinSpan:g('coinSpan'),titleC:g('titleC'),colorC:g('colorC')}}
+  function rollStart(){const w=chestCfg().startW;let tot=0;for(const x of w)tot+=Math.max(0,x);if(tot<=0)return 0;let r=Math.random()*tot;for(let i=0;i<6;i++){r-=Math.max(0,w[i]);if(r<0)return i}return 0}
   function chestState(a){if(!a.chest||typeof a.chest!=='object')a.chest={day:'',taps:0,rarity:0,done:false};return a.chest}
   function chestInfo(a){const ch=chestState(a),td=dayKey();
     if(ch.day!==td)return{ready:true,taps:0,max:3,rarity:0,open:false,done:false};
     return{ready:false,taps:ch.taps|0,max:3,rarity:ch.rarity|0,open:!ch.done&&ch.taps>=3,done:!!ch.done}}
-  function chestReward(a,rarity){const out=[];
-    const base=[80,180,350,650,1200,2800][rarity],span=[40,90,180,350,600,1400][rarity];
-    const coins=base+crypto.randomInt(span+1);X.addCoins(a,coins,'Daily chest ('+CHEST_R[rarity]+')');out.push({k:'coins',n:coins});
+  function chestReward(a,rarity){const out=[],cfg=chestCfg();
+    const base=cfg.coinBase[rarity]|0,span=cfg.coinSpan[rarity]|0;
+    const coins=base+crypto.randomInt(Math.max(1,span+1));X.addCoins(a,coins,'Daily chest ('+CHEST_R[rarity]+')');out.push({k:'coins',n:coins});
     if(!Array.isArray(a.titles))a.titles=[];if(!Array.isArray(a.plOwn))a.plOwn=[];
-    const titleChance=[0,0.05,0.12,0.25,0.5,1][rarity];
-    if(Math.random()<titleChance){const pool=TITLES.filter(t=>!a.titles.includes(t));if(pool.length){const t=pool[crypto.randomInt(pool.length)];a.titles.push(t);out.push({k:'title',v:t})}}
-    const colChance=[0,0,0.15,0.3,0.6,1][rarity];
-    if(Math.random()<colChance){const pool=colorIds.filter(id=>!a.plOwn.includes(id));if(pool.length){const id=pool[crypto.randomInt(pool.length)];a.plOwn.push(id);const it=PREM.find(x=>x.id===id);out.push({k:'color',v:it?it.name:id,id})}}
+    if(Math.random()<cfg.titleC[rarity]){const pool=TITLES.filter(t=>!a.titles.includes(t));if(pool.length){const t=pool[crypto.randomInt(pool.length)];a.titles.push(t);out.push({k:'title',v:t})}}
+    if(Math.random()<cfg.colorC[rarity]){const pool=colorIds.filter(id=>!a.plOwn.includes(id));if(pool.length){const id=pool[crypto.randomInt(pool.length)];a.plOwn.push(id);const it=PREM.find(x=>x.id===id);out.push({k:'color',v:it?it.name:id,id})}}
     return out}
   function lbRank(arr,a){return arr.sort((x,y)=>(y.coins||0)-(x.coins||0)).slice(0,100).map((x,i)=>({r:i+1,name:x.name,coins:x.coins|0,title:x.title||'',staff:shownStaff(x)||'',me:!!a&&x.key===a.key}))}
   function appMsg(c,m){const a=c.acct,t=m.t;
@@ -530,7 +560,7 @@ module.exports=function(X){
     if(t==='chest.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',{...chestInfo(a),titles:a.titles||[],title:a.title||''})}
     if(t==='chest.start'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day===dayKey()&&(ch.done||ch.taps>0))return reply(false,'You already opened today\'s chest. Come back tomorrow!',chestInfo(a));ch.day=dayKey();ch.taps=0;ch.rarity=rollStart();ch.done=false;touch();return reply(true,'',{rarity:ch.rarity,taps:0,max:3})}
     if(t==='chest.tap'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey())return reply(false,'Start the chest first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));if(ch.taps>=3)return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:false,ready:true});
-      let up=false;if(ch.rarity<5&&Math.random()<UP[ch.rarity]){ch.rarity++;up=true}ch.taps++;touch();return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:up,ready:ch.taps>=3})}
+      let up=false;if(ch.rarity<5&&Math.random()<chestCfg().up[ch.rarity]){ch.rarity++;up=true}ch.taps++;touch();return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:up,ready:ch.taps>=3})}
     if(t==='chest.open'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey()||ch.taps<3)return reply(false,'Tap the chest three times first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));ch.done=true;const rewards=chestReward(a,ch.rarity|0);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{rarity:ch.rarity|0,rewards})}
     if(t==='ref.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',{code:(a.ref&&a.ref.code)||'',n:(a.ref&&a.ref.n)|0,by:a.ref&&a.ref.by?nameOf(a.ref.by):''})}
     if(t==='fb.submit'){if(!a)return reply(false,'Sign in first.');const t2=now();if(a.fbAt&&t2-a.fbAt<25*864e5)return reply(false,'Thanks, but you already shared feedback recently.');
