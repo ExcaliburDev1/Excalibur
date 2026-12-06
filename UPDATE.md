@@ -120,3 +120,18 @@ Device bans block new sign-ups and logins from that device (staff exempt). Persi
 
 ## Responsive top bar
 The top bar now scrolls sideways instead of overflowing, so coins, the online count and your profile stay reachable on any screen size. The coin balance is width-capped so a big number can't push your profile off-screen.
+
+---
+
+# Update 4 — 750+ more games (Retro Bowl and the rest of the ScrollHub library)
+
+Pulled the game catalog from the ScrollHub source and added **753 new games** that weren't already in the library — Retro Bowl, Retro Bowl College, Tomb of the Mask, Snow Rider 3D, Buckshot Roulette, and hundreds more. The library now lists ~1,359 games.
+
+**How they load.** These games are hosted externally (the "semag" pack). Excalibur's player normally downloads a game's page straight from its host, but that only works when the host allows cross-origin requests (jsDelivr does). The new host doesn't, so there's now a small same-origin helper (`/gfetch`): when the direct download is blocked, the player fetches the game's page through Excalibur's server instead, then runs it sandboxed as before. The helper only fetches URLs that are actually in your game list — it validates against the library and blocks private/internal addresses, so it can't be used as an open web proxy.
+
+**Thumbnails.** Game thumbnails can now be full URLs (the new games use the host's own icons), alongside the existing local `webgames/…` thumbnails.
+
+**Notes / caveats.**
+- The new games stream from `gospel.newcovenant-teaching.org`. If that host ever goes down or blocks the server, those games won't load (the built-in and Nexora-CDN games are unaffected). If you'd rather not depend on it, the long-term option is to self-host the game files — tell me and I'll set that up.
+- A game that itself calls out to its own servers (online leaderboards, etc.) may have those calls blocked by the sandbox; self-contained games like Retro Bowl (which save locally) play fine.
+- First load of each new game is fetched through your server and then cached for 10 minutes, so repeat plays are fast and light.

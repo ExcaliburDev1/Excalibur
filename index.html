@@ -3505,7 +3505,7 @@ async function libLoad(){
   if(!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('/games.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
     for(const x of j.games||[]){if(GAMES.some(g=>g.id==='lib-'+x.id))continue;
-      GAMES.push({id:'lib-'+x.id,libId:x.id,price:0,name:x.name,cat:x.cat||'Arcade',desc:x.desc||'',src:x.url?'/play.html?id='+encodeURIComponent(x.id)+'&u='+encodeURIComponent(x.url):'/'+x.path,web:!!x.url,thumb:x.thumb?'/'+x.thumb:'',lib:true,hue:(x.name.length*47)%360,tags:x.tags||[]})}
+      GAMES.push({id:'lib-'+x.id,libId:x.id,price:0,name:x.name,cat:x.cat||'Arcade',desc:x.desc||'',src:x.url?'/play.html?id='+encodeURIComponent(x.id)+'&u='+encodeURIComponent(x.url):'/'+x.path,web:!!x.url,thumb:x.thumb?(/^https?:\/\//i.test(x.thumb)?x.thumb:'/'+x.thumb):'',lib:true,hue:(x.name.length*47)%360,tags:x.tags||[]})}
     LIBG.loaded=true;LIBG.err=j.err||'';if(view==='games'||view==='library'||view==='store')render()}catch(e){LIBG.err=String(e.message||e)}}
 
 /* ---------- Tab disguise: your own tab name and icon, kept in this browser ---------- */
