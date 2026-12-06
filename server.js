@@ -1112,11 +1112,16 @@ function serveLib(req,res,p){
     else if(!okTicket(cookieOf(req,ck),pg.id)){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       res.end('<!doctype html><meta charset="utf-8"><title>Locked</title><body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#F4F4F5;font:16px system-ui,sans-serif;text-align:center"><div><h1 style="font-size:22px">This game is in the Store</h1><p style="color:#8F8F98">Buy it with coins on Excalibur, then open it from your Library.</p></div>');return true}}
   const file=path.resolve(LIB,rel);if(!file.startsWith(LIB+path.sep))return false;
-  fs.stat(file,(e,st)=>{
-    if(e){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found')}
+  /* also look one folder in: if a folder holds a same-named subfolder (e.g. webgames/webgames/x.webp), serve from there */
+  const nestRel=parts.length>1?parts[0]+'/'+rel:'';const nestFile=nestRel?path.resolve(LIB,nestRel):'';
+  const serve=(f,st)=>{
     if(st.isDirectory()){if(!p.endsWith('/')){res.writeHead(301,{Location:p+'/'});return res.end()}
-      const idx=path.join(file,'index.html');return fs.stat(idx,(e2,st2)=>{if(e2){res.writeHead(404);return res.end('not found')}sendFile(req,res,idx,st2)})}
-    sendFile(req,res,file,st)});
+      const idx=path.join(f,'index.html');return fs.stat(idx,(e2,st2)=>{if(e2){res.writeHead(404);return res.end('not found')}sendFile(req,res,idx,st2)})}
+    sendFile(req,res,f,st)};
+  fs.stat(file,(e,st)=>{
+    if(!e)return serve(file,st);
+    if(nestFile&&nestFile.startsWith(LIB+path.sep))return fs.stat(nestFile,(e2,st2)=>{if(e2){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found')}serve(nestFile,st2)});
+    res.writeHead(404,{'Content-Type':'text/plain'});res.end('not found')});
   return true}
 const secure=res=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer')};
 const server=http.createServer((req,res)=>{
