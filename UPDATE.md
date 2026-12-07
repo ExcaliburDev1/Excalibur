@@ -218,3 +218,20 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - `/notifytest` (chat command) sends a test notification to your devices and reports the push service's reply. Use it to check alerts.
 - Fixed: alerts are sent as push even when the connection looks open, so a phone that dropped its connection still gets them.
 - A notification is not shown while a Excalibur window is focused; the in-app alert shows there instead.
+
+## Update 13 — admin view and music for players
+
+- Admin "Watch" now uses the same live video connection as livestreams (WebRTC), instead of sending a screenshot every half second. The view is smooth and matches the game.
+- The admin can still click and type into the player's screen when Control is on.
+- Admin music: if the browser blocks sound until the player taps, a "Tap to hear the admin's music" button appears at the top of the page. Tapping it starts the music.
+
+## Update 14 — admin view reverted, admin music plays directly
+
+- The admin Watch view is back to the screenshot viewer. The live video version was removed.
+- Admin music plays on the player's page directly. There is no tap prompt; if the browser blocks it, the music starts on the player's next tap.
+
+## Update 15 — shorts fix and music for everyone online
+
+- Shorts: opening a shared shorts or video link no longer shows the full-screen intro, so the video can be tapped and plays right away.
+- Shorts play with sound. Tapping the short pauses or plays it.
+- Admin: Control panel → "Music for everyone online". Upload an audio file and press "Play for everyone" to play it for every player who is online. "Stop for everyone" ends it.

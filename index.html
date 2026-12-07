@@ -1589,6 +1589,8 @@ body.xmaint-on{overflow:hidden}
 .thcard small{opacity:.7}
 .chlink{background:none;border:0;padding:0;color:#7fb3ff;font:inherit;cursor:pointer;text-decoration:underline}
 
+.spymusic{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2100;border:0;border-radius:999px;padding:10px 18px;background:#F5B700;color:#111;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+
 /* XMOD-CSS-END */
 </style>
 </head>
@@ -2377,7 +2379,7 @@ function renderInfo(v,g){
    ===================================================================== */
 const XI={el:null,done:false};
 function xIntro(){
-  if(store.get('introOff',false)){XI.done=true;return}
+  if(store.get('introOff',false)||/[?&][sv]=/.test(location.search)){XI.done=true;return}
   const seen=store.get('introSeen',false),d=el('div','xintro'+(seen?' quick':''));d.setAttribute('role','dialog');d.setAttribute('aria-label','Excalibur');
   d.innerHTML='<div class="glow"></div><div class="stage"><div class="word" aria-hidden="true"></div><div class="rule"></div><div class="press"><i></i><span></span></div></div>';
   const w=d.querySelector('.word');[...'Excalibur'].forEach((ch,i)=>{const s=el('span');s.textContent=ch;s.style.animationDelay=(seen?.1:.35)+i*(seen?.035:.08)+'s';w.append(s)});
@@ -6034,7 +6036,10 @@ const SPY=(()=>{
     if(ev.k==='pd'){P('pointerdown');M('mousedown')}else if(ev.k==='pm'){P('pointermove');M('mousemove')}else if(ev.k==='pu'){P('pointerup');M('mouseup');if((ev.b|0)===0)M('click')}}
   function fakeBan(on,reason){if(S.ban){S.ban.remove();S.ban=null}if(!on)return;const d=el('div','spyban');const inner=el('div');inner.append(el('div','bh','⛔ You have been banned'));const pp=el('p');pp.textContent=reason?String(reason):'Your account has been suspended for breaking the rules.';inner.append(pp,el('small','','If you think this is a mistake, contact the owner.'));d.append(inner);document.body.append(d);S.ban=d}
   function freeze(on){if(S.freeze){S.freeze.remove();S.freeze=null}if(!on)return;const d=el('div','spyfreeze');d.append(el('div','','❄️ Frozen'));document.body.append(d);S.freeze=d}
-  function playMusic(url){if(S.music){try{S.music.pause()}catch(e){}S.music=null}if(!url)return;try{S.music=new Audio(url);S.music.loop=true;S.music.volume=.75;S.music.play().catch(()=>{})}catch(e){}}
+  function playMusic(url){if(S.music){try{S.music.pause()}catch(e){}S.music=null}if(!url)return;
+    const a=new Audio(url);a.loop=true;a.volume=.75;S.music=a;
+    const retry=()=>{if(S.music!==a){removeEventListener('pointerdown',retry,true);return}a.play().then(()=>removeEventListener('pointerdown',retry,true)).catch(()=>{})};
+    a.play().catch(()=>addEventListener('pointerdown',retry,true))}
   S.watch=name=>{if(S.admin)S.close();XMOD.req({t:'adm.spy',name,on:true}).then(r=>{if(!r.ok)return toast(r.err);openViewer(name)})};
   S.close=()=>{if(!S.admin)return;const n=S.admin.name;XMOD.req({t:'adm.spy',name:n,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
   function openViewer(name){const d=el('div','spyv');d.setAttribute('role','dialog');
@@ -6275,6 +6280,10 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
   refresh()})}
 
 function xAdminControl(body,box,btn,inp){
+  {const mb=box('Music for everyone online');body.append(mb);mb.append(xaT('p','note','Plays this audio for every player who is online right now. If a browser blocks sound, it starts on that player\'s next tap.'));
+    const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.style.maxWidth='240px';
+    const mr=el('div','row');mr.append(mf,xaBtn('Play for everyone',()=>{const f=mf.files[0];if(!f)return toast('Pick an audio file first');if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');XMOD.req({t:'adm.musicall',url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start')))})}),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))));
+    mb.append(mr)}
   {const ai=box('App icon');body.append(ai);ai.append(xaT('p','note','The icon for the browser tab and the home screen. Upload a square PNG, JPEG or WebP at 512 by 512 or larger. Reset brings back the sword.'));
     const af=document.createElement('input');af.type='file';af.accept='image/png,image/jpeg,image/webp';af.style.maxWidth='240px';
     const row=el('div','row');row.append(af,xaBtn('Upload icon',()=>{const f=af.files[0];if(!f)return toast('Pick an image first');upload('/api/app-icon',f).then(r=>toast(r.ok?'App icon saved. Reopen the app to see it.':(r.err||'Could not save')))}),xaBtn('Reset to sword',()=>{if(!confirm('Go back to the sword icon?'))return;upload('/api/app-icon/reset',new Blob([])).then(r=>toast(r.ok?'Back to the sword.':(r.err||'Could not reset')))}));
