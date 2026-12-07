@@ -1589,6 +1589,9 @@ body.xmaint-on{overflow:hidden}
 .thcard small{opacity:.7}
 .chlink{background:none;border:0;padding:0;color:#7fb3ff;font:inherit;cursor:pointer;text-decoration:underline}
 
+.spystage video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.spymusic{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2100;border:0;border-radius:999px;padding:10px 18px;background:#F5B700;color:#111;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+
 /* XMOD-CSS-END */
 </style>
 </head>
@@ -6014,16 +6017,29 @@ const SPY=(()=>{
   function innerWin(f){let w=null;try{w=f.contentWindow}catch(e){}try{const inner=f.contentDocument&&f.contentDocument.querySelector('iframe');if(inner&&inner.contentWindow)w=inner.contentWindow}catch(e){}return w}
   function startBridge(){const f=curFrame();if(f&&isWeb(f)){const w=innerWin(f);if(w){S.innerWin=w;S.bcv=document.createElement('canvas');S.onBridge=e=>{if(e.source!==S.innerWin)return;const d=e.data;if(!d||!d.xbf)return;if(S.bcv.width!==d.w){S.bcv.width=d.w;S.bcv.height=d.h}try{S.bcv.getContext('2d').drawImage(d.xbf,0,0)}catch(_){}try{d.xbf.close()}catch(_){}};addEventListener('message',S.onBridge);S.bridgeOn=true;try{w.postMessage({xb:'start',fps:12},'*')}catch(e){}}}}
   function stopBridge(){if(S.onBridge){removeEventListener('message',S.onBridge);S.onBridge=null}if(S.bridgeOn&&S.innerWin){try{S.innerWin.postMessage({xb:'stop'},'*')}catch(e){}}S.bridgeOn=false;S.innerWin=null;S.bcv=null}
-  function startTarget(){if(S.target)return;S.target=true;startBridge();const send=()=>{if(!S.target)return;S.loop=setTimeout(send,430);
-    const fr=curFrame();const out=document.createElement('canvas');let drew=false,H=203;
-    if(fr){const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width){H=Math.round(360*cv.height/cv.width);out.width=360;out.height=H;try{out.getContext('2d').drawImage(cv,0,0,360,H);drew=true}catch(e){}}}
-      else if(!S.bridgeOn)startBridge();
-      if(!drew&&S.bcv&&S.bcv.width){H=Math.round(360*S.bcv.height/S.bcv.width);out.width=360;out.height=H;try{out.getContext('2d').drawImage(S.bcv,0,0,360,H);drew=true}catch(e){}}}
-    if(!drew){out.width=360;out.height=203;const g=out.getContext('2d');g.fillStyle='#0b0b0d';g.fillRect(0,0,360,203);g.fillStyle='#9aa';g.font='16px system-ui';g.textAlign='center';g.fillText('Not in a game',180,96);g.fillStyle='#667';g.font='13px system-ui';g.fillText('On: '+(view||'home'),180,120)}
-    let q=.5,data=out.toDataURL('image/jpeg',q);while(data.length>29000&&q>0.18){q-=0.08;data=out.toDataURL('image/jpeg',q)}
-    if(data.length>29500){const sm=document.createElement('canvas');sm.width=Math.round(out.width*.7);sm.height=Math.round(out.height*.7);sm.getContext('2d').drawImage(out,0,0,sm.width,sm.height);data=sm.toDataURL('image/jpeg',.4)}
-    if(data.length<=30500){const w2=curGameWin();NET.sendRaw({t:'spy.frame',data,w:out.width,h:out.height,view:view||'',game:(w2&&w2.g&&w2.g.name)||''})}};send()}
-  function stopTarget(){S.target=false;clearTimeout(S.loop);stopBridge()}
+  const TGT={out:null,stream:null,paintT:0,peers:new Map()};
+  function paintTarget(){const out=TGT.out;if(!out)return;let src=null;const fr=curFrame();
+    if(fr){const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width)src=cv}else if(!S.bridgeOn)startBridge();
+      if(!src&&S.bcv&&S.bcv.width)src=S.bcv}
+    const g=out.getContext('2d');
+    if(src){const W=854,H=Math.max(2,Math.round(854*src.height/src.width)&~1);if(out.width!==W||out.height!==H){out.width=W;out.height=H}g.drawImage(src,0,0,out.width,out.height);return}
+    if(out.width!==854||out.height!==480){out.width=854;out.height=480}
+    g.fillStyle='#0b0b0d';g.fillRect(0,0,854,480);g.textAlign='center';g.fillStyle='#9aa';g.font='28px system-ui';g.fillText('Not in a game',427,230);g.fillStyle='#667';g.font='18px system-ui';g.fillText('On: '+((typeof view!=='undefined'&&view)||'home'),427,266)}
+  function startTarget(){if(S.target)return;S.target=true;startBridge();
+    TGT.out=document.createElement('canvas');TGT.out.width=854;TGT.out.height=480;paintTarget();
+    TGT.stream=TGT.out.captureStream(15);TGT.paintT=setInterval(paintTarget,67)}
+  function tPeer(name){const have=TGT.peers.get(name);if(have)return have.pc;if(!TGT.stream)return null;
+    const pc=new RTCPeerConnection({iceServers:NET.ice()});const P={pc,q:[]};TGT.peers.set(name,P);
+    TGT.stream.getTracks().forEach(t=>pc.addTrack(t,TGT.stream));
+    pc.onicecandidate=e=>{if(e.candidate)NET.sendRaw({t:'spy.signal',to:name,data:{c:e.candidate.toJSON()}})};
+    pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')tDrop(name)};
+    (async()=>{try{const o=await pc.createOffer();await pc.setLocalDescription(o);NET.sendRaw({t:'spy.signal',to:name,data:{d:pc.localDescription.toJSON()}})}catch(e){}})();
+    return pc}
+  function tDrop(name){const P=TGT.peers.get(name);if(!P)return;try{P.pc.close()}catch(e){}TGT.peers.delete(name)}
+  function tSig(from,data){const P=TGT.peers.get(from);if(!P||!data)return;const pc=P.pc;(async()=>{try{if(data.d){await pc.setRemoteDescription(data.d);for(const c of P.q.splice(0))try{await pc.addIceCandidate(c)}catch(e){}}
+    else if(data.c){if(pc.remoteDescription)await pc.addIceCandidate(data.c);else P.q.push(data.c)}}catch(e){}})()}
+  function stopTarget(){S.target=false;clearInterval(TGT.paintT);for(const name of [...TGT.peers.keys()])tDrop(name);
+    try{TGT.stream&&TGT.stream.getTracks().forEach(t=>t.stop())}catch(e){}TGT.stream=null;TGT.out=null;stopBridge()}
   function inject(ev){const f=curFrame();if(!f)return;
     if(isWeb(f)){const w=innerWin(f);if(!w)return;if(ev.k==='kd'||ev.k==='ku'){try{w.postMessage({xb:'key',type:ev.k==='kd'?'keydown':'keyup',k:{key:ev.key,code:ev.code,kc:ev.kc,r:false}},'*')}catch(e){}}else{try{w.postMessage({xb:'ptr',e:{k:ev.k,u:ev.u,v:ev.v,b:ev.b|0,bs:ev.bs|0,pt:'mouse',id:999}},'*')}catch(e){}}return}
     const doc=sameDoc(f),w=innerWin(f);if(!doc||!w)return;const cv=findCanvasIn(doc)||doc.body;
@@ -6034,14 +6050,28 @@ const SPY=(()=>{
     if(ev.k==='pd'){P('pointerdown');M('mousedown')}else if(ev.k==='pm'){P('pointermove');M('mousemove')}else if(ev.k==='pu'){P('pointerup');M('mouseup');if((ev.b|0)===0)M('click')}}
   function fakeBan(on,reason){if(S.ban){S.ban.remove();S.ban=null}if(!on)return;const d=el('div','spyban');const inner=el('div');inner.append(el('div','bh','⛔ You have been banned'));const pp=el('p');pp.textContent=reason?String(reason):'Your account has been suspended for breaking the rules.';inner.append(pp,el('small','','If you think this is a mistake, contact the owner.'));d.append(inner);document.body.append(d);S.ban=d}
   function freeze(on){if(S.freeze){S.freeze.remove();S.freeze=null}if(!on)return;const d=el('div','spyfreeze');d.append(el('div','','❄️ Frozen'));document.body.append(d);S.freeze=d}
-  function playMusic(url){if(S.music){try{S.music.pause()}catch(e){}S.music=null}if(!url)return;try{S.music=new Audio(url);S.music.loop=true;S.music.volume=.75;S.music.play().catch(()=>{})}catch(e){}}
+  function playMusic(url){if(S.music){try{S.music.pause()}catch(e){}S.music=null}if(S.musicBar){S.musicBar.remove();S.musicBar=null}if(!url)return;
+    const a=new Audio(url);a.loop=true;a.volume=.75;S.music=a;
+    const start=()=>{a.play().then(()=>{if(S.musicBar){S.musicBar.remove();S.musicBar=null}}).catch(()=>{if(S.musicBar||S.music!==a)return;const b=el('button','spymusic','🎵 Tap to hear the admin\'s music');S.musicBar=b;document.body.append(b);
+      b.onclick=()=>{a.play().then(()=>{b.remove();S.musicBar=null}).catch(()=>{})}})};
+    start()}
   S.watch=name=>{if(S.admin)S.close();XMOD.req({t:'adm.spy',name,on:true}).then(r=>{if(!r.ok)return toast(r.err);openViewer(name)})};
-  S.close=()=>{if(!S.admin)return;const n=S.admin.name;XMOD.req({t:'adm.spy',name:n,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
+  S.close=()=>{if(!S.admin)return;const n=S.admin.name;if(VP.pc){try{VP.pc.close()}catch(e){}VP.pc=null}XMOD.req({t:'adm.spy',name:n,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
+  const VP={pc:null,from:'',q:[]};
+  async function viewerSig(from,data){const A=S.admin;if(!A||A.name!==from||!data)return;
+    if(!VP.pc||VP.from!==from){if(VP.pc)try{VP.pc.close()}catch(e){};VP.from=from;VP.q=[];const pc=new RTCPeerConnection({iceServers:NET.ice()});VP.pc=pc;
+      pc.ontrack=e=>{if(e.track.kind!=='video'||!S.admin)return;const v=S.admin.vid;if(!v)return;v.srcObject=new MediaStream([e.track]);v.play().catch(()=>{});const w=S.admin.el.querySelector('.wait');if(w)w.remove()};
+      pc.onicecandidate=e=>{if(e.candidate)NET.sendRaw({t:'spy.signal',to:from,data:{c:e.candidate.toJSON()}})};
+      pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){const w=S.admin&&S.admin.el.querySelector('.wait');if(w)w.textContent='Could not connect to the screen. The site needs a TURN server for this network.'}}}
+    const pc=VP.pc;
+    try{if(data.d){await pc.setRemoteDescription(data.d);for(const c of VP.q.splice(0))try{await pc.addIceCandidate(c)}catch(e){}
+        if(data.d.type==='offer'){const a=await pc.createAnswer();await pc.setLocalDescription(a);NET.sendRaw({t:'spy.signal',to:from,data:{d:pc.localDescription.toJSON()}})}}
+      else if(data.c){if(pc.remoteDescription)await pc.addIceCandidate(data.c);else VP.q.push(data.c)}}catch(e){console.warn('spy signal',e)}}
   function openViewer(name){const d=el('div','spyv');d.setAttribute('role','dialog');
-    d.innerHTML='<div class="plh"><button class="bk btn alt">'+ic('left')+' Close</button><div class="t"><b>Spectating '+name+'</b><small>live view</small></div><span class="live">SPY</span></div><div class="spystage" tabindex="0"><img alt=""><div class="wait">Waiting for the screen…</div></div><div class="spytools"></div>';
-    document.body.append(d);const A={name,el:d,img:d.querySelector('img'),ctl:false};S.admin=A;
+    d.innerHTML='<div class="plh"><button class="bk btn alt">'+ic('left')+' Close</button><div class="t"><b>Spectating '+name+'</b><small>live view</small></div><span class="live">SPY</span></div><div class="spystage" tabindex="0"><video autoplay playsinline muted></video><div class="wait">Waiting for the screen…</div></div><div class="spytools"></div>';
+    document.body.append(d);const A={name,el:d,vid:d.querySelector('video'),ctl:false};S.admin=A;
     d.querySelector('.bk').onclick=()=>S.close();
-    const img=A.img,st=d.querySelector('.spystage');const uv=e=>{const r=img.getBoundingClientRect();return{u:(e.clientX-r.left)/r.width,v:(e.clientY-r.top)/r.height}};
+    const img=A.vid,st=d.querySelector('.spystage');const uv=e=>{const r=img.getBoundingClientRect();const vw=img.videoWidth||16,vh=img.videoHeight||9;const k=Math.min(r.width/vw,r.height/vh)||1;const cw=vw*k,ch=vh*k;const ox=r.left+(r.width-cw)/2,oy=r.top+(r.height-ch)/2;return{u:(e.clientX-ox)/cw,v:(e.clientY-oy)/ch}};
     let lm=0,down=false;const ptr=e=>{if(!A.ctl)return;const q=uv(e);if(e.type==='pointermove'){if(!down)return;const n=performance.now();if(n-lm<45)return;lm=n}if(q.u<0||q.u>1||q.v<0||q.v>1){if(e.type!=='pointermove')down=e.type==='pointerdown';return}
       NET.sendRaw({t:'spy.in',name,ev:{k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons}});if(e.type==='pointerdown'){down=true;st.focus()}else if(e.type!=='pointermove')down=false};
     img.addEventListener('pointerdown',ptr);img.addEventListener('pointermove',ptr);img.addEventListener('pointerup',ptr);img.addEventListener('contextmenu',e=>e.preventDefault());
@@ -6057,14 +6087,14 @@ const SPY=(()=>{
   function fxMenu(btn,name){document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,r.left-80)+'px';p.style.top=(r.bottom+6)+'px';[['confetti','🎊 Confetti'],['fireworks','🎆 Fireworks'],['hearts','💖 Hearts'],['snow','❄ Snow']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{p.remove();XMOD.req({t:'adm.userfx',name,k}).then(x=>{if(!x.ok)toast(x.err)})};p.append(b)});document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)}
   function musicOne(name){const fi=document.createElement('input');fi.type='file';fi.accept='audio/*';fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err);XMOD.req({t:'adm.usermusic',name,url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing on '+name+"'s page":x.err))};fi.click()}
   S.msg=m=>{switch(m.t){
-    case'spy.on':startTarget();break;
-    case'spy.off':stopTarget();break;
+    case'spy.on':startTarget();if(m.who)tPeer(m.who);break;
+    case'spy.off':if(m.who)tDrop(m.who);else stopTarget();break;
+    case'spy.signal':tSig(m.from,m.data);viewerSig(m.from,m.data);break;
     case'spy.in':inject(m.ev||{});break;
     case'spy.fx':try{SITE.burst(m.k)}catch(e){}break;
     case'spy.music':playMusic(m.url);break;
     case'spy.ban':fakeBan(m.on,m.reason);break;
     case'spy.freeze':freeze(m.on);break;
-    case'spy.frame':if(S.admin&&S.admin.name===m.name){const w=S.admin.el.querySelector('.wait');if(w)w.remove();S.admin.img.src=m.data;const sm=S.admin.el.querySelector('.t small');if(sm)sm.textContent=(m.game?'Playing '+m.game:'On '+(m.view||'home'))+(S.admin.ctl?' · controlling':' · click Control to play');}break;
     case'spy.gone':if(S.admin&&S.admin.name===m.name){toast(m.name+' went offline');S.close()}break;
   }};
   return S})();

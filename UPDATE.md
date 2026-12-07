@@ -218,3 +218,9 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - `/notifytest` (chat command) sends a test notification to your devices and reports the push service's reply. Use it to check alerts.
 - Fixed: alerts are sent as push even when the connection looks open, so a phone that dropped its connection still gets them.
 - A notification is not shown while a Excalibur window is focused; the in-app alert shows there instead.
+
+## Update 13 — admin view and music for players
+
+- Admin "Watch" now uses the same live video connection as livestreams (WebRTC), instead of sending a screenshot every half second. The view is smooth and matches the game.
+- The admin can still click and type into the player's screen when Control is on.
+- Admin music: if the browser blocks sound until the player taps, a "Tap to hear the admin's music" button appears at the top of the page. Tapping it starts the music.
