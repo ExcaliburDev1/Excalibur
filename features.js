@@ -376,7 +376,7 @@ module.exports=function(X){
       if(dst)dst.send({t:'spy.signal',from,data:m.data});return}
     if(m.t==='spy.in'){if(staffLevel(c)<1)return;const o=acctByName(m.name);if(!o)return;const x=online.get(o.key);if(x&&c.spying===o.key)x.send({t:'spy.in',ev:m.ev})}
   }
-  function sniffAudio(b){if(b.length<12)return'';const h=b.toString('latin1',0,12);if(h.slice(0,3)==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0))return'mp3';if(h.slice(0,4)==='RIFF'&&h.slice(8,12)==='WAVE')return'wav';if(h.slice(0,4)==='OggS')return'ogg';if(h.slice(4,8)==='ftyp')return'm4a';if(b[0]===0x1a&&b[1]===0x45)return'webm';return''}
+  function sniffAudio(b){if(b.length<12)return'';const h=b.toString('latin1',0,12);if(h.slice(0,3)==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0))return'mp3';if(h.slice(0,4)==='RIFF'&&h.slice(8,12)==='WAVE')return'wav';if(h.slice(0,4)==='OggS')return'ogg';if(h.slice(4,8)==='ftyp')return'm4a';if(b[0]===0x1a&&b[1]===0x45)return'webm';if(h.slice(0,4)==='fLaC')return'flac';return''}
   let rain=null;
   function siteMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'site.res',req:m.req,ok,err,...(extra||{})});
     if(m.t==='site.catch'){if(!a||!rain||rain.end<now()||String(m.id)!==rain.id)return;const got=rain.got.get(a.key)||{n:0,t:0};const t=now();if(t-got.t<180||got.n>=rain.max)return;
@@ -385,6 +385,25 @@ module.exports=function(X){
       if(!x||(x.exp&&x.exp<now()))return reply(false,'That code does not work.');if(x.used.includes(a.key))return reply(false,'You already used this code.');if(x.used.length>=x.uses)return reply(false,'That code has been used up.');
       x.used.push(a.key);X.addCoins(a,x.coins,'Code '+cd);touch();X.walletPush(c,a);return reply(true,'',{coins:x.coins})}
     if(m.t==='site.get')return c.send(siteState());}
+  /* ---------- browser-safe video: every upload ends as H.264 + AAC in an mp4 ---------- */
+  const {execFile}=require('child_process');let tcQ=Promise.resolve();
+  function webSafe(id,ext){
+    const src=path.join(MEDIA,id+'.'+ext);
+    execFile('ffprobe',['-v','error','-print_format','json','-show_streams',src],{timeout:20000},(e,out)=>{
+      let j=null;try{j=JSON.parse(out)}catch(_){}if(!j)return;
+      const st=j.streams||[],v=st.find(x=>x.codec_type==='video'),au=st.find(x=>x.codec_type==='audio');if(!v)return;
+      if(ext==='mp4'&&v.codec_name==='h264'&&v.pix_fmt==='yuv420p'&&(!au||au.codec_name==='aac'))return;
+      tcQ=tcQ.then(()=>new Promise(done=>{const out2=path.join(MEDIA,id+'.tc.mp4');
+        execFile('ffmpeg',['-y','-v','error','-i',src,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-profile:v','high','-c:a','aac','-b:a','128k','-movflags','+faststart',out2],{timeout:600000},er=>{
+          const v2=db.vids[id];
+          if(er||!v2){try{fs.unlinkSync(out2)}catch(_){}return done()}
+          try{fs.renameSync(out2,path.join(MEDIA,id+'.mp4'))}catch(_){return done()}
+          if(ext!=='mp4'){try{fs.unlinkSync(src)}catch(_){}}
+          v2.ext='mp4';try{v2.size=fs.statSync(path.join(MEDIA,id+'.mp4')).size}catch(_){}touch();done()})}))});}
+  function soundAdd(url,title,by){if(!db.site||typeof db.site!=='object')db.site={};const lib=db.site.sounds=db.site.sounds||[];
+    const old=lib.findIndex(x=>x.url===url);if(old>=0)lib.splice(old,1);
+    lib.unshift({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),url,name:title||'Audio',by:by||'',at:Date.now()});if(lib.length>60)lib.length=60;touch()}
+  const SOUND_URL=/^\/media\/snd_[A-Za-z0-9_-]{1,24}\.(mp3|wav|ogg|m4a|flac|webm)$/;
   function admMsg(c,m){const lvl=staffLevel(c);const reply=(ok,err,extra)=>c.send({t:'adm.res',req:m.req,ok,err,...(extra||{})});
     if(lvl<1)return reply(false,'Staff only.');const own=()=>{if(lvl<2){reply(false,'Only the owner or a co-owner can do that.');return true}return false};const ownerOnly=()=>{if(X.staffOf(c.acct)!=='owner'){reply(false,'Only the owner can do that.');return true}return false};const myRank=X.staffOf(c.acct);
     switch(m.t){
@@ -431,13 +450,12 @@ module.exports=function(X){
         const set=spies.get(o.key);if(set){set.delete(c);if(!set.size){spies.delete(o.key);const x=online.get(o.key);if(x)x.send({t:'spy.off'})}}c.spying=null;return reply(true)}
       case'adm.userfx':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
       case'adm.musicall':{if(lvl<1)return reply(false,'Only admins can do that.');const url=m.url?clean(m.url,300):null;let n=0;const title=clean(m.title,80);
-        if(url){if(!db.site||typeof db.site!=='object')db.site={};const lib=db.site.sounds=db.site.sounds||[];
-          const old=lib.findIndex(x=>x.url===url);if(old>=0)lib.splice(old,1);
-          lib.unshift({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),url,name:title||'Audio',by:c.acct?c.acct.name:'',at:Date.now()});
-          if(lib.length>40)lib.length=40;touch()}
+        if(url&&!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');
+        if(url)soundAdd(url,title,c.acct?c.acct.name:'');
         for(const x of online.values()){if(!x.acct)continue;x.send({t:'spy.music',url,name:title});n++}
         audit(url?'music for everyone':'stop music for everyone','everyone',String(n)+' online');return reply(true,'',{n})}
       case'adm.sounds':{if(lvl<1)return reply(false,'Only admins can do that.');return reply(true,'',{list:((db.site&&db.site.sounds)||[]).map(x=>({id:x.id,url:x.url,name:x.name,by:x.by,at:x.at}))})}
+      case'adm.soundadd':{if(lvl<1)return reply(false,'Only admins can do that.');const url=clean(m.url,300);if(!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');soundAdd(url,clean(m.title,80),c.acct?c.acct.name:'');return reply(true)}
       case'adm.sounddel':{if(lvl<1)return reply(false,'Only admins can do that.');const lib=(db.site&&db.site.sounds)||[];const i=lib.findIndex(x=>x.id===String(m.id));if(i<0)return reply(false,'That sound is gone.');lib.splice(i,1);touch();return reply(true)}
       case'adm.usermusic':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.music',url:m.url?clean(m.url,300):null,name:clean(m.title,80)});return reply(true)}
       case'adm.fakeban':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
@@ -600,7 +618,7 @@ module.exports=function(X){
           const b={length:size};fs.rename(tmp,path.join(MEDIA,id+'.'+ext),er=>{if(er)return json(res,500,{ok:false,err:'Could not save the video.'});
             db.vids[id]={id,owner:a.key,type,title:filter(u.searchParams.get('title'),100)||'Untitled',desc:filter(u.searchParams.get('desc'),2000),at:now(),dur,w:Math.min(8000,+u.searchParams.get('w')|0),h:Math.min(8000,+u.searchParams.get('h')|0),
               size:b.length,views:0,likes:[],saves:0,cm:[],ext,thumb:false,game:filter(u.searchParams.get('game'),60)};
-            L.push(t);upLog.set(a.key,L);touch();notifySubs(a,{kind:'video',text:a.name+' posted '+(type==='video'?'a video':'a short')+': '+db.vids[id].title,vid:id});json(res,200,{ok:true,id})})});return true}
+            L.push(t);upLog.set(a.key,L);touch();notifySubs(a,{kind:'video',text:a.name+' posted '+(type==='video'?'a video':'a short')+': '+db.vids[id].title,vid:id});json(res,200,{ok:true,id});webSafe(id,ext)})});return true}
       if(p==='/api/thumb'){const v=db.vids[String(u.searchParams.get('id'))];if(!v||v.owner!==a.key){json(res,404,{ok:false});return true}
         readBody(req,600*1024,(e,b)=>{if(e||sniffImg(b)!=='jpg')return json(res,400,{ok:false,err:'Thumbnail must be a JPEG under 600 KB.'});fs.writeFile(path.join(MEDIA,v.id+'.jpg'),b,er=>{if(!er){v.thumb=true;touch()}json(res,200,{ok:!er})})});return true}
       if(p==='/api/app-icon'||p==='/api/app-icon/reset'){if(X.staffOf(a)!=='owner'){req.resume();return json(res,403,{ok:false,err:'Only the owner can change the app icon.'})}
@@ -623,6 +641,8 @@ module.exports=function(X){
       const file=path.join(MEDIA,'e_'+f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
     return false}
 
+  /* one-time check of videos saved before this fix: convert the ones a browser may not play */
+  setTimeout(()=>{for(const v of Object.values(db.vids||{}))if(v&&v.ext)webSafe(v.id,v.ext)},8000);
   /* ---------- coin leaderboard, daily chest, referral, feedback, device appeals ---------- */
   const dayKey=()=>{const d=new Date();return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()};
   const CHEST_R=['common','uncommon','rare','epic','legendary','godly'];

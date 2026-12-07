@@ -4252,13 +4252,13 @@ function renderAdmin(v){
   const stopAll=()=>{clearInterval(timer);if(off){off();off=null}if(ACC.cur){NET.sendRaw({t:'g.leave',ch:ACC.cur});ACC.cur=null}};
   const setTab=t=>{stopAll();tab=t;draw()};
   function draw(){
-    tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);let TB=[['over','Overview'],['an','Analytics'],['users','Users'],['spy','Spy & tools']];
+    tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);let TB=[['over','Overview'],['an','Analytics'],['users','Users'],['music','Music'],['spy','Spy & tools']];
     if(lv>=2)TB=TB.concat([['ctrl','Site control'],['site','Site & events'],['econ','Games & economy'],['fx','Canvas & live'],['media','Videos'],['fb','Feedback']]);
     if(lv>=3)TB.push(['staff','Staff & accounts']);
     TB=TB.concat([['dm','Messages'],['rep','Reports'],['ac','Anti-cheat'],['ap','Appeals'],['areq','Account requests'],['log','Audit log']]);
     if(!TB.some(x=>x[0]===tab))tab='over';
     TB.forEach(([k,n])=>tabs.append(btn(n,k===tab?'':'alt',()=>setTab(k))));
-    body.innerHTML='';({over:overview,an:()=>xAdminAnalytics(body,box,btn,inp),users:()=>xAdminUsers(body,box,btn,inp),ctrl:()=>xAdminControl(body,box,btn,inp),econ:()=>xAdminContent(body,box,btn,inp),spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
+    body.innerHTML='';({over:overview,an:()=>xAdminAnalytics(body,box,btn,inp),users:()=>xAdminUsers(body,box,btn,inp),music:()=>xAdminMusic(body,box,btn,inp),ctrl:()=>xAdminControl(body,box,btn,inp),econ:()=>xAdminContent(body,box,btn,inp),spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
   }
   /* direct messages between players, for safety checks (reading one is written to the audit log) */
   function dms(){
@@ -5977,7 +5977,7 @@ const EDIT=(()=>{
         box.append(field('Start',range(0,c.dur,.05,c.in,v=>{c.in=Math.min(v,c.out-.2);lab();timeline();const L=locate(E.T);seek(E.clips.slice(0,i).reduce((t,x)=>t+(x.out-x.in)/E.speed,0)+.001)})),
           field('End',range(0,c.dur,.05,c.out,v=>{c.out=Math.max(v,c.in+.2);lab();timeline();seek(E.clips.slice(0,i+1).reduce((t,x)=>t+(x.out-x.in)/E.speed,0)-.05)})),st);p.append(box)})}
     if(T==='music'){p.append(el('p','plnote','Add one audio file to play under the whole edit. It loops if it is shorter than the video, and it is saved with the export.'));
-      const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.hidden=true;
+      const mf=document.createElement('input');mf.type='file';mf.accept=AUDIO_ACCEPT;mf.hidden=true;
       const pick=el('button','btn alt',E.music.buf?'Replace music file':'Add music file');pick.onclick=()=>mf.click();
       mf.onchange=async()=>{const f=mf.files[0];mf.value='';if(!f)return;if(f.size>20*1048576)return toast('Music must be under 20 MB');toast('Adding music…');
         try{ensureAudio();const data=await f.arrayBuffer();const buf=await ac.decodeAudioData(data);E.music={kind:'file',vol:E.music.vol,at:0,buf,name:f.name.slice(0,40)};push();ui();toast('Music added')}catch(e){toast('Could not read that audio file')}};
@@ -6069,7 +6069,7 @@ const SPY=(()=>{
     bt('❄️ Freeze',()=>XMOD.req({t:'adm.freeze',name,on:true}).then(r=>toast(r.ok?'Frozen':r.err)));bt('▶ Unfreeze',()=>XMOD.req({t:'adm.freeze',name,on:false}));
     bt('⛔ Fake ban',()=>{const r=prompt('Fake-ban reason (optional)','');if(r!==null)XMOD.req({t:'adm.fakeban',name,on:true,reason:r}).then(x=>toast(x.ok?'Fake-banned':x.err))});bt('✅ Un-ban',()=>XMOD.req({t:'adm.fakeban',name,on:false}))}
   function fxMenu(btn,name){document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,r.left-80)+'px';p.style.top=(r.bottom+6)+'px';[['confetti','🎊 Confetti'],['fireworks','🎆 Fireworks'],['hearts','💖 Hearts'],['snow','❄ Snow']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{p.remove();XMOD.req({t:'adm.userfx',name,k}).then(x=>{if(!x.ok)toast(x.err)})};p.append(b)});document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)}
-  function musicOne(name){const fi=document.createElement('input');fi.type='file';fi.accept='audio/*';fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err);XMOD.req({t:'adm.usermusic',name,url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing on '+name+"'s page":x.err))};fi.click()}
+  function musicOne(name){const fi=document.createElement('input');fi.type='file';fi.accept=AUDIO_ACCEPT;fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err);XMOD.req({t:'adm.usermusic',name,url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing on '+name+"'s page":x.err))};fi.click()}
   S.msg=m=>{switch(m.t){
     case'spy.on':startTarget();break;
     case'spy.off':stopTarget();break;
@@ -6288,19 +6288,26 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
     info.append(acts)}
   refresh()})}
 
+const AUDIO_ACCEPT='.mp3,.m4a,.wav,.ogg,.oga,.aac,.flac,.webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/aac,audio/flac,audio/webm';
+function xAdminMusic(body,box,btn,inp){
+  const mb=box('Shared audio library');body.append(mb);
+  mb.append(xaT('p','note','Sounds kept here are shared with every admin. Play one for everyone who is online, or remove it. Every sound you play is added here too. If a browser blocks sound, it starts on that player\'s next tap.'));
+  const up=document.createElement('input');up.type='file';up.accept=AUDIO_ACCEPT;up.hidden=true;
+  const picked=xaT('span','note','No file chosen');up.onchange=()=>{const f=up.files[0];picked.textContent=f?f.name:'No file chosen'};
+  const pickFile=()=>{const f=up.files[0];if(!f){toast('Pick an audio file first');return null}if(f.size>8*1048576){toast('Audio must be under 8 MB');return null}return f};
+  const sendFile=(f,then)=>{toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');then(r)})};
+  const play=(url,title)=>XMOD.req({t:'adm.musicall',url,title}).then(x=>{toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start'));if(x.ok)drawLib()});
+  const addLib=()=>{const f=pickFile();if(!f)return;sendFile(f,r=>XMOD.req({t:'adm.soundadd',url:r.url,title:f.name}).then(x=>{toast(x.ok?'Added to the library':(x.err||'Could not add'));if(x.ok){up.value='';picked.textContent='No file chosen';drawLib()}}))};
+  const playNew=()=>{const f=pickFile();if(!f)return;sendFile(f,r=>play(r.url,f.name))};
+  const act=el('div','row');act.append(xaBtn('Choose audio file',()=>up.click()),picked,xaBtn('Add to library',addLib),xaBtn('Play for everyone',playNew),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))),up);
+  mb.append(act);
+  const lib=el('div','xalib');mb.append(lib);
+  function drawLib(){XMOD.req({t:'adm.sounds'}).then(x=>{lib.innerHTML='';if(!x.ok)return;lib.append(xaT('p','note',x.list.length?'Library':'Library is empty. Add a sound above.'));
+    x.list.forEach(it=>{const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · added by '+it.by:'')));
+      row.append(xaBtn('Play for everyone',()=>play(it.url,it.name)),xaBtn('Remove',()=>XMOD.req({t:'adm.sounddel',id:it.id}).then(r=>{if(r.ok)drawLib();else toast(r.err||'Could not remove')}),'alt'));lib.append(row)})})}
+  drawLib();
+}
 function xAdminControl(body,box,btn,inp){
-  {const mb=box('Music for everyone online');body.append(mb);mb.append(xaT('p','note','Plays this audio for every player who is online right now. If a browser blocks sound, it starts on that player\'s next tap. Every sound you play is saved in the library below for all admins.'));
-    const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.hidden=true;
-    const pick=xaBtn('Choose audio file',()=>mf.click());const picked=xaT('span','note','No file chosen');
-    mf.onchange=()=>{const f=mf.files[0];picked.textContent=f?f.name:'No file chosen'};
-    const play=(url,title)=>XMOD.req({t:'adm.musicall',url,title}).then(x=>{toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start'));if(x.ok)drawLib()});
-    const mr=el('div','row');mr.append(pick,picked,xaBtn('Play for everyone',()=>{const f=mf.files[0];if(!f)return toast('Pick an audio file first');if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');play(r.url,f.name)})}),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))),mf);
-    mb.append(mr);
-    const lib=el('div','xalib');mb.append(lib);
-    function drawLib(){XMOD.req({t:'adm.sounds'}).then(x=>{lib.innerHTML='';if(!x.ok)return;lib.append(xaT('p','note',x.list.length?'Library: sounds already used':'Library: nothing played yet'));
-      x.list.forEach(it=>{const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · by '+it.by:'')));
-        row.append(xaBtn('Play for everyone',()=>play(it.url,it.name)),xaBtn('Remove',()=>XMOD.req({t:'adm.sounddel',id:it.id}).then(r=>{if(r.ok)drawLib();else toast(r.err||'Could not remove')}),'alt'));lib.append(row)})})}
-    drawLib()}
   {const ai=box('App icon');body.append(ai);ai.append(xaT('p','note','The icon for the browser tab and the home screen. Upload a square PNG, JPEG or WebP at 512 by 512 or larger. Reset brings back the sword.'));
     const af=document.createElement('input');af.type='file';af.accept='image/png,image/jpeg,image/webp';af.style.maxWidth='240px';
     const row=el('div','row');row.append(af,xaBtn('Upload icon',()=>{const f=af.files[0];if(!f)return toast('Pick an image first');upload('/api/app-icon',f).then(r=>toast(r.ok?'App icon saved. Reopen the app to see it.':(r.err||'Could not save')))}),xaBtn('Reset to sword',()=>{if(!confirm('Go back to the sword icon?'))return;upload('/api/app-icon/reset',new Blob([])).then(r=>toast(r.ok?'Back to the sword.':(r.err||'Could not reset')))}));

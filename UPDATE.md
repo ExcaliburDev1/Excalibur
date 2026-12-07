@@ -242,3 +242,10 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - Admin sound library: every sound played for everyone is saved and listed under "Library" for all admins. Play any saved sound again, or remove it.
 - All admins (not only the owner and co-owners) can play music for everyone online.
 - Video editor: new "Music" tab. Add an audio file under the whole edit. It loops if shorter than the video, has a volume control, and is included in the export.
+
+## Update 17 — shorts and videos play everywhere, shared sound library, audio picker
+
+- Every uploaded video is converted to a standard MP4 (H.264 video, AAC audio) that Chrome, Safari and iPad can play. Older videos are converted once after the update. Videos that were frozen on a computer or iPad should now play.
+- Admin → Music (for every admin): a shared audio library. "Add to library" saves a sound without playing it. Every sound you play is saved there too. Play or remove any saved sound.
+- The audio picker accepts mp3, m4a, wav, ogg, aac, flac and webm files on phones and computers.
+- Music moved out of Site control into its own tab.
