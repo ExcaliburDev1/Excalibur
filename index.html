@@ -5985,6 +5985,18 @@ const EDIT=(()=>{
       if(E.music.buf){p.append(el('div','plsec','Name'),el('p','plnote',E.music.name||'Music'));
         p.append(field('Volume',range(0,1,.05,E.music.vol,v=>{E.music.vol=v;if(mus&&mus.g)mus.g.gain.value=v},()=>{})));
         const rm=el('button','btn alt','Remove music');rm.onclick=()=>{stopMusic();E.music={kind:'none',vol:E.music.vol,at:0,buf:null};push();ui()};p.append(rm)}}
+    if(T==='music'){const lbox=el('div','plsec','Sound library');p.append(lbox);const lst=el('div','');p.append(lst);
+      const up2=document.createElement('input');up2.type='file';up2.accept=AUDIO_ACCEPT;up2.hidden=true;
+      const addB=el('button','btn alt','Upload to library');addB.onclick=()=>up2.click();
+      up2.onchange=async()=>{const f=up2.files[0];up2.value='';if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');
+        const r=await fetch('/api/sound-ed',{method:'POST',headers:{'X-Token':ACC.token,'Content-Type':'application/octet-stream'},body:f}).then(x=>x.json()).catch(()=>({ok:false}));
+        if(!r.ok)return toast(r.err||'Upload failed');const x=await XMOD.req({t:'adm.edsoundadd',url:r.url,title:f.name});toast(x.ok?'Added to the library':(x.err||'Could not add'));if(x.ok)drawEd()};
+      p.append(addB,up2);
+      const useSound=async it=>{try{toast('Loading…');const data=await (await fetch(it.url)).arrayBuffer();ensureAudio();const buf=await ac.decodeAudioData(data);E.music={kind:'file',vol:E.music.vol,at:0,buf,name:it.name.slice(0,40)};push();ui();toast('Music added')}catch(e){toast('Could not read that audio file')}};
+      function drawEd(){XMOD.req({t:'adm.edsounds'}).then(x=>{lst.innerHTML='';if(!x.ok)return;if(!x.list.length)lst.append(el('p','plnote','Nothing here yet. Upload an audio file to share it.'));
+        x.list.forEach(it=>{const row=el('div','row');row.append(el('span','',it.name+(it.by?' · by '+it.by:'')));row.append(xaBtn('Use',()=>useSound(it)));
+          if(ACC.info&&(ACC.info.lvl||ACC.info.owner))row.append(xaBtn('Remove',()=>XMOD.req({t:'adm.edsounddel',id:it.id}).then(r=>{if(r.ok)drawEd();else toast(r.err||'Could not remove')}),'alt'));lst.append(row)})})}
+      drawEd()}
     if(T==='text'||T==='stickers'){const isS=T==='stickers';
       if(isS){const g=el('div','edstick');STICKERS.forEach(s=>{const b=el('button','',s);b.onclick=()=>{const t={id:uid(),kind:/^[A-Z:! ]+$/.test(s)?'text':'sticker',t:s,x:.5,y:.4,size:/^[A-Z:! ]+$/.test(s)?110:90,color:'#FFFFFF',stroke:true,box:false,font:'Impact',start:E.T,end:Math.min(total(),E.T+3),anim:'pop',rot:0};E.texts.push(t);E.sel=t;push();ui()};g.append(b)});p.append(el('p','plnote','Tap one to add it at the playhead, then drag it on the video.'),g)}
       else{const ab=el('button','btn gold','＋ Add text');ab.onclick=()=>{const t={id:uid(),kind:'text',t:'Your text',x:.5,y:.2,size:72,color:'#FFFFFF',stroke:true,box:false,font:'Figtree',start:E.T,end:Math.min(total()||3,E.T+3),anim:'fade',rot:0};E.texts.push(t);E.sel=t;push();ui();setTimeout(()=>{const ta=E.root.querySelector('.edpanel textarea');if(ta){ta.focus();ta.select()}},50)};p.append(ab)}
@@ -6049,19 +6061,21 @@ const SPY=(()=>{
     const a=new Audio(url);a.loop=true;a.volume=.75;S.music=a;
     const retry=()=>{if(S.music!==a){removeEventListener('pointerdown',retry,true);return}a.play().then(()=>removeEventListener('pointerdown',retry,true)).catch(()=>{})};
     a.play().catch(()=>addEventListener('pointerdown',retry,true))}
-  S.watch=name=>{if(S.admin)S.close();XMOD.req({t:'adm.spy',name,on:true}).then(r=>{if(!r.ok)return toast(r.err);openViewer(name)})};
-  S.close=()=>{if(!S.admin)return;const n=S.admin.name;XMOD.req({t:'adm.spy',name:n,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
-  function openViewer(name){const d=el('div','spyv');d.setAttribute('role','dialog');
+  S.watch=(name,gid)=>{if(S.admin)S.close();XMOD.req({t:'adm.spy',name,gid,on:true}).then(r=>{if(!r.ok)return toast(r.err);openViewer(r.name||name,gid)})};
+  S.close=()=>{if(!S.admin)return;const n=S.admin.name;XMOD.req({t:'adm.spy',name:n,gid:S.admin.gid,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
+  function openViewer(name,gid){const d=el('div','spyv');d.setAttribute('role','dialog');
     d.innerHTML='<div class="plh"><button class="bk btn alt">'+ic('left')+' Close</button><div class="t"><b>Spectating '+name+'</b><small>live view</small></div><span class="live">SPY</span></div><div class="spystage" tabindex="0"><img alt=""><div class="wait">Waiting for the screen…</div></div><div class="spytools"></div>';
-    document.body.append(d);const A={name,el:d,img:d.querySelector('img'),ctl:false};S.admin=A;
+    document.body.append(d);const A={name,gid:gid||'',el:d,img:d.querySelector('img'),ctl:false};S.admin=A;
     d.querySelector('.bk').onclick=()=>S.close();
     const img=A.img,st=d.querySelector('.spystage');const uv=e=>{const r=img.getBoundingClientRect();return{u:(e.clientX-r.left)/r.width,v:(e.clientY-r.top)/r.height}};
     let lm=0,down=false;const ptr=e=>{if(!A.ctl)return;const q=uv(e);if(e.type==='pointermove'){if(!down)return;const n=performance.now();if(n-lm<45)return;lm=n}if(q.u<0||q.u>1||q.v<0||q.v>1){if(e.type!=='pointermove')down=e.type==='pointerdown';return}
-      NET.sendRaw({t:'spy.in',name,ev:{k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons}});if(e.type==='pointerdown'){down=true;st.focus()}else if(e.type!=='pointermove')down=false};
+      NET.sendRaw({t:'spy.in',name,gid:A.gid,ev:{k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons}});if(e.type==='pointerdown'){down=true;st.focus()}else if(e.type!=='pointermove')down=false};
     img.addEventListener('pointerdown',ptr);img.addEventListener('pointermove',ptr);img.addEventListener('pointerup',ptr);img.addEventListener('contextmenu',e=>e.preventDefault());
-    const kd=e=>{if(!S.admin||!A.ctl)return;if(e.target.closest&&e.target.closest('input,textarea'))return;NET.sendRaw({t:'spy.in',name,ev:{k:e.type==='keydown'?'kd':'ku',key:e.key,code:e.code,kc:e.keyCode}});e.preventDefault()};
+    const kd=e=>{if(!S.admin||!A.ctl)return;if(e.target.closest&&e.target.closest('input,textarea'))return;NET.sendRaw({t:'spy.in',name,gid:A.gid,ev:{k:e.type==='keydown'?'kd':'ku',key:e.key,code:e.code,kc:e.keyCode}});e.preventDefault()};
     st.addEventListener('keydown',kd);st.addEventListener('keyup',kd);A.off=()=>{};
     const tools=d.querySelector('.spytools');const bt=(label,fn,cls)=>{const b=el('button','btn '+(cls||'alt'),label);b.onclick=fn;tools.append(b);return b};
+    let zoom=1;const setZoom=v=>{zoom=Math.max(1,Math.min(4,v));if(zoom===1){img.style.cssText='';st.style.placeItems='';st.style.overflow=''}else{img.style.maxWidth='none';img.style.maxHeight='none';img.style.width=(zoom*100)+'%';img.style.height='auto';st.style.placeItems='start';st.style.overflow='auto'}};
+    bt('Zoom in',()=>setZoom(zoom*1.5));bt('Zoom out',()=>setZoom(zoom/1.5));bt('Fit',()=>setZoom(1));
     const cb=bt('🎮 Control: off',()=>{A.ctl=!A.ctl;cb.textContent='🎮 Control: '+(A.ctl?'ON':'off');cb.classList.toggle('gold',A.ctl);st.classList.toggle('ctl',A.ctl);if(A.ctl)st.focus()});
     bt('🔔 Notify',()=>{const t=prompt('Message to show '+name);if(t)XMOD.req({t:'adm.dm',name,text:t}).then(r=>toast(r.ok?'Sent':r.err))});
     bt('🎉 Effect',e=>fxMenu(e.currentTarget,name));
@@ -6089,7 +6103,7 @@ function xAdminSpy(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).the
   function load(){A('adm.who').then(r=>{list.innerHTML='';if(!r.ok)return;if(!r.list.length){list.append(el('p','note','Nobody is signed in right now.'));return}
     r.list.sort((a,b)=>(b.staff?1:0)-(a.staff?1:0)||a.name.localeCompare(b.name));
     r.list.forEach(u=>{const d=el('div','frow'),g=el('div','grow'),b=el('b');b.textContent=u.name;if(u.staff){const rl=el('span','rl',' '+u.staff.toUpperCase());b.append(rl)}const sm=el('small','',(u.view?'on '+u.view:'')+(u.spied?' · being watched':''));g.append(b,sm);
-      d.append(g,btn('👁 Watch','gold',()=>SPY.watch(u.name)),btn('🔔','alt',()=>{const t=prompt('Message to '+u.name);if(t)A('adm.dm',{name:u.name,text:t}).then(x=>toast(x.ok?'Sent':x.err))}),btn('🎉','alt',e=>fxOne(e,u.name)),btn('❄️','alt',()=>A('adm.freeze',{name:u.name,on:true}).then(x=>x.ok&&toast('Frozen '+u.name))),btn('⛔','alt',()=>{const r=prompt('Fake-ban reason (optional)');if(r!==null)A('adm.fakeban',{name:u.name,on:true,reason:r}).then(x=>x.ok&&toast('Fake-banned '+u.name))}));
+      d.append(g,btn('👁 Watch','gold',()=>SPY.watch(u.name,u.gid)));if(!u.gid)d.append(btn('🔔','alt',()=>{const t=prompt('Message to '+u.name);if(t)A('adm.dm',{name:u.name,text:t}).then(x=>toast(x.ok?'Sent':x.err))}),btn('🎉','alt',e=>fxOne(e,u.name)),btn('❄️','alt',()=>A('adm.freeze',{name:u.name,on:true}).then(x=>x.ok&&toast('Frozen '+u.name))),btn('⛔','alt',()=>{const r=prompt('Fake-ban reason (optional)');if(r!==null)A('adm.fakeban',{name:u.name,on:true,reason:r}).then(x=>x.ok&&toast('Fake-banned '+u.name))}));
       list.append(d)})})}
   p.append(el('p','note','Watch a player live, play as them anonymously, or send effects, notices, music, freeze and fake bans. They are not told.'),btn('Refresh','alt',load),list);load();
   const g=box('Free coins & events');body.append(g);
@@ -6288,17 +6302,21 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
     info.append(acts)}
   refresh()})}
 
+const AUDIO_ACCEPT='.mp3,.m4a,.wav,.ogg,.oga,.aac,.webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/aac,audio/webm';
 function xAdminControl(body,box,btn,inp){
-  {const mb=box('Music for everyone online');body.append(mb);mb.append(xaT('p','note','Plays this audio for every player who is online right now. If a browser blocks sound, it starts on that player\'s next tap. Every sound you play is saved in the library below for all admins.'));
-    const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.hidden=true;
-    const pick=xaBtn('Choose audio file',()=>mf.click());const picked=xaT('span','note','No file chosen');
-    mf.onchange=()=>{const f=mf.files[0];picked.textContent=f?f.name:'No file chosen'};
+  {const mb=box('Shared audio library');body.append(mb);mb.append(xaT('p','note','Sounds kept here are shared with every admin. Upload real audio only. Play one for everyone who is online, or remove it if it is harmful.'));
+    const up=document.createElement('input');up.type='file';up.accept=AUDIO_ACCEPT;up.hidden=true;
+    const picked=xaT('span','note','No file chosen');up.onchange=()=>{const f=up.files[0];picked.textContent=f?f.name:'No file chosen'};
+    const pickFile=()=>{const f=up.files[0];if(!f){toast('Pick an audio file first');return null}if(f.size>8*1048576){toast('Audio must be under 8 MB');return null}return f};
+    const sendFile=(f,then)=>{toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');then(r)})};
     const play=(url,title)=>XMOD.req({t:'adm.musicall',url,title}).then(x=>{toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start'));if(x.ok)drawLib()});
-    const mr=el('div','row');mr.append(pick,picked,xaBtn('Play for everyone',()=>{const f=mf.files[0];if(!f)return toast('Pick an audio file first');if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');play(r.url,f.name)})}),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))),mf);
-    mb.append(mr);
+    const addLib=()=>{const f=pickFile();if(!f)return;sendFile(f,r=>XMOD.req({t:'adm.soundadd',url:r.url,title:f.name}).then(x=>{toast(x.ok?'Added to the library':(x.err||'Could not add'));if(x.ok){up.value='';picked.textContent='No file chosen';drawLib()}}))};
+    const playNew=()=>{const f=pickFile();if(!f)return;sendFile(f,r=>play(r.url,f.name))};
+    const act=el('div','row');act.append(xaBtn('Choose audio file',()=>up.click()),picked,xaBtn('Add to library',addLib),xaBtn('Play for everyone',playNew),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))),up);
+    mb.append(act);
     const lib=el('div','xalib');mb.append(lib);
-    function drawLib(){XMOD.req({t:'adm.sounds'}).then(x=>{lib.innerHTML='';if(!x.ok)return;lib.append(xaT('p','note',x.list.length?'Library: sounds already used':'Library: nothing played yet'));
-      x.list.forEach(it=>{const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · by '+it.by:'')));
+    function drawLib(){XMOD.req({t:'adm.sounds'}).then(x=>{lib.innerHTML='';if(!x.ok)return;lib.append(xaT('p','note',x.list.length?'Library':'Library is empty. Add a sound above.'));
+      x.list.forEach(it=>{const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · added by '+it.by:'')));
         row.append(xaBtn('Play for everyone',()=>play(it.url,it.name)),xaBtn('Remove',()=>XMOD.req({t:'adm.sounddel',id:it.id}).then(r=>{if(r.ok)drawLib();else toast(r.err||'Could not remove')}),'alt'));lib.append(row)})})}
     drawLib()}
   {const ai=box('App icon');body.append(ai);ai.append(xaT('p','note','The icon for the browser tab and the home screen. Upload a square PNG, JPEG or WebP at 512 by 512 or larger. Reset brings back the sword.'));

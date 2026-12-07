@@ -367,14 +367,17 @@ module.exports=function(X){
   const siteState=()=>({t:'site.state',lim:{v:MAXV,s:MAXS},theme:S.theme,banner:S.banner||null,pick:S.pick||null,icons:iconMap,maint:!!S.maint,maintMsg:S.maintMsg||'',slow:S.slow||{},rain:rain&&rain.end>now()?{id:rain.id,left:rain.end-now(),per:rain.per}:null});
   const everyone=o=>{for(const x of conns.values())x.send(o)};
   const spies=new Map();
+  const spyKey=c=>c.acct?c.acct.key:'g:'+c.id;
+  const spyName=c=>c.acct?c.acct.name:(clean(c.guestName,20)||'Guest')+' #'+String(c.id).slice(-4);
+  const targetOf=k=>{if(!k)return null;if(String(k).startsWith('g:')){const g=conns.get(String(k).slice(2));return g&&!g.acct&&g.alive?g:null}return online.get(k)||null};
   function spyRelay(c,m){
     if(m.t==='spy.view'){c.view=clean(m.v,40);return}
-    if(m.t==='spy.frame'){const set=c.acct&&spies.get(c.acct.key);if(!set||!set.size)return;const o={t:'spy.frame',name:c.acct.name,data:String(m.data||'').slice(0,40000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
+    if(m.t==='spy.frame'){const set=spies.get(spyKey(c));if(!set||!set.size)return;const o={t:'spy.frame',name:spyName(c),data:String(m.data||'').slice(0,40000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
     if(m.t==='spy.signal'){const to=String(m.to||'').toLowerCase();let dst=null;const from=c.acct&&c.acct.name;if(!from||!m.data)return;
       if(c.spying){const x=online.get(c.spying);if(x&&x.acct&&x.acct.name.toLowerCase()===to)dst=x}
       else{const set=spies.get(c.acct.key);if(set)for(const v of set)if(v.acct&&v.acct.name.toLowerCase()===to){dst=v;break}}
       if(dst)dst.send({t:'spy.signal',from,data:m.data});return}
-    if(m.t==='spy.in'){if(staffLevel(c)<1)return;const o=acctByName(m.name);if(!o)return;const x=online.get(o.key);if(x&&c.spying===o.key)x.send({t:'spy.in',ev:m.ev})}
+    if(m.t==='spy.in'){if(staffLevel(c)<1)return;const k=m.gid?String(m.gid):((acctByName(m.name)||{}).key);const x=targetOf(k);if(x&&c.spying===k)x.send({t:'spy.in',ev:m.ev})}
   }
   function sniffAudio(b){if(b.length<12)return'';const h=b.toString('latin1',0,12);if(h.slice(0,3)==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0))return'mp3';if(h.slice(0,4)==='RIFF'&&h.slice(8,12)==='WAVE')return'wav';if(h.slice(0,4)==='OggS')return'ogg';if(h.slice(4,8)==='ftyp')return'm4a';if(b[0]===0x1a&&b[1]===0x45)return'webm';return''}
   let rain=null;
@@ -385,7 +388,15 @@ module.exports=function(X){
       if(!x||(x.exp&&x.exp<now()))return reply(false,'That code does not work.');if(x.used.includes(a.key))return reply(false,'You already used this code.');if(x.used.length>=x.uses)return reply(false,'That code has been used up.');
       x.used.push(a.key);X.addCoins(a,x.coins,'Code '+cd);touch();X.walletPush(c,a);return reply(true,'',{coins:x.coins})}
     if(m.t==='site.get')return c.send(siteState());}
+  const SOUND_URL=/^\/media\/snd_[A-Za-z0-9_-]{1,24}\.(mp3|wav|ogg|m4a|webm)$/;
+  function soundLib(key){if(!db.site||typeof db.site!=='object')db.site={};return db.site[key]=db.site[key]||[]}
+  function soundAdd(key,url,title,by){const lib=soundLib(key);const old=lib.findIndex(x=>x.url===url);if(old>=0)lib.splice(old,1);
+    lib.unshift({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),url,name:title||'Audio',by:by||'',at:Date.now()});if(lib.length>60)lib.length=60;touch()}
+  const soundList=key=>soundLib(key).map(x=>({id:x.id,url:x.url,name:x.name,by:x.by,at:x.at}));
   function admMsg(c,m){const lvl=staffLevel(c);const reply=(ok,err,extra)=>c.send({t:'adm.res',req:m.req,ok,err,...(extra||{})});
+    /* editor sound library: any signed-in account can add or use a sound; staff can remove */
+    if(m.t==='adm.edsounds'){if(!c.acct)return reply(false,'Sign in first.');return reply(true,'',{list:soundList('edSounds')})}
+    if(m.t==='adm.edsoundadd'){if(!c.acct)return reply(false,'Sign in first.');const url=clean(m.url,300);if(!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');soundAdd('edSounds',url,clean(m.title,80),c.acct.name);return reply(true)}
     if(lvl<1)return reply(false,'Staff only.');const own=()=>{if(lvl<2){reply(false,'Only the owner or a co-owner can do that.');return true}return false};const ownerOnly=()=>{if(X.staffOf(c.acct)!=='owner'){reply(false,'Only the owner can do that.');return true}return false};const myRank=X.staffOf(c.acct);
     switch(m.t){
       case'adm.theme':{if(own())return;const v=THEMES.includes(m.v)?m.v:'none';S.theme=v;touch();audit('site theme',v,'');everyone(siteState());return reply(true)}
@@ -412,7 +423,7 @@ module.exports=function(X){
       case'adm.vdel':{const v=db.vids[String(m.id)];if(!v)return;audit('video deleted',nameOf(v.owner),v.title);delVid(v);return reply(true)}
       case'adm.dm':{if(own())return;const o=acctByName(m.name);if(!o)return reply(false,'No player with that name.');const text=clean(m.text,300);if(!text)return;notify(o.key,{kind:'owner',text:'Message from the owner: '+text});audit('owner message',o.name,text);return reply(true,'',{online:online.has(o.key)})}
       case'adm.stats':return reply(true,'',{servers:Object.keys(db.sv).length,rooms:plRooms.size,videos:Object.keys(db.vids).length,pixels:Object.values(P.n).reduce((x,y)=>x+y,0),online:online.size,conns:conns.size,accounts:Object.keys(db.accounts).length,used:mediaUsed()});
-      case'adm.who':return reply(true,'',{list:[...online.values()].filter(x=>x.acct).map(x=>({name:x.acct.name,staff:X.staffOf(x.acct)||'',view:x.view||'',spied:spies.has(x.acct.key)}))});
+      case'adm.who':return reply(true,'',{list:[...online.values()].filter(x=>x.acct).map(x=>({name:x.acct.name,staff:X.staffOf(x.acct)||'',view:x.view||'',spied:spies.has(x.acct.key)})).concat([...conns.values()].filter(x=>!x.acct&&x.alive).map(x=>({name:spyName(x),gid:'g:'+x.id,guest:true,staff:'',view:x.view||'',spied:spies.has('g:'+x.id)})))});
       case'adm.ranks':{if(ownerOnly())return;const list=Object.values(db.accounts).filter(a=>a.rank||a.admin||X.staffOf(a)==='owner').map(a=>({name:a.name,rank:X.staffOf(a)}));return reply(true,'',{list})}
       case'adm.rank':{if(ownerOnly())return;const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(X.staffOf(o)==='owner')return reply(false,'That is the owner account.');const r=m.rank;
         if(r&&!['coowner','admin','mod'].includes(r))return reply(false,'Rank must be co-owner, admin, mod, or none.');if(r)o.rank=r;else{delete o.rank;delete o.admin}touch();audit('rank set',o.name,r||'removed');
@@ -426,9 +437,10 @@ module.exports=function(X){
         touch();audit('ACCOUNT REMOVED',nm,'by '+(c.acct?c.acct.name:'owner'));
         const x=online.get(k);if(x){x.send({t:'nt',kind:'owner',text:'Your account has been removed.'});x.send({t:'auth.gone'});setTimeout(()=>{try{x.kill?x.kill(1000,'removed'):x.drop&&x.drop()}catch(e){}},1200)}
         return reply(true,'',{name:nm})}
-      case'adm.spy':{const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(!online.has(o.key))return reply(false,o.name+' is not online right now.');
-        if(m.on){let set=spies.get(o.key);if(!set){set=new Set();spies.set(o.key,set)}set.add(c);c.spying=o.key;online.get(o.key).send({t:'spy.on',who:(c.acct?c.acct.name:'')});audit('spectate',o.name,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:o.name})}
-        const set=spies.get(o.key);if(set){set.delete(c);if(!set.size){spies.delete(o.key);const x=online.get(o.key);if(x)x.send({t:'spy.off'})}}c.spying=null;return reply(true)}
+      case'adm.spy':{const gk=m.gid&&String(m.gid).startsWith('g:')?String(m.gid):null;const o=gk?null:acctByName(m.name);if(!gk&&!o)return reply(false,'No account with that name.');
+        const key=gk||o.key,tgt=targetOf(key);if(!tgt)return reply(false,(gk?'That guest':o.name)+' is not online right now.');const label=gk?spyName(tgt):o.name;
+        if(m.on){let set=spies.get(key);if(!set){set=new Set();spies.set(key,set)}set.add(c);c.spying=key;tgt.send({t:'spy.on',who:(c.acct?c.acct.name:'')});audit('spectate',label,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:label,gid:gk||''})}
+        const set=spies.get(key);if(set){set.delete(c);if(!set.size){spies.delete(key);tgt.send({t:'spy.off'})}}c.spying=null;return reply(true)}
       case'adm.userfx':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
       case'adm.musicall':{if(lvl<1)return reply(false,'Only admins can do that.');const url=m.url?clean(m.url,300):null;let n=0;const title=clean(m.title,80);
         if(url){if(!db.site||typeof db.site!=='object')db.site={};const lib=db.site.sounds=db.site.sounds||[];
@@ -437,6 +449,8 @@ module.exports=function(X){
           if(lib.length>40)lib.length=40;touch()}
         for(const x of online.values()){if(!x.acct)continue;x.send({t:'spy.music',url,name:title});n++}
         audit(url?'music for everyone':'stop music for everyone','everyone',String(n)+' online');return reply(true,'',{n})}
+      case'adm.soundadd':{const url=clean(m.url,300);if(!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');soundAdd('sounds',url,clean(m.title,80),c.acct?c.acct.name:'');return reply(true)}
+      case'adm.edsounddel':{const lib=soundLib('edSounds');const i=lib.findIndex(x=>x.id===String(m.id));if(i<0)return reply(false,'That sound is gone.');lib.splice(i,1);touch();return reply(true)}
       case'adm.sounds':{if(lvl<1)return reply(false,'Only admins can do that.');return reply(true,'',{list:((db.site&&db.site.sounds)||[]).map(x=>({id:x.id,url:x.url,name:x.name,by:x.by,at:x.at}))})}
       case'adm.sounddel':{if(lvl<1)return reply(false,'Only admins can do that.');const lib=(db.site&&db.site.sounds)||[];const i=lib.findIndex(x=>x.id===String(m.id));if(i<0)return reply(false,'That sound is gone.');lib.splice(i,1);touch();return reply(true)}
       case'adm.usermusic':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.music',url:m.url?clean(m.url,300):null,name:clean(m.title,80)});return reply(true)}
@@ -616,6 +630,7 @@ module.exports=function(X){
         if(pr.emotes.some(x=>x.name===name)){json(res,400,{ok:false,err:'You already have an emote called '+name+'.'});return true}
         readBody(req,400*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Emotes must be under 400 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, GIF or WebP.'});
           const id=rid(5);fs.writeFile(path.join(MEDIA,'e_'+id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.emotes.push({id,name,ext});touch();refreshLive(a);json(res,200,{ok:true,id})})});return true}
+      if(p==='/api/sound-ed'){readBody(req,8*1048576,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Audio must be under 8 MB.'});const ext=sniffAudio(b);if(!ext)return json(res,415,{ok:false,err:'Use an mp3, wav, ogg or m4a file.'});const id=rid(6);fs.writeFile(path.join(MEDIA,'snd_'+id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});json(res,200,{ok:true,url:'/media/snd_'+id+'.'+ext})})});return true}
       if(p==='/api/sound'){if(!X.staffOf(a)){json(res,403,{ok:false,err:'Staff only.'});return true}
         readBody(req,8*1048576,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Audio must be under 8 MB.'});const ext=sniffAudio(b);if(!ext)return json(res,415,{ok:false,err:'Use an mp3, wav, ogg or m4a file.'});const id=rid(6);fs.writeFile(path.join(MEDIA,'snd_'+id+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});json(res,200,{ok:true,url:'/media/snd_'+id+'.'+ext})})});return true}
       json(res,404,{ok:false});return true}
@@ -711,8 +726,8 @@ module.exports=function(X){
       if(t==='pl.close'||t==='pl.all')return plAdmin(c,m);
       if(t.startsWith('pl.'))return plMsg(c,m);},
     drop(c){try{plLeave(c)}catch(e){}c.placeOn=false;
-      try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=online.get(c.spying);if(x)x.send({t:'spy.off'})}}c.spying=null}
-        if(c.acct&&spies.has(c.acct.key)){for(const ad of spies.get(c.acct.key))ad.send({t:'spy.gone',name:c.acct.name});spies.delete(c.acct.key)}}catch(e){}},
+      try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=targetOf(c.spying);if(x)x.send({t:'spy.off'})}}c.spying=null}
+        if(spies.has(spyKey(c))){for(const ad of spies.get(spyKey(c)))ad.send({t:'spy.gone',name:spyName(c)});spies.delete(spyKey(c))}}catch(e){}},
     onAuth(c){try{svList(c)}catch(e){}},
     onPlay(c,id){try{if(c.acct)questTick(c.acct,'play',1)}catch(e){}},
     onConnect(c){try{c.send(siteState())}catch(e){}},

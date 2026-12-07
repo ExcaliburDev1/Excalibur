@@ -242,3 +242,15 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - Admin sound library: every sound played for everyone is saved and listed under "Library" for all admins. Play any saved sound again, or remove it.
 - All admins (not only the owner and co-owners) can play music for everyone online.
 - Video editor: new "Music" tab. Add an audio file under the whole edit. It loops if shorter than the video, has a volume control, and is included in the export.
+
+## Update 19 — shared admin and editor sound libraries, zoomable spectate
+
+- Admin → Music (Shared audio library): upload a sound and "Add to library" to save it without playing. Play any saved sound for everyone online, or remove it. Visible to every admin.
+- Video editor → Music → Sound library: any signed-in user can upload an audio file to the shared editor library and use it under the edit. Admins can remove a sound from it.
+- The libraries start empty. Only sounds uploaded by users or admins are listed.
+- Spectate: Zoom in, Zoom out and Fit buttons in the spectate view.
+
+## Update 20 — admins can spectate guests
+
+- Admin → Spy & tools → Online players now lists guests too, marked by their guest name and a short number. Watch works the same as for signed-in players.
+- Guests appear only when they are connected. Direct messages, gifts and freezes still need a signed-in account.
