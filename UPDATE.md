@@ -249,3 +249,8 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - Admin → Music (for every admin): a shared audio library. "Add to library" saves a sound without playing it. Every sound you play is saved there too. Play or remove any saved sound.
 - The audio picker accepts mp3, m4a, wav, ogg, aac, flac and webm files on phones and computers.
 - Music moved out of Site control into its own tab.
+
+## Update 18 — revert of video conversion
+
+- Removed the background conversion of uploaded videos added in Update 17. Videos are stored and served exactly as uploaded again, which restores the streaming behaviour from before Update 17.
+- Kept: the Music tab for every admin, the shared sound library, and the audio file picker.
