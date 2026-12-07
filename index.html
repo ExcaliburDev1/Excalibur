@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#020B22"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Excalibur">
+<meta name="theme-color" content="#020B22"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Excalibur">
 <title>Excalibur</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4859,7 +4859,8 @@ function slashCmd(t){const[cmd,...rest]=t.slice(1).split(' ');const arg=rest.joi
   if(c==='shrug')return(arg?arg+' ':'')+'¯\\_(ツ)_/¯';
   if(c==='roll'){const n=Math.max(2,Math.min(1000,parseInt(arg,10)||100));return'🎲 '+ACC.name+' rolled '+(1+Math.floor(Math.random()*n))+' (1–'+n+')'}
   if(c==='coin')return'🪙 '+ACC.name+' flipped '+(Math.random()<.5?'heads':'tails');
-  if(c==='help'){toast('Commands: /me <action>, /shrug, /roll [max], /coin');return false}
+  if(c==='help'){toast('Commands: /me <action>, /shrug, /roll [max], /coin, /notifytest');return false}
+  if(c==='notifytest'){XMOD.req({t:'push.test'}).then(r=>{if(!r.ok)return toast(r.err||'Could not test');if(!r.sent)return toast('No device is set up for alerts yet. Allow notifications, then try again.');toast('Sent to '+r.sent+' device(s). Push service replied: '+r.codes.join(', '))});return false}
   toast('Unknown command. Try /help');return false}
 function richText(t,me){const f=document.createDocumentFragment(),re=/(https?:\/\/[^\s<>"']+)|(@[A-Za-z0-9_]{2,16})|(#[A-Za-z0-9_-]{2,24})/g;let i=0,m;t=String(t||'');
   while((m=re.exec(t))){if(m.index>i)f.append(document.createTextNode(t.slice(i,m.index)));
@@ -5772,14 +5773,11 @@ POST.open=(o)=>{o=o||{};if(!ACC.name)return toast('Sign in to post videos');
 function thumbOf(v){return new Promise(res=>{const grab=()=>{try{const c=document.createElement('canvas');const s=Math.min(1,640/(v.videoWidth||640));c.width=Math.round((v.videoWidth||640)*s);c.height=Math.round((v.videoHeight||360)*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.82)}catch(e){res(null)}};
   if(v.readyState>=2&&v.currentTime>0.2)return grab();v.muted=true;const done=()=>{v.pause();grab()};const tm=setTimeout(done,1500);v.ontimeupdate=()=>{if(v.currentTime>0.4){clearTimeout(tm);v.ontimeupdate=null;done()}};v.play().catch(()=>{clearTimeout(tm);grab()})})}
 
-const DEVN={on:()=>'Notification' in window&&Notification.permission==='granted',
-  show(body,fn){if(!this.on()||!document.hidden)return;const n=new Notification('Excalibur',{body:String(body||'').slice(0,160),tag:'xnt'+Date.now()});n.onclick=()=>{try{window.focus()}catch(e){}n.close();if(fn)fn()}}};
 const NT={box:null};
 NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}const d=el('div','ntc');const ico={live:'🔴',video:'🎬',sched:'📅',like:'👍',comment:'💬',sub:'⭐',mod:'🛡️',pass:'⭐',gift:'🎁',owner:'👑',ctl:'🎮',ping:'@',ann:'📣',dm:'✉️',call:'📞',thread:'🧵'}[m.kind]||'🔔';
   d.append(el('span','ni',ico));const t=el('div','grow');t.textContent=m.text;d.append(t);
   const act=m.sv?['Open',()=>{DSC.cur=m.sv;DSC.sel[m.sv]=m.ch;DSC.save();go('friends')}]:m.dm?['Open',()=>{DSC.cur='home';DSC.home='dm:'+m.dm.toLowerCase();DSC.save();go('friends')}]:m.code?['Watch',()=>PLAY.join(m.code)]:m.vid?['Open',()=>WATCH.video(m.vid)]:m.ch?['Open',()=>WATCH.channel(m.ch)]:null;
   if(m.kind==='dm'&&DSC.cur==='home'&&DSC.home==='dm:'+String(m.dm||'').toLowerCase()&&document.visibilityState==='visible')return;
-  try{DEVN.show(m.text,act?act[1]:null)}catch(e){}
   if(act){const b=el('button','btn gold',act[0]);b.onclick=()=>{d.remove();act[1]()};d.append(b)}const x=el('button','nx','✕');x.setAttribute('aria-label','Dismiss');x.onclick=()=>d.remove();d.append(x);
   NT.box.prepend(d);while(NT.box.children.length>4)NT.box.lastChild.remove();try{AUD.ui2('prompt')}catch(e){}setTimeout(()=>d.remove(),m.kind==='owner'?20000:9000)};
 
@@ -6277,6 +6275,10 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
   refresh()})}
 
 function xAdminControl(body,box,btn,inp){
+  {const ai=box('App icon');body.append(ai);ai.append(xaT('p','note','The icon for the browser tab and the home screen. Upload a square PNG, JPEG or WebP at 512 by 512 or larger. Reset brings back the sword.'));
+    const af=document.createElement('input');af.type='file';af.accept='image/png,image/jpeg,image/webp';af.style.maxWidth='240px';
+    const row=el('div','row');row.append(af,xaBtn('Upload icon',()=>{const f=af.files[0];if(!f)return toast('Pick an image first');upload('/api/app-icon',f).then(r=>toast(r.ok?'App icon saved. Reopen the app to see it.':(r.err||'Could not save')))}),xaBtn('Reset to sword',()=>{if(!confirm('Go back to the sword icon?'))return;upload('/api/app-icon/reset',new Blob([])).then(r=>toast(r.ok?'Back to the sword.':(r.err||'Could not reset')))}));
+    ai.append(row)}
   const mp=box('Maintenance mode');body.append(mp);mp.append(xaT('p','note','When on, only staff can sign in or play. Everyone else sees your message.'));
   const msg=inp('Maintenance message','100%');msg.style.width='100%';const st=xaT('p','note','');
   const row1=el('div','row');const onB=xaBtn('Turn ON',()=>xaFX('adm.maint',{v:true,msg:msg.value.trim()}).then(syn),'gold'),offB=xaBtn('Turn OFF',()=>xaFX('adm.maint',{v:false}).then(syn));row1.append(onB,offB);

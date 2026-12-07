@@ -210,3 +210,11 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - The service worker is served at `/sw.js`. It stays quiet when a Excalibur window is already open, since the in-app alert shows there instead.
 - iPhone and iPad: push only works for the app added to the Home Screen (iOS 16.4 or later). Signed-in users on iPhone in a normal Safari tab get a one-time tip to add it.
 - Tapping a notification opens the site. It doesn't yet jump straight to the DM, channel or thread.
+
+## Update 12 — app icon and push fixes
+
+- New sword icon for the browser tab, the home screen (iOS and Android) and the install manifest.
+- The owner can upload a custom icon, or reset to the sword, from Admin → Site (App icon). Uploads are saved in the database, so they survive redeploys.
+- `/notifytest` (chat command) sends a test notification to your devices and reports the push service's reply. Use it to check alerts.
+- Fixed: alerts are sent as push even when the connection looks open, so a phone that dropped its connection still gets them.
+- A notification is not shown while a Excalibur window is focused; the in-app alert shows there instead.

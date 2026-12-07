@@ -276,9 +276,9 @@ module.exports=function(X){
     const jwt=vapidJwt(u.origin);
     const rq=require('https').request({method:'POST',hostname:u.hostname,port:u.port||undefined,path:u.pathname+u.search,headers:{Authorization:'vapid t='+jwt+', k='+vapid().pub,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','Content-Length':body.length,TTL:'86400',Urgency:'normal'}},res=>{res.resume();done(res.statusCode)});
     rq.on('error',()=>done(0));rq.setTimeout(10000,()=>rq.destroy());rq.end(body)}
-  function pushOut(k,o){const a=db.accounts[k];if(!a)return;const subs=prof(a).push||[];if(!subs.length)return;
+  function pushOut(k,o,cb){const a=db.accounts[k];const subs=a?(prof(a).push||[]):[];if(!subs.length){if(cb)cb([]);return}const codes=[];let left=subs.length;
     const payload=JSON.stringify({title:'Excalibur',body:String(o.text||'').slice(0,160),kind:o.kind||'',url:'/'});
-    for(const sub of subs.slice())pushSend(sub,payload,code=>{if(code===404||code===410){const p=prof(a);p.push=(p.push||[]).filter(x=>x.endpoint!==sub.endpoint);touch()}})}
+    for(const sub of subs.slice())pushSend(sub,payload,code=>{codes.push(code);if(code!==201&&code!==200)console.error('push failed',code,sub.endpoint.slice(0,60));if(code===404||code===410){const p=prof(a);p.push=(p.push||[]).filter(x=>x.endpoint!==sub.endpoint);touch()}if(--left===0&&cb)cb(codes)})}
   function pushMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'push.res',req:m.req,ok,err,...(extra||{})});
     if(m.t==='push.key')return reply(true,'',{key:vapid().pub});
     if(!a)return reply(false,'Sign in first.');
@@ -286,6 +286,7 @@ module.exports=function(X){
     if(m.t==='push.sub'){const s=m.sub||{},ep=String(s.endpoint||''),k=s.keys||{};
       if(!/^https:\/\//.test(ep)||ep.length>600||typeof k.p256dh!=='string'||typeof k.auth!=='string')return reply(false,'Bad subscription.');
       p.push=p.push.filter(x=>x.endpoint!==ep);p.push.push({endpoint:ep,keys:{p256dh:k.p256dh,auth:k.auth}});if(p.push.length>5)p.push.splice(0,p.push.length-5);touch();return reply(true)}
+    if(m.t==='push.test')return pushOut(a.key,{kind:'test',text:'Test notification: your alerts are working.'},codes=>reply(true,'',{sent:codes.length,codes}));
     if(m.t==='push.unsub'){const ep=String(m.endpoint||'');p.push=p.push.filter(x=>x.endpoint!==ep);touch();return reply(true)}
     return reply(false,'Unknown request.')}
 
@@ -589,6 +590,10 @@ module.exports=function(X){
             L.push(t);upLog.set(a.key,L);touch();notifySubs(a,{kind:'video',text:a.name+' posted '+(type==='video'?'a video':'a short')+': '+db.vids[id].title,vid:id});json(res,200,{ok:true,id})})});return true}
       if(p==='/api/thumb'){const v=db.vids[String(u.searchParams.get('id'))];if(!v||v.owner!==a.key){json(res,404,{ok:false});return true}
         readBody(req,600*1024,(e,b)=>{if(e||sniffImg(b)!=='jpg')return json(res,400,{ok:false,err:'Thumbnail must be a JPEG under 600 KB.'});fs.writeFile(path.join(MEDIA,v.id+'.jpg'),b,er=>{if(!er){v.thumb=true;touch()}json(res,200,{ok:!er})})});return true}
+      if(p==='/api/app-icon'||p==='/api/app-icon/reset'){if(X.staffOf(a)!=='owner'){req.resume();return json(res,403,{ok:false,err:'Only the owner can change the app icon.'})}
+        if(p.endsWith('/reset')){if(db.site)delete db.site.appIcon;touch();json(res,200,{ok:true});return true}
+        readBody(req,300*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Pick an image under 300 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, JPEG, WebP or GIF.'});
+          db.site=db.site||{};db.site.appIcon={mime:'image/'+(ext==='jpg'?'jpeg':ext),data:b.toString('base64')};touch();json(res,200,{ok:true})});return true}
       if(p==='/api/avatar'){readBody(req,400*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Pick an image under 400 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, JPEG, WebP or GIF.'});
           const pr=prof(a);for(const x of['png','jpg','webp','gif'])try{fs.unlinkSync(path.join(MEDIA,'a_'+a.key+'.'+x))}catch(_){}
           fs.writeFile(path.join(MEDIA,'a_'+a.key+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.icon={t:'img',ext,ver:((pr.icon&&pr.icon.ver)||0)+1};pr.iconData={ext,data:b.toString('base64')};iconMap[a.name]=pr.icon.ver;touch();

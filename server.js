@@ -1206,7 +1206,7 @@ function serveLib(req,res,p){
 const secure=res=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer')};
 const server=http.createServer((req,res)=>{
   secure(res);const u=new URL(req.url,'http://x'),p=u.pathname;
-  if(p==='/manifest.webmanifest'){res.writeHead(200,{'Content-Type':'application/manifest+json','Cache-Control':'public, max-age=3600'});return res.end(JSON.stringify({name:'Excalibur',short_name:'Excalibur',start_url:'/',scope:'/',display:'standalone',background_color:'#020B22',theme_color:'#020B22'}))}
+  if(p==='/manifest.webmanifest'){res.writeHead(200,{'Content-Type':'application/manifest+json','Cache-Control':'public, max-age=3600'});return res.end(JSON.stringify({name:'Excalibur',short_name:'Excalibur',start_url:'/',scope:'/',display:'standalone',background_color:'#020B22',theme_color:'#020B22',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png'},{src:'/icon-512.png',sizes:'512x512',type:'image/png'}]}))}
   if(p==='/sw.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Service-Worker-Allowed':'/','Cache-Control':'no-cache'});return res.end(require('fs').readFileSync(require('path').join(__dirname,'sw.js')))}
   if(p==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')}
   if(p.startsWith('/clip/'))return clipServe(res,p.slice(6).replace(/[^0-9a-f]/g,''));
@@ -1214,7 +1214,7 @@ const server=http.createServer((req,res)=>{
   if(p==='/gfetch'){return gfetch(req,res,u.searchParams.get('u')||'')}
   if(p==='/games.json'){const L=library();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});return res.end(JSON.stringify({games:L.games,err:L.err||undefined}))}
   if(p==='/icons.json'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});return res.end(JSON.stringify({icons:iconList()}))}
-  if(p==='/favicon.ico'){const f=path.join(LIB,'favicon.ico');return fs.stat(f,(e,st)=>{if(e){res.writeHead(404);return res.end()}sendFile(req,res,f,st)})}
+  if(['/favicon.ico','/apple-touch-icon.png','/icon-192.png','/icon-512.png'].includes(p)){const up=db.site&&db.site.appIcon;if(up&&up.data){res.writeHead(200,{'Content-Type':up.mime,'Cache-Control':'no-cache'});return res.end(Buffer.from(up.data,'base64'))}const f=path.join(__dirname,'appicon',p==='/favicon.ico'?'favicon.ico':p.slice(1));return fs.stat(f,(e,st)=>{if(e){res.writeHead(404);return res.end()}sendFile(req,res,f,st)})}
   if(FX&&FX.http(req,res,p))return;
   if((req.method==='GET'||req.method==='HEAD')&&serveLib(req,res,p))return;
   if(p.startsWith('/admin/')&&ADMIN){
