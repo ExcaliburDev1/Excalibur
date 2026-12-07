@@ -235,3 +235,10 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 - Shorts: opening a shared shorts or video link no longer shows the full-screen intro, so the video can be tapped and plays right away.
 - Shorts play with sound. Tapping the short pauses or plays it.
 - Admin: Control panel → "Music for everyone online". Upload an audio file and press "Play for everyone" to play it for every player who is online. "Stop for everyone" ends it.
+
+## Update 16 — music picker, sound library, editor music
+
+- Admin music: "Choose audio file" is now a normal button, so the file picker works on phones.
+- Admin sound library: every sound played for everyone is saved and listed under "Library" for all admins. Play any saved sound again, or remove it.
+- All admins (not only the owner and co-owners) can play music for everyone online.
+- Video editor: new "Music" tab. Add an audio file under the whole edit. It loops if shorter than the video, has a volume control, and is included in the export.

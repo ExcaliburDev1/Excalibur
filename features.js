@@ -430,9 +430,15 @@ module.exports=function(X){
         if(m.on){let set=spies.get(o.key);if(!set){set=new Set();spies.set(o.key,set)}set.add(c);c.spying=o.key;online.get(o.key).send({t:'spy.on',who:(c.acct?c.acct.name:'')});audit('spectate',o.name,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:o.name})}
         const set=spies.get(o.key);if(set){set.delete(c);if(!set.size){spies.delete(o.key);const x=online.get(o.key);if(x)x.send({t:'spy.off'})}}c.spying=null;return reply(true)}
       case'adm.userfx':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
-      case'adm.musicall':{if(lvl<2)return reply(false,'Only the owner or a co-owner can do that.');const url=m.url?clean(m.url,300):null;let n=0;
-        for(const x of online.values()){if(!x.acct)continue;x.send({t:'spy.music',url,name:clean(m.title,80)});n++}
+      case'adm.musicall':{if(lvl<1)return reply(false,'Only admins can do that.');const url=m.url?clean(m.url,300):null;let n=0;const title=clean(m.title,80);
+        if(url){if(!db.site||typeof db.site!=='object')db.site={};const lib=db.site.sounds=db.site.sounds||[];
+          const old=lib.findIndex(x=>x.url===url);if(old>=0)lib.splice(old,1);
+          lib.unshift({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),url,name:title||'Audio',by:c.acct?c.acct.name:'',at:Date.now()});
+          if(lib.length>40)lib.length=40;touch()}
+        for(const x of online.values()){if(!x.acct)continue;x.send({t:'spy.music',url,name:title});n++}
         audit(url?'music for everyone':'stop music for everyone','everyone',String(n)+' online');return reply(true,'',{n})}
+      case'adm.sounds':{if(lvl<1)return reply(false,'Only admins can do that.');return reply(true,'',{list:((db.site&&db.site.sounds)||[]).map(x=>({id:x.id,url:x.url,name:x.name,by:x.by,at:x.at}))})}
+      case'adm.sounddel':{if(lvl<1)return reply(false,'Only admins can do that.');const lib=(db.site&&db.site.sounds)||[];const i=lib.findIndex(x=>x.id===String(m.id));if(i<0)return reply(false,'That sound is gone.');lib.splice(i,1);touch();return reply(true)}
       case'adm.usermusic':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.music',url:m.url?clean(m.url,300):null,name:clean(m.title,80)});return reply(true)}
       case'adm.fakeban':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
       case'adm.freeze':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.freeze',on:!!m.on});return reply(true)}

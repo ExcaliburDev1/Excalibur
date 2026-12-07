@@ -5962,7 +5962,7 @@ const EDIT=(()=>{
   const range=(min,max,step,val,on,onEnd)=>{const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=val;i.oninput=()=>on(+i.value);i.onchange=()=>{push();onEnd&&onEnd()};return i};
   const chips=(items,cur,on)=>{const d=el('div','edchips');items.forEach(([k,n])=>{const b=el('button',k===cur?'on':'',n);b.onclick=()=>{on(k);push();ui()};d.append(b)});return d};
   function side(){const tabs=E.root.querySelector('.edtabs'),p=E.root.querySelector('.edpanel');tabs.innerHTML='';
-    [['clips','Clips'],['text','Text'],['stickers','Stickers'],['look','Look'],['format','Format']].forEach(([k,n])=>{const b=el('button',E.tab===k?'on':'',n);b.onclick=()=>{E.tab=k;side()};tabs.append(b)});p.innerHTML='';
+    [['clips','Clips'],['music','Music'],['text','Text'],['stickers','Stickers'],['look','Look'],['format','Format']].forEach(([k,n])=>{const b=el('button',E.tab===k?'on':'',n);b.onclick=()=>{E.tab=k;side()};tabs.append(b)});p.innerHTML='';
     const T=E.tab;
     if(T==='clips'){const add=el('div','row');const fi=document.createElement('input');fi.type='file';fi.accept='video/*';fi.hidden=true;fi.multiple=true;fi.onchange=async()=>{for(const f of fi.files)await addMedia(f,f.name);push();ui();seek(E.T)};
       const ab=el('button','btn gold','＋ Import video');ab.onclick=()=>fi.click();add.append(ab,fi);
@@ -5976,6 +5976,15 @@ const EDIT=(()=>{
         const st=el('small','plnote');const lab=()=>{st.textContent='Starts at '+fmtT(c.in)+' · ends at '+fmtT(c.out)+' · '+fmtT((c.out-c.in)/E.speed)+' long'};lab();
         box.append(field('Start',range(0,c.dur,.05,c.in,v=>{c.in=Math.min(v,c.out-.2);lab();timeline();const L=locate(E.T);seek(E.clips.slice(0,i).reduce((t,x)=>t+(x.out-x.in)/E.speed,0)+.001)})),
           field('End',range(0,c.dur,.05,c.out,v=>{c.out=Math.max(v,c.in+.2);lab();timeline();seek(E.clips.slice(0,i+1).reduce((t,x)=>t+(x.out-x.in)/E.speed,0)-.05)})),st);p.append(box)})}
+    if(T==='music'){p.append(el('p','plnote','Add one audio file to play under the whole edit. It loops if it is shorter than the video, and it is saved with the export.'));
+      const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.hidden=true;
+      const pick=el('button','btn alt',E.music.buf?'Replace music file':'Add music file');pick.onclick=()=>mf.click();
+      mf.onchange=async()=>{const f=mf.files[0];mf.value='';if(!f)return;if(f.size>20*1048576)return toast('Music must be under 20 MB');toast('Adding music…');
+        try{ensureAudio();const data=await f.arrayBuffer();const buf=await ac.decodeAudioData(data);E.music={kind:'file',vol:E.music.vol,at:0,buf,name:f.name.slice(0,40)};push();ui();toast('Music added')}catch(e){toast('Could not read that audio file')}};
+      const row=el('div','row');row.append(pick,mf);p.append(row);
+      if(E.music.buf){p.append(el('div','plsec','Name'),el('p','plnote',E.music.name||'Music'));
+        p.append(field('Volume',range(0,1,.05,E.music.vol,v=>{E.music.vol=v;if(mus&&mus.g)mus.g.gain.value=v},()=>{})));
+        const rm=el('button','btn alt','Remove music');rm.onclick=()=>{stopMusic();E.music={kind:'none',vol:E.music.vol,at:0,buf:null};push();ui()};p.append(rm)}}
     if(T==='text'||T==='stickers'){const isS=T==='stickers';
       if(isS){const g=el('div','edstick');STICKERS.forEach(s=>{const b=el('button','',s);b.onclick=()=>{const t={id:uid(),kind:/^[A-Z:! ]+$/.test(s)?'text':'sticker',t:s,x:.5,y:.4,size:/^[A-Z:! ]+$/.test(s)?110:90,color:'#FFFFFF',stroke:true,box:false,font:'Impact',start:E.T,end:Math.min(total(),E.T+3),anim:'pop',rot:0};E.texts.push(t);E.sel=t;push();ui()};g.append(b)});p.append(el('p','plnote','Tap one to add it at the playhead, then drag it on the video.'),g)}
       else{const ab=el('button','btn gold','＋ Add text');ab.onclick=()=>{const t={id:uid(),kind:'text',t:'Your text',x:.5,y:.2,size:72,color:'#FFFFFF',stroke:true,box:false,font:'Figtree',start:E.T,end:Math.min(total()||3,E.T+3),anim:'fade',rot:0};E.texts.push(t);E.sel=t;push();ui();setTimeout(()=>{const ta=E.root.querySelector('.edpanel textarea');if(ta){ta.focus();ta.select()}},50)};p.append(ab)}
@@ -6280,10 +6289,18 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
   refresh()})}
 
 function xAdminControl(body,box,btn,inp){
-  {const mb=box('Music for everyone online');body.append(mb);mb.append(xaT('p','note','Plays this audio for every player who is online right now. If a browser blocks sound, it starts on that player\'s next tap.'));
-    const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.style.maxWidth='240px';
-    const mr=el('div','row');mr.append(mf,xaBtn('Play for everyone',()=>{const f=mf.files[0];if(!f)return toast('Pick an audio file first');if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');XMOD.req({t:'adm.musicall',url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start')))})}),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))));
-    mb.append(mr)}
+  {const mb=box('Music for everyone online');body.append(mb);mb.append(xaT('p','note','Plays this audio for every player who is online right now. If a browser blocks sound, it starts on that player\'s next tap. Every sound you play is saved in the library below for all admins.'));
+    const mf=document.createElement('input');mf.type='file';mf.accept='audio/*';mf.hidden=true;
+    const pick=xaBtn('Choose audio file',()=>mf.click());const picked=xaT('span','note','No file chosen');
+    mf.onchange=()=>{const f=mf.files[0];picked.textContent=f?f.name:'No file chosen'};
+    const play=(url,title)=>XMOD.req({t:'adm.musicall',url,title}).then(x=>{toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start'));if(x.ok)drawLib()});
+    const mr=el('div','row');mr.append(pick,picked,xaBtn('Play for everyone',()=>{const f=mf.files[0];if(!f)return toast('Pick an audio file first');if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');upload('/api/sound',f).then(r=>{if(!r.ok)return toast(r.err||'Upload failed');play(r.url,f.name)})}),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))),mf);
+    mb.append(mr);
+    const lib=el('div','xalib');mb.append(lib);
+    function drawLib(){XMOD.req({t:'adm.sounds'}).then(x=>{lib.innerHTML='';if(!x.ok)return;lib.append(xaT('p','note',x.list.length?'Library: sounds already used':'Library: nothing played yet'));
+      x.list.forEach(it=>{const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · by '+it.by:'')));
+        row.append(xaBtn('Play for everyone',()=>play(it.url,it.name)),xaBtn('Remove',()=>XMOD.req({t:'adm.sounddel',id:it.id}).then(r=>{if(r.ok)drawLib();else toast(r.err||'Could not remove')}),'alt'));lib.append(row)})})}
+    drawLib()}
   {const ai=box('App icon');body.append(ai);ai.append(xaT('p','note','The icon for the browser tab and the home screen. Upload a square PNG, JPEG or WebP at 512 by 512 or larger. Reset brings back the sword.'));
     const af=document.createElement('input');af.type='file';af.accept='image/png,image/jpeg,image/webp';af.style.maxWidth='240px';
     const row=el('div','row');row.append(af,xaBtn('Upload icon',()=>{const f=af.files[0];if(!f)return toast('Pick an image first');upload('/api/app-icon',f).then(r=>toast(r.ok?'App icon saved. Reopen the app to see it.':(r.err||'Could not save')))}),xaBtn('Reset to sword',()=>{if(!confirm('Go back to the sword icon?'))return;upload('/api/app-icon/reset',new Blob([])).then(r=>toast(r.ok?'Back to the sword.':(r.err||'Could not reset')))}));
