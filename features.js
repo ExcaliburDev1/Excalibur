@@ -370,10 +370,6 @@ module.exports=function(X){
   function spyRelay(c,m){
     if(m.t==='spy.view'){c.view=clean(m.v,40);return}
     if(m.t==='spy.frame'){const set=c.acct&&spies.get(c.acct.key);if(!set||!set.size)return;const o={t:'spy.frame',name:c.acct.name,data:String(m.data||'').slice(0,40000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
-    if(m.t==='spy.signal'){const to=String(m.to||'').toLowerCase();let dst=null;const from=c.acct&&c.acct.name;if(!from||!m.data)return;
-      if(c.spying){const x=online.get(c.spying);if(x&&x.acct&&x.acct.name.toLowerCase()===to)dst=x}
-      else{const set=spies.get(c.acct.key);if(set)for(const v of set)if(v.acct&&v.acct.name.toLowerCase()===to){dst=v;break}}
-      if(dst)dst.send({t:'spy.signal',from,data:m.data});return}
     if(m.t==='spy.in'){if(staffLevel(c)<1)return;const o=acctByName(m.name);if(!o)return;const x=online.get(o.key);if(x&&c.spying===o.key)x.send({t:'spy.in',ev:m.ev})}
   }
   function sniffAudio(b){if(b.length<12)return'';const h=b.toString('latin1',0,12);if(h.slice(0,3)==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0))return'mp3';if(h.slice(0,4)==='RIFF'&&h.slice(8,12)==='WAVE')return'wav';if(h.slice(0,4)==='OggS')return'ogg';if(h.slice(4,8)==='ftyp')return'm4a';if(b[0]===0x1a&&b[1]===0x45)return'webm';return''}
@@ -427,8 +423,8 @@ module.exports=function(X){
         const x=online.get(k);if(x){x.send({t:'nt',kind:'owner',text:'Your account has been removed.'});x.send({t:'auth.gone'});setTimeout(()=>{try{x.kill?x.kill(1000,'removed'):x.drop&&x.drop()}catch(e){}},1200)}
         return reply(true,'',{name:nm})}
       case'adm.spy':{const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(!online.has(o.key))return reply(false,o.name+' is not online right now.');
-        if(m.on){let set=spies.get(o.key);if(!set){set=new Set();spies.set(o.key,set)}set.add(c);c.spying=o.key;online.get(o.key).send({t:'spy.on',who:(c.acct?c.acct.name:'')});audit('spectate',o.name,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:o.name})}
-        const set=spies.get(o.key);if(set){set.delete(c);if(!set.size){spies.delete(o.key);const x=online.get(o.key);if(x)x.send({t:'spy.off'})}else{const x=online.get(o.key);if(x)x.send({t:'spy.off',who:(c.acct?c.acct.name:'')})}}c.spying=null;return reply(true)}
+        if(m.on){let set=spies.get(o.key);if(!set){set=new Set();spies.set(o.key,set)}set.add(c);c.spying=o.key;online.get(o.key).send({t:'spy.on'});audit('spectate',o.name,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:o.name})}
+        const set=spies.get(o.key);if(set){set.delete(c);if(!set.size){spies.delete(o.key);const x=online.get(o.key);if(x)x.send({t:'spy.off'})}}c.spying=null;return reply(true)}
       case'adm.userfx':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
       case'adm.usermusic':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.music',url:m.url?clean(m.url,300):null,name:clean(m.title,80)});return reply(true)}
       case'adm.fakeban':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
@@ -702,7 +698,7 @@ module.exports=function(X){
       if(t==='pl.close'||t==='pl.all')return plAdmin(c,m);
       if(t.startsWith('pl.'))return plMsg(c,m);},
     drop(c){try{plLeave(c)}catch(e){}c.placeOn=false;
-      try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=online.get(c.spying);if(x)x.send({t:'spy.off'})}else{const x=online.get(c.spying);if(x)x.send({t:'spy.off',who:(c.acct?c.acct.name:'')})}}c.spying=null}
+      try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=online.get(c.spying);if(x)x.send({t:'spy.off'})}}c.spying=null}
         if(c.acct&&spies.has(c.acct.key)){for(const ad of spies.get(c.acct.key))ad.send({t:'spy.gone',name:c.acct.name});spies.delete(c.acct.key)}}catch(e){}},
     onAuth(c){try{svList(c)}catch(e){}},
     onPlay(c,id){try{if(c.acct)questTick(c.acct,'play',1)}catch(e){}},
