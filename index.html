@@ -1588,12 +1588,6 @@ body.xmaint-on{overflow:hidden}
 .thcard{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:#0d1a33;border:1px solid #2a3c66;border-radius:10px;padding:8px 10px;color:inherit;cursor:pointer;margin-top:4px}
 .thcard small{opacity:.7}
 .chlink{background:none;border:0;padding:0;color:#7fb3ff;font:inherit;cursor:pointer;text-decoration:underline}
-.xinstbtn{position:fixed;left:12px;bottom:12px;z-index:900;border:0;border-radius:999px;padding:9px 14px;background:#F5B700;color:#111;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.xinst{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
-.xinstbox{position:relative;max-width:460px;width:100%;max-height:90vh;overflow:auto;background:#0b1630;color:#e8eefc;border-radius:16px;padding:22px;border:1px solid #2a3c66}
-.xinstbox h2{margin:0 0 6px}.xinstbox h3{margin:16px 0 6px;font-size:1rem}
-.xinstx{position:absolute;right:10px;top:10px;background:none;border:0;color:inherit;font-size:1.1rem;cursor:pointer}
-.xinststeps{padding-left:20px;line-height:1.5}
 
 /* XMOD-CSS-END */
 </style>
@@ -1772,14 +1766,12 @@ const AUD=(()=>{
       if(beat%2===1)mnote(sr(T.steps[(beat+2)%T.steps.length]+12),t+spb/2,spb*.5,T.wave,.1);
       if(beat%4===0)[0,4,7].forEach(iv=>mnote(sr(iv),t,spb*3.6,'sine',.09));
       musBeat++;musNext+=spb}}
-  function music(track){init();if(!ctx){musTrack=track;return}if(track===musTrack&&musTimer)return;musTrack=track;
-    if(!musG){musG=ctx.createGain();musG.connect(out)}musG.gain.value=P.mon?P.mv*.5:0;
-    if(musTimer){clearInterval(musTimer);musTimer=0}if(!track)return;musBeat=0;musNext=ctx.currentTime+.1;musTick();musTimer=setInterval(musTick,130)}
+  function music(){}
   function ui(){
     const b=el('button','xico audbtn'),p=el('div','audpanel');p.hidden=true;b.setAttribute('aria-label','Sound');
-    p.innerHTML='<label>Music<input type="range" min="0" max="1" step=".05" data-k="mv"></label><label class="chk"><input type="checkbox" data-k="mon"> Background music</label><label>Menu sounds<input type="range" min="0" max="1" step=".05" data-k="uv"></label><label class="chk"><input type="checkbox" data-k="ui"> Play menu sounds</label><label>Game effects<input type="range" min="0" max="1" step=".05" data-k="s"></label><label class="chk"><input type="checkbox" data-k="on"> Sound effects in games</label>';
-    const sync=()=>{p.querySelector('[data-k=s]').value=P.s;p.querySelector('[data-k=on]').checked=P.on;p.querySelector('[data-k=uv]').value=P.uv;p.querySelector('[data-k=ui]').checked=P.ui;p.querySelector('[data-k=mv]').value=P.mv;p.querySelector('[data-k=mon]').checked=P.mon;b.innerHTML=ic((P.on&&P.s>0)||(P.ui&&P.uv>0)||(P.mon&&P.mv>0)?'vol':'volx')};
-    p.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;P[k]=(k==='on'||k==='ui'||k==='mon')?e.target.checked:+e.target.value;gains();store.set('audio',P);sync();if(k==='mon'&&P.mon&&!musTimer)music(musTrack||'hub')});
+    p.innerHTML='<label>Menu sounds<input type="range" min="0" max="1" step=".05" data-k="uv"></label><label class="chk"><input type="checkbox" data-k="ui"> Play menu sounds</label><label>Game effects<input type="range" min="0" max="1" step=".05" data-k="s"></label><label class="chk"><input type="checkbox" data-k="on"> Sound effects in games</label>';
+    const sync=()=>{p.querySelector('[data-k=s]').value=P.s;p.querySelector('[data-k=on]').checked=P.on;p.querySelector('[data-k=uv]').value=P.uv;p.querySelector('[data-k=ui]').checked=P.ui;b.innerHTML=ic((P.on&&P.s>0)||(P.ui&&P.uv>0)?'vol':'volx')};
+    p.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;P[k]=(k==='on'||k==='ui')?e.target.checked:+e.target.value;gains();store.set('audio',P);sync()});
     const close=()=>{if(!p.hidden){p.hidden=true;ui2('ccOff')}};
     b.onclick=e=>{e.stopPropagation();init();p.hidden=!p.hidden;ui2(p.hidden?'ccOff':'ccOn')};sync();
     addEventListener('pointerdown',e=>{if(!p.hidden&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close()},true);
@@ -5676,21 +5668,19 @@ WATCH.renderShorts=async function(v,id){document.body.classList.add('x-shorts');
   const r=await req('vd.list',{type:'short',sort:'hot',n:60});if(!w.isConnected)return;let L=r.ok?r.list:[];
   if(id){const f=L.find(x=>x.id===id);if(f)L=[f,...L.filter(x=>x!==f)];else{const one=await req('vd.get',{id});if(!w.isConnected)return;if(one.ok)L=[one.v,...L]}}
   if(!L.length){const e=emptyWatch();e.querySelector('p').textContent='No Shorts yet. Record one while you play, or import a video.';w.append(e);return}
-  let sound=store.get('shsound',false);const vids=[];let setSnd=null;
-  L.forEach(S=>{const it=el('div','sitem');const vd=document.createElement('video');vd.loop=true;vd.playsInline=true;vd.muted=!sound;vd.preload='metadata';vd.src='/media/'+S.id+'.'+S.ext;if(S.thumb)vd.poster='/media/'+S.id+'.jpg';it.append(vd);
-    vd.onclick=()=>{if(setSnd)setSnd(!sound);if(vd.paused)vd.play().catch(()=>{})};
+  const vids=[];
+  L.forEach(S=>{const it=el('div','sitem');const vd=document.createElement('video');vd.loop=true;vd.playsInline=true;vd.muted=false;vd.preload='metadata';vd.src='/media/'+S.id+'.'+S.ext;if(S.thumb)vd.poster='/media/'+S.id+'.jpg';it.append(vd);
+    vd.onclick=()=>{if(vd.paused){vd.muted=false;vd.play().catch(()=>{})}else vd.pause()};
     const info=el('div','sinfo');const who=el('button','swho');who.append(avEl(S.by,'sm'),chName('@'+S.by,S.verified));who.onclick=()=>WATCH.channel(S.by);const t=el('div','st');t.textContent=S.title;info.append(who,t);it.append(info);
     const rail=el('div','srail');const rb=(icon,n,on,fn,title)=>{const b=el('button','srb'+(on?' on':''));b.innerHTML='<span>'+icon+'</span><small>'+n+'</small>';b.title=title;b.onclick=fn;rail.append(b);return b};
     const lk=rb('❤️',nfmt(S.likes),S.liked,async()=>{if(!ACC.name)return toast('Sign in to like');const x=await req('vd.like',{id:S.id,on:!S.liked});if(x.ok){S.liked=x.liked;S.likes=x.likes;lk.classList.toggle('on',S.liked);lk.querySelector('small').textContent=nfmt(S.likes)}},'Like');
     const cm=rb('💬',nfmt(S.nc),false,async()=>{const x=await req('vd.get',{id:S.id});if(!x.ok)return;modal(b=>{b.classList.add('dsmodal');b.append(commentsBox(S.id,x.v.cm,n=>{cm.querySelector('small').textContent=nfmt(n)}))})},'Comments');
     const sv=rb('🔖',S.saved?'Saved':'Save',S.saved,async()=>{if(!ACC.name)return toast('Sign in to save');const x=await req('vd.save',{id:S.id,on:!S.saved});if(x.ok){S.saved=x.saved;sv.classList.toggle('on',S.saved);sv.querySelector('small').textContent=S.saved?'Saved':'Save'}},'Save');
     rb('↗','Share',false,()=>inviteFriends('video',S.id,S.title),'Share');it.append(rail);w.append(it);vids.push(vd);it.dataset.id=S.id});
-  const seen=new Set();const io=new IntersectionObserver(es=>{for(const e of es){const vd=e.target.querySelector('video');if(e.isIntersecting&&e.intersectionRatio>.6){vd.currentTime=0;vd.play().catch(()=>{vd.muted=true;vd.play().catch(()=>{})});const sid=e.target.dataset.id;if(!seen.has(sid)){seen.add(sid);req('vd.get',{id:sid})}history.replaceState(null,'','?s='+sid)}else vd.pause()}},{threshold:[0,.6,1]});
+  const seen=new Set();const io=new IntersectionObserver(es=>{for(const e of es){const vd=e.target.querySelector('video');if(e.isIntersecting&&e.intersectionRatio>.6){vd.currentTime=0;vd.muted=false;vd.play().catch(()=>{vd.muted=true;vd.play().catch(()=>{})});const sid=e.target.dataset.id;if(!seen.has(sid)){seen.add(sid);req('vd.get',{id:sid})}history.replaceState(null,'','?s='+sid)}else vd.pause()}},{threshold:[0,.6,1]});
   w.querySelectorAll('.sitem').forEach(x=>io.observe(x));
   const back=el('button','sback');back.innerHTML=ic('left');back.title='Back to Watch';back.onclick=()=>{history.replaceState(null,'',location.pathname);go('watch')};v.append(back);
-  const snd=el('button','ssound');const hint=el('div','shint');hint.textContent='🔊 Tap for sound';
-  setSnd=on=>{sound=on;store.set('shsound',on);vids.forEach(x=>x.muted=!on);snd.textContent=on?'🔊':'🔇';snd.classList.toggle('on',on);snd.title=on?'Mute':'Unmute';if(on){hint.remove();const vis=[...w.querySelectorAll('.sitem')].find(el2=>{const r=el2.getBoundingClientRect();return r.top<=r.height*0.4&&r.bottom>=r.height*0.6});const vd=vis&&vis.querySelector('video');if(vd){vd.muted=false;if(vd.paused)vd.play().catch(()=>{})}}};
-  snd.onclick=()=>setSnd(!sound);v.append(snd);setSnd(sound);if(!sound)w.append(hint);
+
   const kd=e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();w.scrollBy({top:(e.key==='ArrowDown'?1:-1)*w.clientHeight,behavior:'smooth'})}};addEventListener('keydown',kd);
   stopLoop=()=>{io.disconnect();vids.forEach(x=>{x.pause();x.removeAttribute('src');x.load()});removeEventListener('keydown',kd);document.body.classList.remove('x-shorts');try{history.replaceState(null,'',location.pathname)}catch(e){}}};
 
@@ -6351,26 +6341,28 @@ function xAdminAnalytics(body,box,btn,inp){const p=box('Analytics');body.append(
   load()}
 
 
-/* Install app button, iOS and Android steps, and notification opt-in */
-(function xInstall(){
-  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  function open(){
-    if(document.querySelector('.xinst'))return;
-    const o=el('div','xinst');o.setAttribute('role','dialog');o.setAttribute('aria-label','Install the app');
-    const box=el('div','xinstbox');const x=el('button','xinstx','✕');x.setAttribute('aria-label','Close');x.onclick=()=>o.remove();
-    box.append(x,el('h2','','Install Excalibur'),el('p','','Add it to your home screen to open it like an app, with its own icon and no browser bar.'));
-    box.append(el('h3','',ios?'On iPhone or iPad (Safari)':'On Android (Chrome)'));
-    const steps=ios?['Open this site in Safari. Add to Home Screen only works from Safari.','Tap the Share button (the square with an arrow).','Scroll down, tap Add to Home Screen, then tap Add.']:['Open the browser menu (⋮).','Tap Install app or Add to Home screen.','Confirm. The app opens from your home screen.'];
-    const ol=el('ol','xinststeps');steps.forEach(t=>ol.append(el('li','',t)));box.append(ol);
-    box.append(el('h3','','Notifications'));
-    box.append(el('p','','Get told about direct messages, calls, mentions and announcements, even when this tab is in the background.'+(ios?' On iPhone this works once the app is on your home screen (iOS 16.4 or later).':'')));
-    const nb=el('button','btn gold',DEVN.on()?'Notifications are on':'Turn on notifications');
-    nb.onclick=async()=>{if(!('Notification' in window))return toast('This browser cannot show notifications.');const r=await Notification.requestPermission();nb.textContent=r==='granted'?'Notifications are on':'Blocked in browser settings';toast(r==='granted'?'You will get notifications':'Notifications stay off')};
-    box.append(nb);o.append(box);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);
+/* Notifications: ask once, then subscribe this device so alerts arrive even when the app is closed */
+(function xNotePerm(){
+  const b64u=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,ch=>ch.charCodeAt(0))};
+  let sent=false,asked=false;
+  async function sync(){
+    if(sent||!ACC.name||!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator)||!('PushManager' in window))return;
+    try{const reg=await navigator.serviceWorker.register('/sw.js');
+      const k=await XMOD.req({t:'push.key'});if(!k.ok)return;
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
+      const r=await XMOD.req({t:'push.sub',sub:sub.toJSON()});if(r.ok)sent=true;
+    }catch(e){}
   }
-  function mount(){if(standalone||document.querySelector('.xinstbtn'))return;const b=el('button','xinstbtn','📲 Install app');b.setAttribute('aria-label','Install the app');b.onclick=open;document.body.append(b)}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+  addEventListener('pointerdown',()=>{
+    if(!('Notification' in window))return;
+    if(Notification.permission==='default'){if(ACC.name&&!asked){asked=true;Notification.requestPermission().then(sync).catch(()=>{})}}
+    else sync();
+  },true);
+  setTimeout(sync,4000);setInterval(sync,20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  setTimeout(()=>{if(ios&&!standalone&&ACC.name&&!store.get('iosTip',false)){store.set('iosTip',true);toast('For alerts on iPhone: tap Share, then Add to Home Screen, and open Excalibur from there.')}},6000);
 })();
 
 /* XMOD-JS-END */

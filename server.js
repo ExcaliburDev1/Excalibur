@@ -625,7 +625,7 @@ function dmPush(a,o,msg){
     const keys=Object.keys(db.dm);if(keys.length>DM_CONVOS){keys.sort((x,y)=>db.dm[x].at-db.dm[y].at);for(const x of keys.slice(0,keys.length-DM_CONVOS))delete db.dm[x]}}
   cv.m.push(msg);if(cv.m.length>DM_KEEP)cv.m.splice(0,cv.m.length-DM_KEEP);cv.at=msg.ts;cv.seen[a.key]=msg.ts;touch();
   const out={t:'dm.msg',with:o.name,m:{...msg,f:a.name}},inn={t:'dm.msg',with:a.name,m:{...msg,f:a.name}};
-  const ac=online.get(a.key),oc=online.get(o.key);if(ac)ac.send(out);if(oc){oc.send(inn);pushFriends(o.key);oc.send({t:'nt',kind:'dm',text:a.name+': '+String(msg.t).slice(0,100),dm:a.name})}
+  const ac=online.get(a.key),oc=online.get(o.key);if(ac)ac.send(out);if(oc){oc.send(inn);pushFriends(o.key);oc.send({t:'nt',kind:'dm',text:a.name+': '+String(msg.t).slice(0,100),dm:a.name})}if(FX)FX.pushOut(o.key,{kind:'dm',text:a.name+': '+String(msg.t).slice(0,100),dm:a.name});
 }
 const dmView=(cv,a)=>cv.m.map(x=>({...x,f:(db.accounts[x.f]||{}).name||x.f}));
 function dmMsg(c,m){
@@ -706,7 +706,7 @@ function callMsg(c,m){
     else if(m.gc){const g=db.gc[String(m.gc)];if(!g||!g.members.includes(a.key))return;chat='gc:'+g.id}
     else{const o=db.accounts[key(clean(m.dm,24))];if(!o||o===a||a.friends[o.key]!=='friend')return c.send({t:'notice',text:'You can only call friends.'});chat='dm:'+[a.key,o.key].sort().join('|')}
     let C=callOf(chat);if(C)return callJoin(c,C);
-    if(!chat.startsWith('sv:'))for(const k of chatKeys(chat)){if(k===a.key)continue;const x=online.get(k);if(x)x.send({t:'nt',kind:'call',text:a.name+' is calling you',dm:a.name})}
+    if(!chat.startsWith('sv:'))for(const k of chatKeys(chat)){if(k===a.key)continue;const x=online.get(k);if(x)x.send({t:'nt',kind:'call',text:a.name+' is calling you',dm:a.name});if(FX)FX.pushOut(k,{kind:'call',text:a.name+' is calling you'})}
     C={id:'c'+crypto.randomBytes(5).toString('hex'),chat,by:a.key,at:now,members:new Map(),ring:new Set()};calls.set(C.id,C);
     if(!chat.startsWith('sv:'))for(const k of chatKeys(chat))if(k!==a.key){const x=online.get(k);if(x){C.ring.add(k);x.send({t:'call.ring',id:C.id,from:a.name,title:chatTitle(chat,k),kind:chat.slice(0,2)})}}
     C.rt=setTimeout(()=>{for(const k of C.ring){const x=online.get(k);if(x)x.send({t:'call.ringend',id:C.id})}C.ring.clear();if(calls.has(C.id)){if(C.chat.startsWith('dm:')&&C.members.size<2)callEnd(C);else callState(C)}},30000);
@@ -1007,7 +1007,7 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
-  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|push)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
   if(t==='stat.play'){const id=String(m.id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48);if(!id)return;if(!db.site||typeof db.site!=='object')db.site={};const P=db.site.plays=db.site.plays&&typeof db.site.plays==='object'?db.site.plays:{};if(Object.keys(P).length<6000||P[id]!=null)P[id]=(P[id]|0)+1;const D=db.site.playday=db.site.playday&&typeof db.site.playday==='object'?db.site.playday:{};const dk=new Date().toISOString().slice(0,10);D[dk]=(D[dk]|0)+1;if(c.acct&&FX&&FX.onPlay)try{FX.onPlay(c,id)}catch(e){}touch();return}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
@@ -1207,6 +1207,7 @@ const secure=res=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHead
 const server=http.createServer((req,res)=>{
   secure(res);const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/manifest.webmanifest'){res.writeHead(200,{'Content-Type':'application/manifest+json','Cache-Control':'public, max-age=3600'});return res.end(JSON.stringify({name:'Excalibur',short_name:'Excalibur',start_url:'/',scope:'/',display:'standalone',background_color:'#020B22',theme_color:'#020B22'}))}
+  if(p==='/sw.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Service-Worker-Allowed':'/','Cache-Control':'no-cache'});return res.end(require('fs').readFileSync(require('path').join(__dirname,'sw.js')))}
   if(p==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')}
   if(p.startsWith('/clip/'))return clipServe(res,p.slice(6).replace(/[^0-9a-f]/g,''));
   if(p==='/play.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(PLAYHTML)}

@@ -192,3 +192,21 @@ Clicking a game now opens its page with a Play button, a **like** button and liv
 - **Install app** button (bottom left) with steps for iPhone/iPad (Safari, Add to Home Screen) and Android, plus a notification opt-in. A web app manifest is served at `/manifest.webmanifest`.
 
 Not in this update: notifications while the app is fully closed (needs Web Push with VAPID keys and a service worker).
+
+## Update 9 — shorts sound and tap to play/pause
+
+- Removed the menu background music and its Music and Background music sound settings.
+- Shorts play with sound by default. If the browser blocks sound until you interact, the short starts muted and unmutes on your next tap.
+- Tapping a short plays or pauses it. The sound button and "Tap for sound" hint are gone.
+
+## Update 10 — install button removed
+
+- Removed the "Install app" button and its popup. Notifications still work: the first tap after signing in asks once for permission.
+
+## Update 11 — Web Push notifications
+
+- Alerts (direct messages, calls, mentions, announcements) are sent as push notifications to subscribed devices, so they arrive when the app is closed.
+- Subscriptions are saved per account (up to 5 devices). Devices that are no longer valid are removed automatically.
+- The service worker is served at `/sw.js`. It stays quiet when a Excalibur window is already open, since the in-app alert shows there instead.
+- iPhone and iPad: push only works for the app added to the Home Screen (iOS 16.4 or later). Signed-in users on iPhone in a normal Safari tab get a one-time tip to add it.
+- Tapping a notification opens the site. It doesn't yet jump straight to the DM, channel or thread.

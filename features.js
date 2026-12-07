@@ -254,7 +254,41 @@ module.exports=function(X){
       sched:db.sched.filter(x=>x.owner===o.key&&x.at>now()-3600e3).map(x=>schView(x,a))}}
   const schView=(x,a)=>({id:x.id,title:x.title,game:x.game,at:x.at,by:nameOf(x.owner),remind:!!a&&x.rem.includes(a.key),n:x.rem.length});
 
-  const notify=(k,o)=>{const x=online.get(k);if(x)x.send({t:'nt',...o})};
+  const notify=(k,o)=>{const x=online.get(k);if(x)x.send({t:'nt',...o});pushOut(k,o)};
+  const B64u=b=>Buffer.from(b).toString('base64url');
+  const unB64u=s=>Buffer.from(String(s),'base64url');
+  function vapid(){if(!db.vapid||!db.vapid.pub||!db.vapid.priv){const e=crypto.createECDH('prime256v1');e.generateKeys();const d=e.getPrivateKey();
+    db.vapid={pub:B64u(e.getPublicKey()),priv:B64u(Buffer.concat([Buffer.alloc(32-d.length),d]))};touch()}return db.vapid}
+  function vapidJwt(aud){const K=vapid(),pub=unB64u(K.pub);
+    const key=crypto.createPrivateKey({key:{kty:'EC',crv:'P-256',d:K.priv,x:B64u(pub.subarray(1,33)),y:B64u(pub.subarray(33,65))},format:'jwk'});
+    const h=B64u(JSON.stringify({typ:'JWT',alg:'ES256'})),p=B64u(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+12*3600,sub:process.env.VAPID_EMAIL||'mailto:owner@excalibur.example'}));
+    return h+'.'+p+'.'+B64u(crypto.sign('sha256',Buffer.from(h+'.'+p),{key,dsaEncoding:'ieee-p1363'}))}
+  function pushBody(sub,payload){const ua=unB64u(sub.keys.p256dh),auth=unB64u(sub.keys.auth);
+    const as=crypto.createECDH('prime256v1');as.generateKeys();const asPub=as.getPublicKey();const secret=as.computeSecret(ua);
+    const hk=(salt,ikm,info,len)=>Buffer.from(crypto.hkdfSync('sha256',ikm,salt,info,len));
+    const prk=hk(auth,secret,Buffer.concat([Buffer.from('WebPush: info\0'),ua,asPub]),32);
+    const salt=crypto.randomBytes(16),cek=hk(salt,prk,Buffer.from('Content-Encoding: aes128gcm\0'),16),nonce=hk(salt,prk,Buffer.from('Content-Encoding: nonce\0'),12);
+    const c=crypto.createCipheriv('aes-128-gcm',cek,nonce);
+    const enc=Buffer.concat([c.update(Buffer.concat([Buffer.from(payload),Buffer.from([2])])),c.final(),c.getAuthTag()]);
+    const rs=Buffer.alloc(4);rs.writeUInt32BE(4096,0);
+    return Buffer.concat([salt,rs,Buffer.from([asPub.length]),asPub,enc])}
+  function pushSend(sub,payload,done){let u,body;try{u=new URL(sub.endpoint);body=pushBody(sub,payload)}catch(e){return done(0)}
+    const jwt=vapidJwt(u.origin);
+    const rq=require('https').request({method:'POST',hostname:u.hostname,port:u.port||undefined,path:u.pathname+u.search,headers:{Authorization:'vapid t='+jwt+', k='+vapid().pub,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','Content-Length':body.length,TTL:'86400',Urgency:'normal'}},res=>{res.resume();done(res.statusCode)});
+    rq.on('error',()=>done(0));rq.setTimeout(10000,()=>rq.destroy());rq.end(body)}
+  function pushOut(k,o){const a=db.accounts[k];if(!a)return;const subs=prof(a).push||[];if(!subs.length)return;
+    const payload=JSON.stringify({title:'Excalibur',body:String(o.text||'').slice(0,160),kind:o.kind||'',url:'/'});
+    for(const sub of subs.slice())pushSend(sub,payload,code=>{if(code===404||code===410){const p=prof(a);p.push=(p.push||[]).filter(x=>x.endpoint!==sub.endpoint);touch()}})}
+  function pushMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'push.res',req:m.req,ok,err,...(extra||{})});
+    if(m.t==='push.key')return reply(true,'',{key:vapid().pub});
+    if(!a)return reply(false,'Sign in first.');
+    const p=prof(a);if(!Array.isArray(p.push))p.push=[];
+    if(m.t==='push.sub'){const s=m.sub||{},ep=String(s.endpoint||''),k=s.keys||{};
+      if(!/^https:\/\//.test(ep)||ep.length>600||typeof k.p256dh!=='string'||typeof k.auth!=='string')return reply(false,'Bad subscription.');
+      p.push=p.push.filter(x=>x.endpoint!==ep);p.push.push({endpoint:ep,keys:{p256dh:k.p256dh,auth:k.auth}});if(p.push.length>5)p.push.splice(0,p.push.length-5);touch();return reply(true)}
+    if(m.t==='push.unsub'){const ep=String(m.endpoint||'');p.push=p.push.filter(x=>x.endpoint!==ep);touch();return reply(true)}
+    return reply(false,'Unknown request.')}
+
   function notifySubs(o,msg){for(const x of online.values())if(x.acct&&subTo(x.acct).includes(o.key))x.send({t:'nt',...msg})}
   function chMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'ch.res',req:m.req,ok,err,...(extra||{})});
     switch(m.t){
@@ -645,11 +679,12 @@ module.exports=function(X){
       const def=QUESTS.find(x=>x.id===String(m.id));if(!def)return reply(false,'No such quest.');if((q.prog[def.id]|0)<def.goal)return reply(false,'Not finished yet.');if(q.claimed[def.id])return reply(false,'Already claimed.');
       q.claimed[def.id]=true;X.addCoins(a,def.reward,'Quest: '+def.label);touch();X.walletPush(c,a);return reply(true,'',{...questView(a),coins:a.coins})}}
 
-  return{
+  return{pushOut,
     handle(c,m){const t=m.t;
       if(t.startsWith('sv.'))return svMsg(c,m);
       if(t.startsWith('place.'))return placeMsg(c,m);
       if(t.startsWith('ch.'))return chMsg(c,m);
+      if(t.startsWith('push.'))return pushMsg(c,m);
       if(/^(lb|chest|ref|fb|areq|gm|quest)\./.test(t))return appMsg(c,m);
       if(t.startsWith('vd.'))return vdMsg(c,m);
       if(t.startsWith('site.'))return siteMsg(c,m);
