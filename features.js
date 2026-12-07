@@ -13,6 +13,7 @@ module.exports=function(X){
     if(a.muted>t||c.muteUntil>t){c.send({t:'notice',text:'You are muted.'});return true}
     if(a.ban>t){c.send({t:'notice',text:'You are banned for '+banLeft(a.ban-t)+'.'});return true}return false}
 
+  const CHATTY=['text','threads','thread'];
   const SV_MAX_OWN=5,SV_MAX_IN=30,SV_MAX_MEM=150,SV_MAX_CH=20,SV_KEEP=150,EMO=['👍','😂','🔥','❤️','😮','💀'];
   const COLORS=['#F5B700','#E5484D','#3A7BFF','#30A46C','#8E4EC6','#F76B15','#0090FF','#D6409F'];
   if(!db.sv||typeof db.sv!=='object')db.sv={};
@@ -38,10 +39,17 @@ module.exports=function(X){
       n:isMain(s)?Object.keys(db.accounts).length:s.members.length,
       ch:s.ch.map(x=>{const L=s.m[x.id]||[],last=L[L.length-1];return{id:x.id,name:x.name,kind:x.kind,staff:!!x.staff,unread:!!(a&&last&&last.f!==a.key&&last.ts>(seen[s.id+'/'+x.id]||0)),
         ping:!!(a&&L.some(m=>m.ts>(seen[s.id+'/'+x.id]||0)&&m.f!==a.key&&new RegExp('@('+a.name+'|everyone)\\b','i').test(m.t)))}})}}
-  const msgView=m=>({id:m.id,f:nameOf(m.f),t:m.t,ts:m.ts,e:m.e||0,r:m.r||null,x:m.x||null,st:m.st||''});
+  const msgView=m=>({id:m.id,f:nameOf(m.f),t:m.t,ts:m.ts,e:m.e||0,r:m.r||null,x:m.x||null,st:m.st||'',th:m.th||null});
   function svFor(c){const a=c.acct;return Object.values(db.sv).filter(s=>isMain(s)||(a&&s.members.includes(a.key)))}
   function svList(c){c.send({t:'sv.list',list:svFor(c).sort((x,y)=>(isMain(y)-isMain(x))||(x.at-y.at)).map(s=>svView(s,c))})}
 
+  function svNotify(s,c,ch,text){const a=c.acct;if(!a)return;const short=String(text).slice(0,90),where=isMain(s)?'':' in '+s.name;
+    const names=new Set();const re=/@([A-Za-z0-9_]{2,16})/g;let mm;while((mm=re.exec(text))&&names.size<20)names.add(mm[1].toLowerCase());
+    const everyone=names.has('everyone');names.delete('everyone');
+    for(const n of names){const o=acctByName(n);if(!o||o.key===a.key)continue;if(!isMain(s)&&!s.members.includes(o.key))continue;notify(o.key,{kind:'ping',text:a.name+' mentioned you in #'+ch.name+where+': '+short,sv:s.id,ch:ch.id})}
+    const audience=isMain(s)?[...online.keys()]:s.members;
+    if(everyone&&manager(s,c))for(const k of audience){if(k===a.key)continue;notify(k,{kind:'ping',text:a.name+' pinged everyone in #'+ch.name+where+': '+short,sv:s.id,ch:ch.id})}
+    if(ch.staff)for(const k of audience){if(k===a.key)continue;notify(k,{kind:'ann',text:'📣 '+(isMain(s)?'':s.name+' ')+'#'+ch.name+': '+short,sv:s.id,ch:ch.id})}}
   function svPush(s,o){if(isMain(s)){for(const x of conns.values())if(x.acct||x.svRead)x.send(o);return}for(const k of s.members){const x=online.get(k);if(x)x.send(o)}}
   function svLists(s){if(isMain(s)){for(const x of conns.values())if(x.acct)svList(x);return}for(const k of s.members){const x=online.get(k);if(x)svList(x)}}
   function svMembers(s){const keys=isMain(s)?Object.keys(db.accounts):s.members;
@@ -54,7 +62,7 @@ module.exports=function(X){
     const s=m.id!=null?db.sv[String(m.id)]:null;
     switch(m.t){
       case'sv.list':return svList(c);
-      case'sv.history':{if(!s)return;if(!member(s,a)&&!(isMain(s)&&!a))return;const ch=chan(s,String(m.ch));if(!ch||ch.kind!=='text')return;
+      case'sv.history':{if(!s)return;if(!member(s,a)&&!(isMain(s)&&!a))return;const ch=chan(s,String(m.ch));if(!ch||!CHATTY.includes(ch.kind))return;
         if(!a)c.svRead=true;c.send({t:'sv.history',id:s.id,ch:ch.id,msgs:msgs(s,ch.id).map(msgView)});
         if(a){seenOf(a)[s.id+'/'+ch.id]=now();touch()}return}
       case'sv.members':{if(!s||!(member(s,a)||isMain(s)))return;return c.send({t:'sv.members',id:s.id,list:svMembers(s)})}
@@ -62,14 +70,23 @@ module.exports=function(X){
       case'sv.typing':{if(!s||!member(s,a))return;const t=now();if(c.typT&&t-c.typT<2500)return;c.typT=t;svPush(s,{t:'sv.typing',id:s.id,ch:String(m.ch).slice(0,24),name:a.name});return}
       case'sv.send':{
         if(silenced(c))return;if(!s||!member(s,a))return reply(false,'You are not in that server.');
-        const ch=chan(s,String(m.ch));if(!ch||ch.kind!=='text')return reply(false,'No such channel.');
+        const ch=chan(s,String(m.ch));if(!ch||!CHATTY.includes(ch.kind))return reply(false,'No such channel.');
         if(ch.staff&&!manager(s,c))return reply(false,'Only staff can post in #'+ch.name+'.');
         if(slow(c))return reply(false,'Slow down.');
         const text=filter(m.text,800);if(!text)return reply(false,'Type a message first.');
         const L=msgs(s,ch.id),rp=m.reply?L.find(x=>x.id===String(m.reply)):null;
         const msg={id:rid(4),f:a.key,t:text,ts:now(),st:shownStaff(a)||''};if(rp)msg.r={id:rp.id,f:nameOf(rp.f),t:String(rp.t).slice(0,80)};
         L.push(msg);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);seenOf(a)[s.id+'/'+ch.id]=msg.ts;touch();
-        svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)});return reply(true)}
+        svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)});svNotify(s,c,ch,text);return reply(true)}
+      case'sv.thread':{if(silenced(c))return;if(!s||!member(s,a))return reply(false,'You are not in that server.');
+        const ch=chan(s,String(m.ch));if(!ch||ch.kind!=='threads')return reply(false,'Threads only work in a threads channel.');
+        if(slow(c))return reply(false,'Slow down.');
+        const title=filter(m.title,60),text=filter(m.text,800);if(!title)return reply(false,'Give the thread a title.');
+        if(s.ch.filter(x=>x.kind==='thread').length>=300)return reply(false,'This server has too many threads.');
+        const tid='t'+rid(6);s.ch.push({id:tid,name:title,kind:'thread',parent:ch.id,by:a.key});
+        const starter={id:rid(4),f:a.key,t:title,ts:now(),st:shownStaff(a)||'',th:tid};const L=msgs(s,ch.id);L.push(starter);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);
+        msgs(s,tid).push({id:rid(4),f:a.key,t:text||title,ts:now(),st:shownStaff(a)||''});
+        seenOf(a)[s.id+'/'+tid]=now();touch();svLists(s);svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(starter)});return reply(true,'',{th:tid})}
       case'sv.edit':{if(silenced(c))return;if(!s||!member(s,a))return;const L=msgs(s,String(m.ch)),x=L.find(y=>y.id===String(m.mid));if(!x||x.f!==a.key)return reply(false,'You can only edit your own messages.');
         const text=filter(m.text,800);if(!text)return;x.t=text;x.e=now();touch();svPush(s,{t:'sv.upd',id:s.id,ch:String(m.ch),m:msgView(x)});return reply(true)}
       case'sv.del':{if(!s||!a)return;const L=msgs(s,String(m.ch)),i=L.findIndex(y=>y.id===String(m.mid));if(i<0)return;const x=L[i];
@@ -96,9 +113,9 @@ module.exports=function(X){
         const mem=s.members.slice();delete db.sv[s.id];touch();if(s.owner!==a.key)audit('server deleted',nameOf(s.owner),s.name);
         for(const k of mem){const x=online.get(k);if(x){x.send({t:'sv.removed',id:s.id});svList(x)}}return reply(true)}
       case'sv.rename':{if(!s||!manager(s,c))return reply(false,'Only server admins can do that.');const n=filter(m.name,32);if(!n)return;s.name=n;if(m.color&&COLORS.includes(m.color))s.color=m.color;touch();svLists(s);return reply(true)}
-      case'sv.chadd':{if(!s||!manager(s,c))return reply(false,'Only server admins can add channels.');if(s.ch.length>=SV_MAX_CH)return reply(false,'Up to '+SV_MAX_CH+' channels.');
-        const kind=m.kind==='voice'?'voice':'text',raw=filter(m.name,24);if(!raw)return reply(false,'Name the channel.');
-        const name=kind==='text'?raw.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9_-]/g,'')||'channel':raw;let id=name.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16)||'ch';while(chan(s,id))id+=crypto.randomInt(10);
+      case'sv.chadd':{if(!s||!manager(s,c))return reply(false,'Only server admins can add channels.');if(s.ch.filter(x=>x.kind!=='thread').length>=SV_MAX_CH)return reply(false,'Up to '+SV_MAX_CH+' channels.');
+        const kind=m.kind==='voice'?'voice':m.kind==='threads'?'threads':'text',raw=filter(m.name,24);if(!raw)return reply(false,'Name the channel.');
+        const name=kind!=='voice'?raw.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9_-]/g,'')||'channel':raw;let id=name.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16)||'ch';while(chan(s,id))id+=crypto.randomInt(10);
         s.ch.push({id,name,kind,staff:!!m.staff});touch();svLists(s);return reply(true,'',{ch:id})}
       case'sv.chdel':{if(!s||!manager(s,c))return reply(false,'Only server admins can delete channels.');const ch=chan(s,String(m.ch));if(!ch)return;
         if(s.ch.filter(x=>x.kind==='text').length<=1&&ch.kind==='text')return reply(false,'A server needs at least one text channel.');
@@ -253,7 +270,7 @@ module.exports=function(X){
       case'ch.edit':{if(!a)return;if(silenced(c))return;const p=prof(a);
         if(typeof m.bio==='string')p.bio=filter(m.bio,400);
         if(m.banner!=null)p.banner=Math.max(0,Math.min(BANNERS-1,m.banner|0));
-        if(m.icon!==undefined){const ic=m.icon;if(!ic)p.icon=null;else if(ic.t==='emoji'||ic.t==='letter'){p.icon={t:ic.t,v:clean(ic.v,8),c:/^#[0-9a-f]{6}$/i.test(ic.c)?ic.c:'#F5B700',ver:((p.icon&&p.icon.ver)||0)+1}}
+        if(m.icon!==undefined){const ic=m.icon;if(!ic){p.icon=null;p.iconData=null}else if(ic.t==='emoji'||ic.t==='letter'){p.icon={t:ic.t,v:clean(ic.v,8),c:/^#[0-9a-f]{6}$/i.test(ic.c)?ic.c:'#F5B700',ver:((p.icon&&p.icon.ver)||0)+1};p.iconData=null}
           if(p.icon)iconMap[a.name]=p.icon.ver;else delete iconMap[a.name];for(const x of conns.values())x.send({t:'site.icon',name:a.name,v:iconMap[a.name]||0})}
         if(m.pass){p.pass.on=!!m.pass.on;p.pass.price=Math.max(10,Math.min(10000,m.pass.price|0))}
         touch();refreshLive(a);return reply(true,'',{ch:chView(a,c)})}
@@ -510,7 +527,11 @@ module.exports=function(X){
     if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){const f=p.slice(7);if(!/^[a-z0-9_]{4,40}\.(webm|mp4|mov|jpg|png|gif|webp|mp3|wav|ogg|m4a|aac|oga)$/.test(f)){res.writeHead(404);res.end();return true}
       const file=path.join(MEDIA,f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404,{'Cache-Control':'max-age=60'});return res.end()}X.sendFile(req,res,file,st)});return true}
     if(p.startsWith('/av/')){const o=acctByName(decodeURIComponent(p.slice(4)));const ic=o&&prof(o).icon;if(!ic){res.writeHead(404,{'Cache-Control':'max-age=60'});res.end();return true}
-      if(ic.t==='img'){const file=path.join(MEDIA,'a_'+o.key+'.'+ic.ext);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
+      if(ic.t==='img'){const file=path.join(MEDIA,'a_'+o.key+'.'+ic.ext);fs.stat(file,(e,st)=>{
+        if(e){const pr=prof(o);if(pr.iconData&&pr.iconData.data){try{const buf=Buffer.from(pr.iconData.data,'base64');try{fs.writeFileSync(file,buf)}catch(_){}
+          res.writeHead(200,{'Content-Type':({png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif'})[pr.iconData.ext]||'image/png','Cache-Control':'public, max-age=300'});return res.end(buf)}catch(_){}}
+          res.writeHead(404);return res.end()}
+        X.sendFile(req,res,file,st)});return true}
       const txt=ic.t==='emoji'?ic.v:(ic.v||o.name).charAt(0).toUpperCase();
       res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=300'});
       res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+svgEsc(ic.c||'#F5B700')+'"/><text x="50" y="54" font-size="'+(ic.t==='emoji'?58:52)+'" text-anchor="middle" dominant-baseline="middle" font-family="Figtree,system-ui,sans-serif" font-weight="800" fill="#fff">'+svgEsc(txt)+'</text></svg>');return true}
@@ -536,7 +557,7 @@ module.exports=function(X){
         readBody(req,600*1024,(e,b)=>{if(e||sniffImg(b)!=='jpg')return json(res,400,{ok:false,err:'Thumbnail must be a JPEG under 600 KB.'});fs.writeFile(path.join(MEDIA,v.id+'.jpg'),b,er=>{if(!er){v.thumb=true;touch()}json(res,200,{ok:!er})})});return true}
       if(p==='/api/avatar'){readBody(req,400*1024,(e,b)=>{if(e)return json(res,413,{ok:false,err:'Pick an image under 400 KB.'});const ext=sniffImg(b);if(!ext)return json(res,415,{ok:false,err:'Use a PNG, JPEG, WebP or GIF.'});
           const pr=prof(a);for(const x of['png','jpg','webp','gif'])try{fs.unlinkSync(path.join(MEDIA,'a_'+a.key+'.'+x))}catch(_){}
-          fs.writeFile(path.join(MEDIA,'a_'+a.key+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.icon={t:'img',ext,ver:((pr.icon&&pr.icon.ver)||0)+1};iconMap[a.name]=pr.icon.ver;touch();
+          fs.writeFile(path.join(MEDIA,'a_'+a.key+'.'+ext),b,er=>{if(er)return json(res,500,{ok:false});pr.icon={t:'img',ext,ver:((pr.icon&&pr.icon.ver)||0)+1};pr.iconData={ext,data:b.toString('base64')};iconMap[a.name]=pr.icon.ver;touch();
             for(const x of conns.values())x.send({t:'site.icon',name:a.name,v:pr.icon.ver});json(res,200,{ok:true})})});return true}
       if(p==='/api/emote'){const pr=prof(a);if(pr.emotes.length>=30){json(res,400,{ok:false,err:'Up to 30 emotes.'});return true}
         const name=clean(u.searchParams.get('name'),20).toLowerCase().replace(/[^a-z0-9_]/g,'');if(name.length<2){json(res,400,{ok:false,err:'Name it with 2 to 20 letters or numbers.'});return true}

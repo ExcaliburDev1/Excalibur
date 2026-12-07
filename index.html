@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#020B22">
+<meta name="theme-color" content="#020B22"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Excalibur">
 <title>Excalibur</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1379,7 +1379,12 @@ body[data-xtheme="summer"]{--gold:#FFB238;--gold-ink:#2a1700}
 body.x-shorts .xmain{padding:0!important;overflow:hidden}
 .sfeed{height:calc(100dvh - var(--topbar) - var(--xbh,0px));overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;background:#000}.sfeed::-webkit-scrollbar{display:none}
 .sitem{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center}
-.sitem video{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:contain;background:#000;cursor:pointer}
+.sitem video{max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;background:#000;cursor:pointer;display:block}
+.ssound{position:fixed;top:calc(var(--topbar) + 12px);right:14px;z-index:30;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.ssound:not(.on){animation:sndpulse 1.8s infinite}
+@keyframes sndpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.4)}60%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.shint{position:absolute;top:calc(var(--topbar) + 66px);right:14px;z-index:30;background:rgba(0,0,0,.7);color:#fff;font:700 13px var(--ui);padding:7px 12px;border-radius:999px;pointer-events:none;animation:fadehint 4s forwards}
+@keyframes fadehint{0%,70%{opacity:1}100%{opacity:0}}
 .sinfo{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;width:min(420px,calc(100% - 90px));text-align:left;pointer-events:none;margin-left:-30px}
 .sinfo>*{pointer-events:auto}.swho{display:flex;align-items:center;gap:8px;background:none;border:0;color:#fff;font:800 15px var(--ui);cursor:pointer;padding:0;text-shadow:0 1px 3px #000}.sinfo .st{color:#fff;margin-top:6px;font:600 14px var(--ui);text-shadow:0 1px 3px #000}
 .srail{position:absolute;bottom:24px;left:calc(50% + min(210px,(100vw - 90px)/2) - 10px);display:flex;flex-direction:column;gap:14px}
@@ -1580,6 +1585,16 @@ body.xmaint-on{overflow:hidden}
 .ach b{display:block;font-size:14px}
 .ach small{color:var(--mist,#9aa4b2);font-size:12px}
 
+.thcard{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:#0d1a33;border:1px solid #2a3c66;border-radius:10px;padding:8px 10px;color:inherit;cursor:pointer;margin-top:4px}
+.thcard small{opacity:.7}
+.chlink{background:none;border:0;padding:0;color:#7fb3ff;font:inherit;cursor:pointer;text-decoration:underline}
+.xinstbtn{position:fixed;left:12px;bottom:12px;z-index:900;border:0;border-radius:999px;padding:9px 14px;background:#F5B700;color:#111;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.xinst{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+.xinstbox{position:relative;max-width:460px;width:100%;max-height:90vh;overflow:auto;background:#0b1630;color:#e8eefc;border-radius:16px;padding:22px;border:1px solid #2a3c66}
+.xinstbox h2{margin:0 0 6px}.xinstbox h3{margin:16px 0 6px;font-size:1rem}
+.xinstx{position:absolute;right:10px;top:10px;background:none;border:0;color:inherit;font-size:1.1rem;cursor:pointer}
+.xinststeps{padding-left:20px;line-height:1.5}
+
 /* XMOD-CSS-END */
 </style>
 </head>
@@ -1699,9 +1714,9 @@ $('#uname').onclick=renameOpen;
 
 /* ---------- Music and sound effects (all synthesized in the browser, no files) ---------- */
 const AUD=(()=>{
-  let ctx=null,out,sfx,nb=null;
-  const P=Object.assign({on:true,s:.8,ui:true,uv:.7},store.get('audio',{}));
-  const gains=()=>{if(!ctx)return;out.gain.value=P.on?1:0;sfx.gain.value=P.s*.8};
+  let ctx=null,out,sfx,nb=null,musG=null,musTrack=null,musTimer=0,musBeat=0,musNext=0;
+  const P=Object.assign({on:true,s:.8,ui:true,uv:.7,mon:true,mv:.4},store.get('audio',{}));
+  const gains=()=>{if(!ctx)return;out.gain.value=1;sfx.gain.value=P.on?P.s*.8:0;if(musG)musG.gain.value=P.mon?P.mv*.5:0};
   const inGame=()=>typeof WM!=='undefined'&&WM.wins.some(w=>w.id===WM.active&&!w.el.classList.contains('min'));
   function init(){
     if(ctx){if(ctx.state==='suspended')ctx.resume();return}
@@ -1747,11 +1762,24 @@ const AUD=(()=>{
     jackpot:t=>{for(let i=0;i<8;i++)tone(600+i*110,t+i*.06,.18,'square',.14,sfx)},
   };
   const play=n=>{if(!ctx||!P.on||!S[n]||!inGame())return;try{S[n](ctx.currentTime+.005)}catch(e){}};
+  /* synthesized background music, looping, one mellow track per context */
+  const MUS={hub:{root:220,steps:[0,3,5,7,10,12],bpm:84,wave:'sine'},bed:{root:262,steps:[0,2,4,7,9,12],bpm:120,wave:'triangle'},pk:{root:196,steps:[0,2,3,5,7,10,12],bpm:130,wave:'triangle'}};
+  function mnote(f,t,d,wave,v){if(!ctx||!musG)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type=wave;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(musG);o.start(t);o.stop(t+d+.03)}
+  function musTick(){const T=MUS[musTrack];if(!T||!ctx)return;const spb=60/T.bpm,sr=f=>T.root*Math.pow(2,f/12);
+    while(musNext<ctx.currentTime+.6){const t=musNext,beat=musBeat;
+      if(beat%2===0)mnote(sr(T.steps[0])/2,t,spb*1.6,'triangle',.22);
+      mnote(sr(T.steps[(beat*2)%T.steps.length]),t,spb*.8,T.wave,.16);
+      if(beat%2===1)mnote(sr(T.steps[(beat+2)%T.steps.length]+12),t+spb/2,spb*.5,T.wave,.1);
+      if(beat%4===0)[0,4,7].forEach(iv=>mnote(sr(iv),t,spb*3.6,'sine',.09));
+      musBeat++;musNext+=spb}}
+  function music(track){init();if(!ctx){musTrack=track;return}if(track===musTrack&&musTimer)return;musTrack=track;
+    if(!musG){musG=ctx.createGain();musG.connect(out)}musG.gain.value=P.mon?P.mv*.5:0;
+    if(musTimer){clearInterval(musTimer);musTimer=0}if(!track)return;musBeat=0;musNext=ctx.currentTime+.1;musTick();musTimer=setInterval(musTick,130)}
   function ui(){
     const b=el('button','xico audbtn'),p=el('div','audpanel');p.hidden=true;b.setAttribute('aria-label','Sound');
-    p.innerHTML='<label>Menu sounds<input type="range" min="0" max="1" step=".05" data-k="uv"></label><label class="chk"><input type="checkbox" data-k="ui"> Play menu sounds</label><label>Game effects<input type="range" min="0" max="1" step=".05" data-k="s"></label><label class="chk"><input type="checkbox" data-k="on"> Sound effects in games</label>';
-    const sync=()=>{p.querySelector('[data-k=s]').value=P.s;p.querySelector('[data-k=on]').checked=P.on;p.querySelector('[data-k=uv]').value=P.uv;p.querySelector('[data-k=ui]').checked=P.ui;b.innerHTML=ic((P.on&&P.s>0)||(P.ui&&P.uv>0)?'vol':'volx')};
-    p.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;P[k]=k==='on'||k==='ui'?e.target.checked:+e.target.value;gains();store.set('audio',P);sync()});
+    p.innerHTML='<label>Music<input type="range" min="0" max="1" step=".05" data-k="mv"></label><label class="chk"><input type="checkbox" data-k="mon"> Background music</label><label>Menu sounds<input type="range" min="0" max="1" step=".05" data-k="uv"></label><label class="chk"><input type="checkbox" data-k="ui"> Play menu sounds</label><label>Game effects<input type="range" min="0" max="1" step=".05" data-k="s"></label><label class="chk"><input type="checkbox" data-k="on"> Sound effects in games</label>';
+    const sync=()=>{p.querySelector('[data-k=s]').value=P.s;p.querySelector('[data-k=on]').checked=P.on;p.querySelector('[data-k=uv]').value=P.uv;p.querySelector('[data-k=ui]').checked=P.ui;p.querySelector('[data-k=mv]').value=P.mv;p.querySelector('[data-k=mon]').checked=P.mon;b.innerHTML=ic((P.on&&P.s>0)||(P.ui&&P.uv>0)||(P.mon&&P.mv>0)?'vol':'volx')};
+    p.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;P[k]=(k==='on'||k==='ui'||k==='mon')?e.target.checked:+e.target.value;gains();store.set('audio',P);sync();if(k==='mon'&&P.mon&&!musTimer)music(musTrack||'hub')});
     const close=()=>{if(!p.hidden){p.hidden=true;ui2('ccOff')}};
     b.onclick=e=>{e.stopPropagation();init();p.hidden=!p.hidden;ui2(p.hidden?'ccOff':'ccOn')};sync();
     addEventListener('pointerdown',e=>{if(!p.hidden&&!p.contains(e.target)&&e.target!==b&&!b.contains(e.target))close()},true);
@@ -1771,7 +1799,7 @@ const AUD=(()=>{
     try{let a=UIL[k];if(!a){a=UIL[k]=new Audio(uiURL(k));a.preload='auto';a.onerror=()=>{UIB[k]=null}}const c=a.paused?a:a.cloneNode();c.volume=Math.min(1,P.uv);c.currentTime=0;const p=c.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   const uitick=()=>ui2('nav');
   ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,init,{passive:true}));
-  return{init,sfx:play,music:()=>{},ui,uitick,ui2};
+  return{init,sfx:play,music,ui,uitick,ui2};
 })();
 
 /* ---------- Touch controls: joystick and action buttons for phones and tablets ---------- */
@@ -4833,15 +4861,23 @@ function avIcon(d,name){const old=d.querySelector('img.avi');if(old)old.remove()
 function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
 const fmtTime=ts=>{const t=new Date(ts),n=new Date();const hm=t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(t.toDateString()===n.toDateString())return'Today at '+hm;const y=new Date(n-864e5);if(t.toDateString()===y.toDateString())return'Yesterday at '+hm;return t.toLocaleDateString()+' '+hm};
 
-function richText(t,me){const f=document.createDocumentFragment(),re=/(https?:\/\/[^\s<>"']+)|(@[A-Za-z0-9_]{2,16})/g;let i=0,m;t=String(t||'');
+function chanLink(tag){const s=DSC.sv(DSC.cur),nm=tag.slice(1).toLowerCase();const c=s&&s.ch.find(x=>x.kind!=='voice'&&x.kind!=='thread'&&x.name.toLowerCase()===nm);if(!c)return document.createTextNode(tag);const a=el('button','chlink','#'+c.name);a.onclick=()=>{DSC.sel[s.id]=c.id;DSC.save();go('friends')};return a}
+function slashCmd(t){const[cmd,...rest]=t.slice(1).split(' ');const arg=rest.join(' ').trim(),c=cmd.toLowerCase();
+  if(c==='me'&&arg)return'* '+ACC.name+' '+arg;
+  if(c==='shrug')return(arg?arg+' ':'')+'¯\\_(ツ)_/¯';
+  if(c==='roll'){const n=Math.max(2,Math.min(1000,parseInt(arg,10)||100));return'🎲 '+ACC.name+' rolled '+(1+Math.floor(Math.random()*n))+' (1–'+n+')'}
+  if(c==='coin')return'🪙 '+ACC.name+' flipped '+(Math.random()<.5?'heads':'tails');
+  if(c==='help'){toast('Commands: /me <action>, /shrug, /roll [max], /coin');return false}
+  toast('Unknown command. Try /help');return false}
+function richText(t,me){const f=document.createDocumentFragment(),re=/(https?:\/\/[^\s<>"']+)|(@[A-Za-z0-9_]{2,16})|(#[A-Za-z0-9_-]{2,24})/g;let i=0,m;t=String(t||'');
   while((m=re.exec(t))){if(m.index>i)f.append(document.createTextNode(t.slice(i,m.index)));
     if(m[1]){const a=document.createElement('a');a.href=m[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=m[1];f.append(a)}
-    else{const s=el('span','mn');s.textContent=m[2];f.append(s)}i=m.index+m[0].length}
+    else if(m[3]){f.append(chanLink(m[3]))}else{const s=el('span','mn');s.textContent=m[2];f.append(s)}i=m.index+m[0].length}
   if(i<t.length)f.append(document.createTextNode(t.slice(i)));return f}
 
 const DSC={list:[],cur:store.get('dscur','home'),sel:store.get('dssel',{})||{},hist:{},mem:{},typ:{},drafts:{},reply:null,edit:null,home:store.get('dshome','friends'),ftab:'online',root:null,showMem:store.get('dsmem',true),off:null,EMO:['👍','😂','🔥','❤️','😮','💀']};
 DSC.sv=id=>DSC.list.find(s=>s.id===id)||null;
-DSC.chOf=s=>{if(!s)return null;const want=DSC.sel[s.id];return s.ch.find(c=>c.id===want&&c.kind==='text')||s.ch.find(c=>c.kind==='text')||null};
+DSC.chOf=s=>{if(!s)return null;const want=DSC.sel[s.id];return s.ch.find(c=>c.id===want&&c.kind!=='voice')||s.ch.find(c=>c.kind==='text')||null};
 DSC.k=(s,c)=>s.id+'/'+c;
 DSC.save=()=>{store.set('dscur',DSC.cur);store.set('dssel',DSC.sel);store.set('dshome',DSC.home)};
 DSC.badge=()=>{const dm=(ACC.friends||[]).reduce((a,f)=>a+(f.unread||0),0)+gcBadgeN();const pings=DSC.list.reduce((a,s)=>a+s.ch.filter(c=>c.ping).length,0);xBadge('friends',dm+pings)};
@@ -4917,7 +4953,7 @@ DSC.drawSide=()=>{const r=DSC.root&&DSC.root.querySelector('.dsside');if(!r)retu
     const cur=DSC.chOf(s);
     const cat=(t,kind)=>{const c=el('div','dscat');c.append(el('span','',t));if(s.manage){const b=el('button','','+');b.title='Add a channel';b.onclick=()=>DSC.addChannel(s,kind);c.append(b)}list.append(c)};
     cat('Text channels','text');
-    for(const c of s.ch.filter(x=>x.kind==='text')){const b=el('button','dsch'+(cur&&cur.id===c.id?' on':'')+(c.unread?' unr':''));b.append(el('span','hs','#'));const n=el('span','dnm');n.textContent=c.name;b.append(n);
+    for(const c of s.ch.filter(x=>x.kind==='text'||x.kind==='threads')){const b=el('button','dsch'+(cur&&cur.id===c.id?' on':'')+(c.unread?' unr':''));b.append(el('span','hs',c.kind==='threads'?'🧵':'#'));const n=el('span','dnm');n.textContent=c.name;b.append(n);
       if(c.staff){const l=el('span');l.innerHTML=ic('lock');l.style.opacity='.5';b.append(l)}if(c.ping)b.append(el('span','ping','@'));
       b.onclick=()=>{DSC.sel[s.id]=c.id;c.unread=false;c.ping=false;DSC.reply=null;DSC.edit=null;DSC.save();DSC.root.classList.add('chat');DSC.badge();DSC.drawRail();DSC.drawSide();DSC.drawMain()};list.append(b)}
     cat('Voice channels','voice');
@@ -4992,6 +5028,7 @@ DSC.drawLog=(jump,keep)=>{const log=DSC.root&&DSC.root.querySelector('.dslog');i
       t.append(el('small','',m.f===myName?'You shared a '+lab.toLowerCase():lab),el('b','',''));t.querySelector('b').textContent=m.t;card.append(t);
       const b=el('button','btn gold',m.sk==='live'?'Watch':m.sk==='server'?'Join':'Open');b.onclick=async()=>{if(m.sk==='live')PLAY.join(m.code);else if(m.sk==='video')WATCH.video(m.code);else if(m.sk==='channel')WATCH.channel(m.code);else{const r=await XMOD.req({t:'sv.join',code:m.code});if(r.ok){DSC.go(r.id);toast('Joined!')}else toast(r.err)}};card.append(b);tx.append(card)}
     else if(m.st==='party'){tx.textContent=m.f===myName?'You sent a party invite':m.f+' sent a party invite';if(m.f!==myName){const j=el('button','btn gold','Join party');j.style.marginLeft='8px';j.onclick=()=>{NET.sendRaw({t:'party.joinfriend',name:m.f,code:m.code});toast('Joining '+m.f+'\'s party…')};tx.append(j)}}
+    else if(m.th){const tc=el('button','thcard');tc.append(el('b','','🧵 '+m.t),el('small','',' · Open thread'));tc.onclick=()=>{DSC.sel[s.id]=m.th;DSC.save();go('friends')};tx.append(tc)}
     else{tx.append(richText(m.t,myName));if(m.e)tx.append(el('span','ed','(edited)'))}
     bd.append(tx);
     if(m.x){const rx=el('div','rx');for(const[e,names]of Object.entries(m.x)){const b=el('button',names.includes(myName)?'mine':'',e+' '+names.length);b.title=names.join(', ');b.onclick=()=>DSC.react(m,e);rx.append(b)}bd.append(rx)}
@@ -5013,13 +5050,14 @@ DSC.drawTyping=()=>{const t=DSC.root&&DSC.root.querySelector('.dstyp');if(!t)ret
 DSC.drawComposer=(box,fill)=>{box=box||(DSC.root&&DSC.root.querySelector('.dscomp'));if(!box)return;box.innerHTML='';
   const s=DSC.sv(DSC.cur),c=s&&DSC.chOf(s);
   const dk=s?(c?DSC.k(s,c.id):''):DSC.home;
+  if(s&&c&&c.kind==='thread'){const bk=el('div','dsbar');const par=s.ch.find(y=>y.id===c.parent);const bb=el('button','','← Back to #'+(par?par.name:'channel'));bb.onclick=()=>{DSC.sel[s.id]=c.parent;DSC.save();go('friends')};bk.append(bb);box.append(bk)}
   if(DSC.reply||DSC.edit){const bar=el('div','dsbar');const t=el('span');if(DSC.edit)t.textContent='Editing your message (Esc to cancel)';else{t.textContent='Replying to ';const b=el('b');b.textContent=DSC.reply.f;t.append(b)}
     const x=el('button');x.innerHTML=ic('x');x.setAttribute('aria-label','Cancel');x.onclick=()=>{DSC.reply=null;DSC.edit=null;DSC.drawComposer()};bar.append(t,x);box.append(bar)}
   const row=el('div','dsin'),ta=document.createElement('textarea');ta.rows=1;ta.maxLength=800;
   const send=el('button');send.innerHTML=ic('send');send.setAttribute('aria-label','Send');row.append(ta,send);box.append(row,el('div','dstyp'));
   const canPost=!!ACC.name&&NET.online()&&!(c&&c.staff&&!s.manage);
   ta.disabled=send.disabled=!canPost;
-  ta.placeholder=!NET.online()?'Offline':!ACC.name?'Sign in to chat':c&&c.staff&&!s.manage?'Only staff can post in #'+c.name:s?'Message #'+(c?c.name:''):DSC.home.startsWith('dm:')?'Message @'+(((ACC.friends||[]).find(x=>'dm:'+x.name.toLowerCase()===DSC.home)||{}).name||''):'Message the group';
+  ta.placeholder=!NET.online()?'Offline':!ACC.name?'Sign in to chat':c&&c.staff&&!s.manage?'Only staff can post in #'+c.name:s?(c&&c.kind==='threads'?'Start a thread (first line is the title)':c&&c.kind==='thread'?'Reply in thread':'Message #'+(c?c.name:'')):DSC.home.startsWith('dm:')?'Message @'+(((ACC.friends||[]).find(x=>'dm:'+x.name.toLowerCase()===DSC.home)||{}).name||''):'Message the group';
   if(!ACC.name&&NET.online()){ta.disabled=true;row.onclick=()=>go('account')}
   ta.value=fill!=null?fill:(DSC.drafts[dk]||'');
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(160,ta.scrollHeight)+'px'};
@@ -5027,7 +5065,9 @@ DSC.drawComposer=(box,fill)=>{box=box||(DSC.root&&DSC.root.querySelector('.dscom
   ta.oninput=()=>{DSC.drafts[dk]=ta.value;grow();if(s&&c&&Date.now()-lastTyp>2500&&ta.value){lastTyp=Date.now();NET.sendRaw({t:'sv.typing',id:s.id,ch:c.id})}};
   const go2=async()=>{const t=ta.value.trim();if(!t)return;
     if(s&&c){if(DSC.edit){const m=DSC.edit;DSC.edit=null;const r=await XMOD.req({t:'sv.edit',id:s.id,ch:c.id,mid:m.id,text:t});if(!r.ok&&r.err)toast(r.err)}
-      else{const rp=DSC.reply;DSC.reply=null;ta.value='';DSC.drafts[dk]='';grow();const r=await XMOD.req({t:'sv.send',id:s.id,ch:c.id,text:t,reply:rp?rp.id:undefined});if(!r.ok){toast(r.err||'Not sent');ta.value=t}}
+      else{const sx=t.startsWith('/')?slashCmd(t):t;if(sx===false)return;const rp=DSC.reply;DSC.reply=null;ta.value='';DSC.drafts[dk]='';grow();
+        if(c.kind==='threads'){const ti=sx.split('\n')[0].slice(0,60)||'Thread';const r=await XMOD.req({t:'sv.thread',id:s.id,ch:c.id,title:ti,text:sx});if(!r.ok){toast(r.err||'Not created');ta.value=t}else{DSC.sel[s.id]=r.th;DSC.save();go('friends')}return}
+        const r=await XMOD.req({t:'sv.send',id:s.id,ch:c.id,text:sx,reply:rp?rp.id:undefined});if(!r.ok){toast(r.err||'Not sent');ta.value=t}}
       DSC.drawComposer();return}
     if(DSC.home.startsWith('dm:')){const f=(ACC.friends||[]).find(x=>'dm:'+x.name.toLowerCase()===DSC.home);NET.sendRaw({t:'dm.send',with:f?f.name:DSC.home.slice(3),text:t})}
     else if(DSC.home.startsWith('gc:'))NET.sendRaw({t:'gc.send',id:DSC.home.slice(3),text:t});
@@ -5636,9 +5676,9 @@ WATCH.renderShorts=async function(v,id){document.body.classList.add('x-shorts');
   const r=await req('vd.list',{type:'short',sort:'hot',n:60});if(!w.isConnected)return;let L=r.ok?r.list:[];
   if(id){const f=L.find(x=>x.id===id);if(f)L=[f,...L.filter(x=>x!==f)];else{const one=await req('vd.get',{id});if(!w.isConnected)return;if(one.ok)L=[one.v,...L]}}
   if(!L.length){const e=emptyWatch();e.querySelector('p').textContent='No Shorts yet. Record one while you play, or import a video.';w.append(e);return}
-  let sound=store.get('shsound',false);const vids=[];
+  let sound=store.get('shsound',false);const vids=[];let setSnd=null;
   L.forEach(S=>{const it=el('div','sitem');const vd=document.createElement('video');vd.loop=true;vd.playsInline=true;vd.muted=!sound;vd.preload='metadata';vd.src='/media/'+S.id+'.'+S.ext;if(S.thumb)vd.poster='/media/'+S.id+'.jpg';it.append(vd);
-    vd.onclick=()=>{sound=!sound;store.set('shsound',sound);vids.forEach(x=>x.muted=!sound);if(vd.paused)vd.play().catch(()=>{});toast(sound?'Sound on':'Sound off')};
+    vd.onclick=()=>{if(setSnd)setSnd(!sound);if(vd.paused)vd.play().catch(()=>{})};
     const info=el('div','sinfo');const who=el('button','swho');who.append(avEl(S.by,'sm'),chName('@'+S.by,S.verified));who.onclick=()=>WATCH.channel(S.by);const t=el('div','st');t.textContent=S.title;info.append(who,t);it.append(info);
     const rail=el('div','srail');const rb=(icon,n,on,fn,title)=>{const b=el('button','srb'+(on?' on':''));b.innerHTML='<span>'+icon+'</span><small>'+n+'</small>';b.title=title;b.onclick=fn;rail.append(b);return b};
     const lk=rb('❤️',nfmt(S.likes),S.liked,async()=>{if(!ACC.name)return toast('Sign in to like');const x=await req('vd.like',{id:S.id,on:!S.liked});if(x.ok){S.liked=x.liked;S.likes=x.likes;lk.classList.toggle('on',S.liked);lk.querySelector('small').textContent=nfmt(S.likes)}},'Like');
@@ -5648,6 +5688,9 @@ WATCH.renderShorts=async function(v,id){document.body.classList.add('x-shorts');
   const seen=new Set();const io=new IntersectionObserver(es=>{for(const e of es){const vd=e.target.querySelector('video');if(e.isIntersecting&&e.intersectionRatio>.6){vd.currentTime=0;vd.play().catch(()=>{vd.muted=true;vd.play().catch(()=>{})});const sid=e.target.dataset.id;if(!seen.has(sid)){seen.add(sid);req('vd.get',{id:sid})}history.replaceState(null,'','?s='+sid)}else vd.pause()}},{threshold:[0,.6,1]});
   w.querySelectorAll('.sitem').forEach(x=>io.observe(x));
   const back=el('button','sback');back.innerHTML=ic('left');back.title='Back to Watch';back.onclick=()=>{history.replaceState(null,'',location.pathname);go('watch')};v.append(back);
+  const snd=el('button','ssound');const hint=el('div','shint');hint.textContent='🔊 Tap for sound';
+  setSnd=on=>{sound=on;store.set('shsound',on);vids.forEach(x=>x.muted=!on);snd.textContent=on?'🔊':'🔇';snd.classList.toggle('on',on);snd.title=on?'Mute':'Unmute';if(on){hint.remove();const vis=[...w.querySelectorAll('.sitem')].find(el2=>{const r=el2.getBoundingClientRect();return r.top<=r.height*0.4&&r.bottom>=r.height*0.6});const vd=vis&&vis.querySelector('video');if(vd){vd.muted=false;if(vd.paused)vd.play().catch(()=>{})}}};
+  snd.onclick=()=>setSnd(!sound);v.append(snd);setSnd(sound);if(!sound)w.append(hint);
   const kd=e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();w.scrollBy({top:(e.key==='ArrowDown'?1:-1)*w.clientHeight,behavior:'smooth'})}};addEventListener('keydown',kd);
   stopLoop=()=>{io.disconnect();vids.forEach(x=>{x.pause();x.removeAttribute('src');x.load()});removeEventListener('keydown',kd);document.body.classList.remove('x-shorts');try{history.replaceState(null,'',location.pathname)}catch(e){}}};
 
@@ -5739,10 +5782,14 @@ POST.open=(o)=>{o=o||{};if(!ACC.name)return toast('Sign in to post videos');
 function thumbOf(v){return new Promise(res=>{const grab=()=>{try{const c=document.createElement('canvas');const s=Math.min(1,640/(v.videoWidth||640));c.width=Math.round((v.videoWidth||640)*s);c.height=Math.round((v.videoHeight||360)*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.82)}catch(e){res(null)}};
   if(v.readyState>=2&&v.currentTime>0.2)return grab();v.muted=true;const done=()=>{v.pause();grab()};const tm=setTimeout(done,1500);v.ontimeupdate=()=>{if(v.currentTime>0.4){clearTimeout(tm);v.ontimeupdate=null;done()}};v.play().catch(()=>{clearTimeout(tm);grab()})})}
 
+const DEVN={on:()=>'Notification' in window&&Notification.permission==='granted',
+  show(body,fn){if(!this.on()||!document.hidden)return;const n=new Notification('Excalibur',{body:String(body||'').slice(0,160),tag:'xnt'+Date.now()});n.onclick=()=>{try{window.focus()}catch(e){}n.close();if(fn)fn()}}};
 const NT={box:null};
-NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}const d=el('div','ntc');const ico={live:'🔴',video:'🎬',sched:'📅',like:'👍',comment:'💬',sub:'⭐',mod:'🛡️',pass:'⭐',gift:'🎁',owner:'👑',ctl:'🎮'}[m.kind]||'🔔';
+NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}const d=el('div','ntc');const ico={live:'🔴',video:'🎬',sched:'📅',like:'👍',comment:'💬',sub:'⭐',mod:'🛡️',pass:'⭐',gift:'🎁',owner:'👑',ctl:'🎮',ping:'@',ann:'📣',dm:'✉️',call:'📞',thread:'🧵'}[m.kind]||'🔔';
   d.append(el('span','ni',ico));const t=el('div','grow');t.textContent=m.text;d.append(t);
-  const act=m.code?['Watch',()=>PLAY.join(m.code)]:m.vid?['Open',()=>WATCH.video(m.vid)]:m.ch?['Open',()=>WATCH.channel(m.ch)]:null;
+  const act=m.sv?['Open',()=>{DSC.cur=m.sv;DSC.sel[m.sv]=m.ch;DSC.save();go('friends')}]:m.dm?['Open',()=>{DSC.cur='home';DSC.home='dm:'+m.dm.toLowerCase();DSC.save();go('friends')}]:m.code?['Watch',()=>PLAY.join(m.code)]:m.vid?['Open',()=>WATCH.video(m.vid)]:m.ch?['Open',()=>WATCH.channel(m.ch)]:null;
+  if(m.kind==='dm'&&DSC.cur==='home'&&DSC.home==='dm:'+String(m.dm||'').toLowerCase()&&document.visibilityState==='visible')return;
+  try{DEVN.show(m.text,act?act[1]:null)}catch(e){}
   if(act){const b=el('button','btn gold',act[0]);b.onclick=()=>{d.remove();act[1]()};d.append(b)}const x=el('button','nx','✕');x.setAttribute('aria-label','Dismiss');x.onclick=()=>d.remove();d.append(x);
   NT.box.prepend(d);while(NT.box.children.length>4)NT.box.lastChild.remove();try{AUD.ui2('prompt')}catch(e){}setTimeout(()=>d.remove(),m.kind==='owner'?20000:9000)};
 
@@ -6302,6 +6349,29 @@ function xAdminAnalytics(body,box,btn,inp){const p=box('Analytics');body.append(
     chartsW.innerHTML='';chartsW.append(bars('New signups (14 days)',r.days,'signups'),bars('Games opened (14 days)',r.days,'plays'));
     playW.innerHTML='';if(!r.plays||!r.plays.length)playW.append(xaT('p','note','No plays recorded yet.'));else r.plays.forEach((g,i)=>{const d=el('div','urow');d.append(xaT('span','lbr','#'+(i+1)),xaT('div','grow',''));d.lastChild.textContent=g.name;d.append(xaT('span','lbc',nfmt(g.n)))})})}
   load()}
+
+
+/* Install app button, iOS and Android steps, and notification opt-in */
+(function xInstall(){
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function open(){
+    if(document.querySelector('.xinst'))return;
+    const o=el('div','xinst');o.setAttribute('role','dialog');o.setAttribute('aria-label','Install the app');
+    const box=el('div','xinstbox');const x=el('button','xinstx','✕');x.setAttribute('aria-label','Close');x.onclick=()=>o.remove();
+    box.append(x,el('h2','','Install Excalibur'),el('p','','Add it to your home screen to open it like an app, with its own icon and no browser bar.'));
+    box.append(el('h3','',ios?'On iPhone or iPad (Safari)':'On Android (Chrome)'));
+    const steps=ios?['Open this site in Safari. Add to Home Screen only works from Safari.','Tap the Share button (the square with an arrow).','Scroll down, tap Add to Home Screen, then tap Add.']:['Open the browser menu (⋮).','Tap Install app or Add to Home screen.','Confirm. The app opens from your home screen.'];
+    const ol=el('ol','xinststeps');steps.forEach(t=>ol.append(el('li','',t)));box.append(ol);
+    box.append(el('h3','','Notifications'));
+    box.append(el('p','','Get told about direct messages, calls, mentions and announcements, even when this tab is in the background.'+(ios?' On iPhone this works once the app is on your home screen (iOS 16.4 or later).':'')));
+    const nb=el('button','btn gold',DEVN.on()?'Notifications are on':'Turn on notifications');
+    nb.onclick=async()=>{if(!('Notification' in window))return toast('This browser cannot show notifications.');const r=await Notification.requestPermission();nb.textContent=r==='granted'?'Notifications are on':'Blocked in browser settings';toast(r==='granted'?'You will get notifications':'Notifications stay off')};
+    box.append(nb);o.append(box);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);
+  }
+  function mount(){if(standalone||document.querySelector('.xinstbtn'))return;const b=el('button','xinstbtn','📲 Install app');b.setAttribute('aria-label','Install the app');b.onclick=open;document.body.append(b)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+})();
 
 /* XMOD-JS-END */
 setUser();drawLv();setCoins(coins);xFrame();go('games');xIntro();INTEG.start();CLOAK.apply();libLoad();

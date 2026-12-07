@@ -173,3 +173,22 @@ Clicking a game now opens its page with a Play button, a **like** button and liv
 - **Daily quests:** play 3 games, open your daily chest, place 15 canvas pixels — each pays coins, with a bonus for finishing all three. They reset every day.
 - **Play streak:** a coin bonus that grows each day you come back.
 - **Achievements:** badges for milestones (games played, favourites, titles earned, level, coins) that light up as you hit them.
+
+---
+
+# Update 7 — shorts, avatars, music
+
+- **Shorts fixed:** videos now play on desktop (they showed nothing before) and on mobile, at each clip's true aspect ratio instead of a forced, squished landscape box. Added a clear 🔊 sound button with a "tap for sound" hint (shorts start muted because browsers require it, one tap turns sound on and remembers it).
+- **Profile pictures persist:** your avatar used to vanish whenever the site redeployed, because uploaded images sat on disk that the host wipes on each update. Avatars are now also stored in the database, so they survive updates. (This applies going forward — re-upload once after deploying this build.)
+- **Background music restored:** the music system was an empty stub, so the hub and games were silent. There's now synthesized, looping music (a calm hub theme, upbeat in-game themes) with a Music volume slider and on/off toggle in the sound menu.
+
+## Update 8 — channel commands, threads, mentions, notifications, install
+
+- **Slash commands** in server chat: `/me <action>`, `/shrug`, `/roll [max]`, `/coin`, `/help`.
+- **#channel links**: type `#name` to jump to a channel in the current server.
+- **Threads channel**: a channel where each post opens a thread. Replies stay inside the thread, with a Back link to the channel.
+- **@mentions notify**: mentioned people get a notification. `@everyone` pings the server for staff. Posts in staff-only channels (such as announcements) notify members.
+- **Notifications**: direct messages, incoming calls, mentions and announcements show in-app. When the tab is in the background, the browser shows a desktop or phone notification after you allow it.
+- **Install app** button (bottom left) with steps for iPhone/iPad (Safari, Add to Home Screen) and Android, plus a notification opt-in. A web app manifest is served at `/manifest.webmanifest`.
+
+Not in this update: notifications while the app is fully closed (needs Web Push with VAPID keys and a service worker).
