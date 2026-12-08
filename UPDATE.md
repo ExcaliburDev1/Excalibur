@@ -1,6 +1,6 @@
 # Excalibur — update
 
-## Renamed: "Go live" → "Play with frends"
+## Renamed: "Go live" → "Play with friends"
 The button at the top of every game now says **Play with friends**. Starting a room is the default
 (friends-only, invite by code); in the Who-can-join menu you can switch on **Go live** to also show the
 room on Watch and tell your subscribers. Voice, chat, controllers and recording work the same either way.
@@ -254,3 +254,10 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 
 - Admin → Spy & tools → Online players now lists guests too, marked by their guest name and a short number. Watch works the same as for signed-in players.
 - Guests appear only when they are connected. Direct messages, gifts and freezes still need a signed-in account.
+
+## Update 21
+- Admin Music tab on phones: "Choose from library" opens the shared library instead of the file picker. Each sound has Preview (plays on that phone only) and Play for everyone. Computers keep the file picker.
+
+## Update 22
+- Spectate tools: the Music button opens the shared library and plays the chosen song only for the person being watched. Works for guest users too. Stop music uses the same target.
+- Server: adm.usermusic accepts a guest gid, and only plays sounds from the library.
