@@ -261,3 +261,6 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 ## Update 22
 - Spectate tools: the Music button opens the shared library and plays the chosen song only for the person being watched. Works for guest users too. Stop music uses the same target.
 - Server: adm.usermusic accepts a guest gid, and only plays sounds from the library.
+
+## Update 23
+- Song picker in spectate tools and on phones now has an Upload a song button. Uploads go into the shared library.

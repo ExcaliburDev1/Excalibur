@@ -6314,12 +6314,15 @@ function xaLibPicker(onPlay,verb){
   let aud=null,cur=null;
   const stop=()=>{if(aud){aud.pause();aud=null}if(cur){cur.textContent='Preview';cur=null}};
   const close=()=>{stop();ov.remove()};
+  const up=document.createElement('input');up.type='file';up.accept=AUDIO_ACCEPT;up.hidden=true;
+  up.onchange=async()=>{const f=up.files[0];up.value='';if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err||'Upload failed');const x=await XMOD.req({t:'adm.soundadd',url:r.url,title:f.name});toast(x.ok?'Added to the library':(x.err||'Could not add'));if(x.ok)load()};
+  card.append(xaBtn('Upload a song',()=>up.click()),up);
   card.append(xaBtn('Close',close));
   ov.append(card);ov.addEventListener('click',e=>{if(e.target===ov)close()});
   document.body.append(ov);
-  XMOD.req({t:'adm.sounds'}).then(x=>{
+  function load(){list.innerHTML='';XMOD.req({t:'adm.sounds'}).then(x=>{
     if(!x.ok){list.append(xaT('p','note',x.err||'Could not load the library.'));return}
-    if(!x.list.length){list.append(xaT('p','note','The library is empty. Upload audio on a computer first.'));return}
+    if(!x.list.length){list.append(xaT('p','note','The library is empty. Upload a song below.'));return}
     x.list.forEach(it=>{
       const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · added by '+it.by:'')));
       const pv=xaBtn('Preview',()=>{
@@ -6332,7 +6335,8 @@ function xaLibPicker(onPlay,verb){
       row.append(pv,xaBtn(verb||'Play for everyone',()=>{close();onPlay(it.url,it.name)}));
       list.append(row);
     });
-  });
+  })}
+  load();
 }
 function xAdminControl(body,box,btn,inp){
   {const mb=box('Shared audio library');body.append(mb);mb.append(xaT('p','note','Sounds kept here are shared with every admin. Upload real audio only. Play one for everyone who is online, or remove it if it is harmful.'));
