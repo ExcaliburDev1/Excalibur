@@ -6079,12 +6079,11 @@ const SPY=(()=>{
     const cb=bt('🎮 Control: off',()=>{A.ctl=!A.ctl;cb.textContent='🎮 Control: '+(A.ctl?'ON':'off');cb.classList.toggle('gold',A.ctl);st.classList.toggle('ctl',A.ctl);if(A.ctl)st.focus()});
     bt('🔔 Notify',()=>{const t=prompt('Message to show '+name);if(t)XMOD.req({t:'adm.dm',name,text:t}).then(r=>toast(r.ok?'Sent':r.err))});
     bt('🎉 Effect',e=>fxMenu(e.currentTarget,name));
-    bt('🎵 Music',()=>musicOne(name,gid));bt('⏹ Stop music',()=>XMOD.req({t:'adm.usermusic',name,gid:A.gid,url:''}));
+    bt('🎵 Music',()=>musicOne(name));bt('⏹ Stop music',()=>XMOD.req({t:'adm.usermusic',name,url:''}));
     bt('❄️ Freeze',()=>XMOD.req({t:'adm.freeze',name,on:true}).then(r=>toast(r.ok?'Frozen':r.err)));bt('▶ Unfreeze',()=>XMOD.req({t:'adm.freeze',name,on:false}));
     bt('⛔ Fake ban',()=>{const r=prompt('Fake-ban reason (optional)','');if(r!==null)XMOD.req({t:'adm.fakeban',name,on:true,reason:r}).then(x=>toast(x.ok?'Fake-banned':x.err))});bt('✅ Un-ban',()=>XMOD.req({t:'adm.fakeban',name,on:false}))}
   function fxMenu(btn,name){document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,r.left-80)+'px';p.style.top=(r.bottom+6)+'px';[['confetti','🎊 Confetti'],['fireworks','🎆 Fireworks'],['hearts','💖 Hearts'],['snow','❄ Snow']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{p.remove();XMOD.req({t:'adm.userfx',name,k}).then(x=>{if(!x.ok)toast(x.err)})};p.append(b)});document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)}
-  // Pick a song from the shared library and play it only for the person being spectated.
-  function musicOne(name,gid){xaLibPicker((url,title)=>XMOD.req({t:'adm.usermusic',name,gid:gid||'',url,title}).then(x=>toast(x.ok?'Playing for '+name+' only':(x.err||'Could not start'))),'Play for '+name)}
+  function musicOne(name){const fi=document.createElement('input');fi.type='file';fi.accept='audio/*';fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err);XMOD.req({t:'adm.usermusic',name,url:r.url,title:f.name}).then(x=>toast(x.ok?'Playing on '+name+"'s page":x.err))};fi.click()}
   S.msg=m=>{switch(m.t){
     case'spy.on':startTarget();break;
     case'spy.off':stopTarget();break;
@@ -6304,40 +6303,6 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
   refresh()})}
 
 const AUDIO_ACCEPT='.mp3,.m4a,.wav,.ogg,.oga,.aac,.webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/aac,audio/webm';
-const XA_PHONE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
-// Phone-only picker: shows the shared library with a Preview (plays here only) and Play for everyone.
-function xaLibPicker(onPlay,verb){
-  const ov=el('div','');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
-  const card=el('div','');card.style.cssText='background:#1b1b24;color:#eee;border-radius:12px;max-width:420px;width:100%;max-height:80vh;overflow:auto;padding:16px;box-sizing:border-box';
-  card.append(xaT('h3','','Audio library'));
-  const list=el('div','');card.append(list);
-  let aud=null,cur=null;
-  const stop=()=>{if(aud){aud.pause();aud=null}if(cur){cur.textContent='Preview';cur=null}};
-  const close=()=>{stop();ov.remove()};
-  const up=document.createElement('input');up.type='file';up.accept=AUDIO_ACCEPT;up.hidden=true;
-  up.onchange=async()=>{const f=up.files[0];up.value='';if(!f)return;if(f.size>8*1048576)return toast('Audio must be under 8 MB');toast('Uploading…');const r=await upload('/api/sound',f);if(!r.ok)return toast(r.err||'Upload failed');const x=await XMOD.req({t:'adm.soundadd',url:r.url,title:f.name});toast(x.ok?'Added to the library':(x.err||'Could not add'));if(x.ok)load()};
-  card.append(xaBtn('Upload a song',()=>up.click()),up);
-  card.append(xaBtn('Close',close));
-  ov.append(card);ov.addEventListener('click',e=>{if(e.target===ov)close()});
-  document.body.append(ov);
-  function load(){list.innerHTML='';XMOD.req({t:'adm.sounds'}).then(x=>{
-    if(!x.ok){list.append(xaT('p','note',x.err||'Could not load the library.'));return}
-    if(!x.list.length){list.append(xaT('p','note','The library is empty. Upload a song below.'));return}
-    x.list.forEach(it=>{
-      const row=el('div','row');row.append(xaT('span','',it.name+(it.by?' · added by '+it.by:'')));
-      const pv=xaBtn('Preview',()=>{
-        if(cur===pv){stop();return}
-        stop();
-        aud=new Audio(it.url);cur=pv;pv.textContent='Stop preview';
-        aud.onended=stop;
-        aud.play().catch(()=>{toast('Could not play this preview');stop()});
-      });
-      row.append(pv,xaBtn(verb||'Play for everyone',()=>{close();onPlay(it.url,it.name)}));
-      list.append(row);
-    });
-  })}
-  load();
-}
 function xAdminControl(body,box,btn,inp){
   {const mb=box('Shared audio library');body.append(mb);mb.append(xaT('p','note','Sounds kept here are shared with every admin. Upload real audio only. Play one for everyone who is online, or remove it if it is harmful.'));
     const up=document.createElement('input');up.type='file';up.accept=AUDIO_ACCEPT;up.hidden=true;
@@ -6347,10 +6312,7 @@ function xAdminControl(body,box,btn,inp){
     const play=(url,title)=>XMOD.req({t:'adm.musicall',url,title}).then(x=>{toast(x.ok?'Playing for '+x.n+' people online':(x.err||'Could not start'));if(x.ok)drawLib()});
     const addLib=()=>{const f=pickFile();if(!f)return;sendFile(f,r=>XMOD.req({t:'adm.soundadd',url:r.url,title:f.name}).then(x=>{toast(x.ok?'Added to the library':(x.err||'Could not add'));if(x.ok){up.value='';picked.textContent='No file chosen';drawLib()}}))};
     const playNew=()=>{const f=pickFile();if(!f)return;sendFile(f,r=>play(r.url,f.name))};
-    const stopBtn=xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop'))));
-    const act=el('div','row');
-    if(XA_PHONE){act.append(xaBtn('Choose from library',()=>xaLibPicker(play)),stopBtn)}
-    else{act.append(xaBtn('Choose audio file',()=>up.click()),picked,xaBtn('Add to library',addLib),xaBtn('Play for everyone',playNew),stopBtn,up)}
+    const act=el('div','row');act.append(xaBtn('Choose audio file',()=>up.click()),picked,xaBtn('Add to library',addLib),xaBtn('Play for everyone',playNew),xaBtn('Stop for everyone',()=>XMOD.req({t:'adm.musicall',url:''}).then(x=>toast(x.ok?'Stopped for everyone':(x.err||'Could not stop')))),up);
     mb.append(act);
     const lib=el('div','xalib');mb.append(lib);
     function drawLib(){XMOD.req({t:'adm.sounds'}).then(x=>{lib.innerHTML='';if(!x.ok)return;lib.append(xaT('p','note',x.list.length?'Library':'Library is empty. Add a sound above.'));
