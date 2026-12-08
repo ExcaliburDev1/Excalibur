@@ -254,3 +254,16 @@ Not in this update: notifications while the app is fully closed (needs Web Push 
 
 - Admin → Spy & tools → Online players now lists guests too, marked by their guest name and a short number. Watch works the same as for signed-in players.
 - Guests appear only when they are connected. Direct messages, gifts and freezes still need a signed-in account.
+
+## Update 21
+- Admin Music tab on phones: "Choose from library" opens the shared library instead of the file picker. Each sound has Preview (plays on that phone only) and Play for everyone. Computers keep the file picker.
+
+## Update 22
+- Spectate tools: the Music button opens the shared library and plays the chosen song only for the person being watched. Works for guest users too. Stop music uses the same target.
+- Server: adm.usermusic accepts a guest gid, and only plays sounds from the library.
+
+## Update 23
+- Song picker in spectate tools and on phones now has an Upload a song button. Uploads go into the shared library.
+
+## Update 24
+- Song picker: Play for everyone and Remove buttons on each library sound (Remove asks first).
