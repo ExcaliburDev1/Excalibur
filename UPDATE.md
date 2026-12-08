@@ -1,6 +1,6 @@
 # Excalibur — update
 
-## Renamed: "Go live" → "Play with friends"
+## Renamed: "Go live" → "Play with frends"
 The button at the top of every game now says **Play with friends**. Starting a room is the default
 (friends-only, invite by code); in the Who-can-join menu you can switch on **Go live** to also show the
 room on Watch and tell your subscribers. Voice, chat, controllers and recording work the same either way.
