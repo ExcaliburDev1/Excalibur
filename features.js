@@ -370,9 +370,10 @@ module.exports=function(X){
   const spyKey=c=>c.acct?c.acct.key:'g:'+c.id;
   const spyName=c=>c.acct?c.acct.name:(clean(c.guestName,20)||'Guest')+' #'+String(c.id).slice(-4);
   const targetOf=k=>{if(!k)return null;if(String(k).startsWith('g:')){const g=conns.get(String(k).slice(2));return g&&!g.acct&&g.alive?g:null}return online.get(k)||null};
+  const tgtOf=m=>targetOf(m.gid?String(m.gid):((acctByName(m.name)||{}).key));
   function spyRelay(c,m){
     if(m.t==='spy.view'){c.view=clean(m.v,40);return}
-    if(m.t==='spy.frame'){const set=spies.get(spyKey(c));if(!set||!set.size)return;const o={t:'spy.frame',name:spyName(c),data:String(m.data||'').slice(0,40000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
+    if(m.t==='spy.frame'){const set=spies.get(spyKey(c));if(!set||!set.size)return;const o={t:'spy.frame',name:spyName(c),data:String(m.data||'').slice(0,125000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
     if(m.t==='spy.signal'){const to=String(m.to||'').toLowerCase();let dst=null;const from=c.acct&&c.acct.name;if(!from||!m.data)return;
       if(c.spying){const x=online.get(c.spying);if(x&&x.acct&&x.acct.name.toLowerCase()===to)dst=x}
       else{const set=spies.get(c.acct.key);if(set)for(const v of set)if(v.acct&&v.acct.name.toLowerCase()===to){dst=v;break}}
@@ -394,7 +395,6 @@ module.exports=function(X){
     lib.unshift({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),url,name:title||'Audio',by:by||'',at:Date.now()});if(lib.length>60)lib.length=60;touch()}
   const soundList=key=>soundLib(key).map(x=>({id:x.id,url:x.url,name:x.name,by:x.by,at:x.at}));
   function admMsg(c,m){const lvl=staffLevel(c);const reply=(ok,err,extra)=>c.send({t:'adm.res',req:m.req,ok,err,...(extra||{})});
-    /* editor sound library: any signed-in account can add or use a sound; staff can remove */
     if(m.t==='adm.edsounds'){if(!c.acct)return reply(false,'Sign in first.');return reply(true,'',{list:soundList('edSounds')})}
     if(m.t==='adm.edsoundadd'){if(!c.acct)return reply(false,'Sign in first.');const url=clean(m.url,300);if(!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');soundAdd('edSounds',url,clean(m.title,80),c.acct.name);return reply(true)}
     if(lvl<1)return reply(false,'Staff only.');const own=()=>{if(lvl<2){reply(false,'Only the owner or a co-owner can do that.');return true}return false};const ownerOnly=()=>{if(X.staffOf(c.acct)!=='owner'){reply(false,'Only the owner can do that.');return true}return false};const myRank=X.staffOf(c.acct);
@@ -423,7 +423,7 @@ module.exports=function(X){
       case'adm.vdel':{const v=db.vids[String(m.id)];if(!v)return;audit('video deleted',nameOf(v.owner),v.title);delVid(v);return reply(true)}
       case'adm.dm':{if(own())return;const o=acctByName(m.name);if(!o)return reply(false,'No player with that name.');const text=clean(m.text,300);if(!text)return;notify(o.key,{kind:'owner',text:'Message from the owner: '+text});audit('owner message',o.name,text);return reply(true,'',{online:online.has(o.key)})}
       case'adm.stats':return reply(true,'',{servers:Object.keys(db.sv).length,rooms:plRooms.size,videos:Object.keys(db.vids).length,pixels:Object.values(P.n).reduce((x,y)=>x+y,0),online:online.size,conns:conns.size,accounts:Object.keys(db.accounts).length,used:mediaUsed()});
-      case'adm.who':return reply(true,'',{list:[...online.values()].filter(x=>x.acct).map(x=>({name:x.acct.name,staff:X.staffOf(x.acct)||'',view:x.view||'',spied:spies.has(x.acct.key)})).concat([...conns.values()].filter(x=>!x.acct&&x.alive).map(x=>({name:spyName(x),gid:'g:'+x.id,guest:true,staff:'',view:x.view||'',spied:spies.has('g:'+x.id)})))});
+      case'adm.who':return reply(true,'',{list:[...online.values()].filter(x=>x.acct).map(x=>({name:x.acct.name,staff:X.staffOf(x.acct)||'',view:x.view||'',dev:x.dev||'',since:x.since||0,spied:spies.has(x.acct.key)})).concat([...conns.values()].filter(x=>!x.acct&&x.alive).map(x=>({name:spyName(x),gid:'g:'+x.id,guest:true,staff:'',view:x.view||'',dev:x.dev||'',since:x.since||0,spied:spies.has('g:'+x.id)})))});
       case'adm.ranks':{if(ownerOnly())return;const list=Object.values(db.accounts).filter(a=>a.rank||a.admin||X.staffOf(a)==='owner').map(a=>({name:a.name,rank:X.staffOf(a)}));return reply(true,'',{list})}
       case'adm.rank':{if(ownerOnly())return;const o=acctByName(m.name);if(!o)return reply(false,'No account with that name.');if(X.staffOf(o)==='owner')return reply(false,'That is the owner account.');const r=m.rank;
         if(r&&!['coowner','admin','mod'].includes(r))return reply(false,'Rank must be co-owner, admin, mod, or none.');if(r)o.rank=r;else{delete o.rank;delete o.admin}touch();audit('rank set',o.name,r||'removed');
@@ -441,7 +441,8 @@ module.exports=function(X){
         const key=gk||o.key,tgt=targetOf(key);if(!tgt)return reply(false,(gk?'That guest':o.name)+' is not online right now.');const label=gk?spyName(tgt):o.name;
         if(m.on){let set=spies.get(key);if(!set){set=new Set();spies.set(key,set)}set.add(c);c.spying=key;tgt.send({t:'spy.on',who:(c.acct?c.acct.name:'')});audit('spectate',label,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:label,gid:gk||''})}
         const set=spies.get(key);if(set){set.delete(c);if(!set.size){spies.delete(key);tgt.send({t:'spy.off'})}}c.spying=null;return reply(true)}
-      case'adm.userfx':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
+      case'adm.userfx':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
+      case'adm.spyact':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');const a=['reload','home','go','prank','unprank','popup','sound'].includes(m.a)?m.a:null;if(!a)return reply(false,'Unknown action.');const v=clean(m.v,a==='popup'?300:60);x.send({t:'spy.act',a,v});audit('spy '+a,m.name||'guest',v||'');return reply(true)}
       case'adm.musicall':{if(lvl<1)return reply(false,'Only admins can do that.');const url=m.url?clean(m.url,300):null;let n=0;const title=clean(m.title,80);
         if(url){if(!db.site||typeof db.site!=='object')db.site={};const lib=db.site.sounds=db.site.sounds||[];
           const old=lib.findIndex(x=>x.url===url);if(old>=0)lib.splice(old,1);
@@ -454,8 +455,8 @@ module.exports=function(X){
       case'adm.sounds':{if(lvl<1)return reply(false,'Only admins can do that.');return reply(true,'',{list:((db.site&&db.site.sounds)||[]).map(x=>({id:x.id,url:x.url,name:x.name,by:x.by,at:x.at}))})}
       case'adm.sounddel':{if(lvl<1)return reply(false,'Only admins can do that.');const lib=(db.site&&db.site.sounds)||[];const i=lib.findIndex(x=>x.id===String(m.id));if(i<0)return reply(false,'That sound is gone.');lib.splice(i,1);touch();return reply(true)}
       case'adm.usermusic':{const url=m.url?clean(m.url,300):null;if(url&&!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');const k=m.gid?String(m.gid):((acctByName(m.name)||{}).key);const x=targetOf(k);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.music',url,name:clean(m.title,80)});return reply(true)}
-      case'adm.fakeban':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
-      case'adm.freeze':{const o=acctByName(m.name);if(!o)return reply(false,'No account.');const x=online.get(o.key);if(!x)return reply(false,o.name+' is offline.');x.send({t:'spy.freeze',on:!!m.on});return reply(true)}
+      case'adm.fakeban':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
+      case'adm.freeze':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.freeze',on:!!m.on});return reply(true)}
       case'adm.appeals':return reply(true,'',{list:db.appeals.filter(x=>x.status==='open').map(x=>({id:x.id,name:x.name,why:x.why,at:x.at,accts:(db.devices[x.dev]||[]).map(nameOf)}))});
       case'adm.appeal':{const x=db.appeals.find(y=>y.id===String(m.id));if(!x)return reply(false,'That request is gone.');
         if(m.ok){db.devGrant[x.dev]=(db.devGrant[x.dev]|0)+1;x.status='done';audit('account request approved',x.name||'(no name)','')}else{x.status='denied';audit('account request denied',x.name||'(no name)','')}
@@ -638,7 +639,6 @@ module.exports=function(X){
       const file=path.join(MEDIA,'e_'+f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404);return res.end()}X.sendFile(req,res,file,st)});return true}
     return false}
 
-  /* ---------- coin leaderboard, daily chest, referral, feedback, device appeals ---------- */
   const dayKey=()=>{const d=new Date();return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()};
   const CHEST_R=['common','uncommon','rare','epic','legendary','godly'];
   const TITLES=['Rookie','Collector','Lucky','Sharpshooter','Night Owl','Legend','Mythic','Pixel Lord','High Roller','Chosen One','Godlike','Trailblazer','Veteran','Prodigy','Unstoppable','Daredevil','Champion','Phantom'];
@@ -658,17 +658,13 @@ module.exports=function(X){
     if(Math.random()<cfg.colorC[rarity]){const pool=colorIds.filter(id=>!a.plOwn.includes(id));if(pool.length){const id=pool[crypto.randomInt(pool.length)];a.plOwn.push(id);const it=PREM.find(x=>x.id===id);out.push({k:'color',v:it?it.name:id,id})}}
     return out}
   function lbRank(arr,a){return arr.sort((x,y)=>(y.coins||0)-(x.coins||0)).slice(0,100).map((x,i)=>({r:i+1,name:x.name,coins:x.coins|0,title:x.title||'',staff:shownStaff(x)||'',me:!!a&&x.key===a.key}))}
-  /* daily quests + play/visit streak */
   const QUESTS=[{id:'play',label:'Play 3 games',goal:3,reward:150},{id:'chest',label:'Open your daily chest',goal:1,reward:100},{id:'pixel',label:'Place 15 canvas pixels',goal:15,reward:150}];
-  const QALL=300; /* bonus for finishing all */
+  const QALL=300;
   function questState(a){if(!a.quests||typeof a.quests!=='object')a.quests={day:'',prog:{},claimed:{}};const q=a.quests,td=dayKey();
     if(q.day!==td){q.day=td;q.prog={};q.claimed={}}if(!q.prog)q.prog={};if(!q.claimed)q.claimed={};return q}
   function questTick(a,type,n){if(!a)return;const q=questState(a);const def=QUESTS.find(x=>x.id===type);if(!def)return;q.prog[type]=Math.min(def.goal,(q.prog[type]|0)+(n||1));touch()}
   function questView(a){const q=questState(a);const items=QUESTS.map(d=>({id:d.id,label:d.label,goal:d.goal,prog:Math.min(d.goal,q.prog[d.id]|0),reward:d.reward,done:(q.prog[d.id]|0)>=d.goal,claimed:!!q.claimed[d.id]}));
     const allClaimed=items.every(i=>i.claimed);return{items,all:QALL,allClaimed,bonusClaimed:!!q.claimed.__all}}
-  function streakTouch(a){const s=a.streak=a.streak&&typeof a.streak==='object'?a.streak:{day:'',n:0};const td=dayKey();
-    if(s.day===td)return{n:s.n,coins:0};const d=new Date();d.setUTCDate(d.getUTCDate()-1);const y=d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate();
-    s.n=(s.day===y)?(s.n|0)+1:1;s.day=td;const coins=Math.min(500,40+s.n*20);X.addCoins(a,coins,'Daily streak (day '+s.n+')');touch();return{n:s.n,coins}}
   function appMsg(c,m){const a=c.acct,t=m.t;
     const reply=(ok,err,extra)=>c.send({t:t.split('.')[0]+'.res',req:m.req,ok,err,...(extra||{})});
     if(t==='lb.get'){const all=Object.values(db.accounts);
@@ -693,7 +689,6 @@ module.exports=function(X){
       if(db.appeals.some(x=>x.dev===dev&&x.status==='open'))return reply(false,'You already sent a request. An admin will review it soon.');
       db.appeals.push({id:rid(5),dev,name:want,why,at:now(),status:'open'});if(db.appeals.length>500)db.appeals.shift();touch();
       return reply(true,'',{sent:true})}
-    /* game meta: likes, plays, trending */
     if(t==='gm.get'){const ids=(Array.isArray(m.ids)?m.ids:[]).slice(0,300).map(x=>String(x).toLowerCase().slice(0,48));
       const likes={},plays={},P=S.plays||{},L=S.likes||{};for(const id of ids){if(L[id])likes[id]=L[id];if(P[id])plays[id]=P[id]}
       return reply(true,'',{likes,plays,liked:a?(a.liked||[]).filter(id=>ids.includes(id)):[]})}
@@ -705,8 +700,7 @@ module.exports=function(X){
       const ids=new Set([...Object.keys(P),...Object.keys(L)]);
       const rows=[...ids].map(id=>({id,plays:P[id]|0,likes:L[id]|0,score:(P[id]|0)+(L[id]|0)*3})).filter(r=>r.score>0).sort((x,y)=>y.score-x.score).slice(0,n);
       return reply(true,'',{list:rows})}
-    /* daily quests + streak */
-    if(t==='quest.get'){if(!a)return reply(false,'Sign in to see your quests.');const streak=streakTouch(a);return reply(true,'',{...questView(a),streak:{n:a.streak.n,coins:streak.coins},coins:a.coins})}
+    if(t==='quest.get'){if(!a)return reply(false,'Sign in to see your quests.');return reply(true,'',{...questView(a),coins:a.coins})}
     if(t==='quest.claim'){if(!a)return reply(false,'Sign in first.');const q=questState(a);
       if(m.id==='__all'){const v=questView(a);if(!v.items.every(i=>i.claimed))return reply(false,'Finish and claim every quest first.');if(q.claimed.__all)return reply(false,'Already claimed.');q.claimed.__all=true;X.addCoins(a,QALL,'All daily quests');touch();X.walletPush(c,a);return reply(true,'',{...questView(a),coins:a.coins})}
       const def=QUESTS.find(x=>x.id===String(m.id));if(!def)return reply(false,'No such quest.');if((q.prog[def.id]|0)<def.goal)return reply(false,'Not finished yet.');if(q.claimed[def.id])return reply(false,'Already claimed.');

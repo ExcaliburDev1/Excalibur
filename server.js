@@ -1,22 +1,4 @@
 'use strict';
-/* Excalibur server: serves the game page and runs accounts, wallets, friends, global chat and rooms over WebSockets.
-   No dependencies. Node 18 or newer.  Start with:  node server.js
-   Environment (all optional):
-     PORT             port to listen on (Render sets this for you)
-     DATA_DIR         where accounts.json is kept. On Render, attach a Persistent Disk and point this at its mount path (for example /var/data)
-     ALLOWED_ORIGINS  comma separated list, e.g. https://my-game.onrender.com. Empty means any origin.
-     ADMIN_TOKEN      enables /admin/status, /admin/kick and /admin/mute
-     ICE_SERVERS      JSON array of WebRTC servers for voice chat, e.g. [{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:...","username":"..","credential":".."}]
-     SUPABASE_URL / SUPABASE_KEY   keep accounts in a Supabase table instead of a file (survives Render's free plan, see README)
-     EMAIL_API_KEY / EMAIL_FROM    send verification and password-reset email through Resend (https://resend.com)
-     EMAIL_API_URL    use another provider that accepts the same JSON (default https://api.resend.com/emails)
-     MAIL_DEV=1       no provider yet? print emails to the log and show them at /admin/outbox (testing only)
-     OWNER_PASSWORD   password for the account named Owner (12+ characters). Turns on the in-game Admin panel for that account only
-     OWNER_USERNAME   change the owner's name (default Owner)
-     METERED_DOMAIN / METERED_API_KEY   free TURN server for voice chat from metered.ca (see README)
-     CF_TURN_KEY_ID / CF_TURN_API_TOKEN  or Cloudflare's TURN service
-     TURN_URL / TURN_USERNAME / TURN_CREDENTIAL   or any other TURN server you run or rent
-     TRUST_PROXY      set to 0 if you are NOT behind a proxy (Render is, so the default is on)      */
 const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path'),zlib=require('zlib');
 const PORT=+process.env.PORT||8080;
 const ALLOWED=(process.env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
@@ -26,7 +8,7 @@ let ICE=[{urls:'stun:stun.l.google.com:19302'}];try{if(process.env.ICE_SERVERS)I
 if(process.env.TURN_URL)ICE=ICE.concat([{urls:process.env.TURN_URL.split(',').map(x=>x.trim()).filter(Boolean),username:(process.env.TURN_USERNAME||'').trim(),credential:(process.env.TURN_CREDENTIAL||'').trim()}]);
 let iceCache={list:ICE,at:0,src:(process.env.TURN_URL||process.env.ICE_SERVERS)?'custom TURN/ICE servers':'STUN only (no TURN: strict networks will not connect)'};
 const METERED_DOMAIN=(process.env.METERED_DOMAIN||'').trim(),METERED_KEY=(process.env.METERED_API_KEY||'').trim(),CF_ID=(process.env.CF_TURN_KEY_ID||'').trim(),CF_TOKEN=(process.env.CF_TURN_API_TOKEN||'').trim();
-const mBase=(()=>{   /* accepts yourapp, yourapp.metered.live, or a pasted https://yourapp.metered.live/anything */
+const mBase=(()=>{
   const d=METERED_DOMAIN.trim().replace(/^["']|["']$/g,'');if(!d)return'';const m=d.match(/^(https?:\/\/)?([^\/\s]+)/);if(!m)return'';
   let host=m[2];if(!host.includes('.')&&!host.includes(':'))host+='.metered.live';return(m[1]||'https://')+host})();
 function netWhy(e,what){
@@ -55,25 +37,24 @@ async function refreshIce(){
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:16},royale:{label:'Battle Royale',max:50},bedwars:{label:'Bed Wars',max:8},racing:{label:'Kart Racing',max:8},gungame:{label:'Gun Game',max:16},hideseek:{label:'Hide and Seek',max:16},event:{label:'Wheel of Fortune',max:40}};
 const GCH=['general','lfg','casino'];
-const LIM={maxPayload:32768,rpcMax:24000,perIp:+process.env.PER_IP||8,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
+const LIM={maxPayload:131072,rpcMax:24000,perIp:+process.env.PER_IP||8,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
   accounts:5000,authPerMin:+process.env.AUTH_PER_MIN||10,giftMax:5000,giftDay:5000,tokenDays:30,startCoinsMax:20000};
-const BAD=['fuck','shit','bitch','asshole','cunt','nigg','fag'];   /* tiny starter filter, extend as you like */
+const BAD=['fuck','shit','bitch','asshole','cunt','nigg','fag'];
 const RESERVED=new Set(['admin','administrator','moderator','mod','system','server','excalibur','support','staff','guest','null','undefined']);
 const OWNER_NAME=((process.env.OWNER_USERNAME||'Owner').trim().replace(/[^A-Za-z0-9_]/g,'')||'Owner'),OWNER_KEY=OWNER_NAME.toLowerCase(),OWNER_PW=process.env.OWNER_PASSWORD||'';
-RESERVED.add(OWNER_KEY);   /* nobody can register the owner's name; the account is created from OWNER_PASSWORD */
+RESERVED.add(OWNER_KEY);
 const conns=new Map(),rooms=new Map(),bans=new Map(),perIp=new Map(),online=new Map(),authLog=new Map(),reportLog=new Map();
 
-/* ---------- storage: a JSON file, or one row in Supabase. Swap loadDb/flush for any other database. ---------- */
 const DATA=process.env.DATA_DIR||path.join(__dirname,'data');
 try{fs.mkdirSync(DATA,{recursive:true})}catch(e){}
 const DB_FILE=path.join(DATA,'accounts.json');
 const SB_URL=(process.env.SUPABASE_URL||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,''),SB_KEY=(process.env.SUPABASE_KEY||'').trim().replace(/^["']|["']$/g,''),useSB=!!(SB_URL&&SB_KEY);
-const sbH={apikey:SB_KEY,'Content-Type':'application/json'};if(SB_KEY&&!SB_KEY.startsWith('sb_'))sbH.Authorization='Bearer '+SB_KEY;   /* new-style sb_secret_ keys go in the apikey header only */
+const sbH={apikey:SB_KEY,'Content-Type':'application/json'};if(SB_KEY&&!SB_KEY.startsWith('sb_'))sbH.Authorization='Bearer '+SB_KEY;
 const storage={mode:useSB?'supabase':'file',ok:null,at:0,err:''};
 let db={v:1,accounts:{},tokens:{},reports:[],audit:[]};
 const emailIndex=new Map();
 const indexEmails=()=>{emailIndex.clear();for(const k in db.accounts){const a=db.accounts[k];if(a.email&&a.emailVerified)emailIndex.set(a.email,k)}};
-function describeKey(){   /* says what kind of key this is without printing it */
+function describeKey(){
   const k=SB_KEY,urlRef=(SB_URL.match(/^https?:\/\/([^.\/]+)\./)||[])[1]||'?';
   if(k.startsWith('sb_publishable_'))return 'KEY CHECK: this is a PUBLISHABLE key, which is the wrong one. Use the secret key (sb_secret_...).';
   if(k.startsWith('sb_secret_'))return 'KEY CHECK: new-style secret key ('+k.length+' characters); URL project is '+urlRef+'. If it still fails, make sure this secret key was created in that same project.';
@@ -112,7 +93,6 @@ async function loadDb(){
   db.devices=db.devices&&typeof db.devices==='object'?db.devices:{};db.appeals=Array.isArray(db.appeals)?db.appeals:[];db.feedback=Array.isArray(db.feedback)?db.feedback:[];db.refcodes=db.refcodes&&typeof db.refcodes==='object'?db.refcodes:{};db.devGrant=db.devGrant&&typeof db.devGrant==='object'?db.devGrant:{};
   db.ipbans=db.ipbans&&typeof db.ipbans==='object'?db.ipbans:{};db.devBan=db.devBan&&typeof db.devBan==='object'?db.devBan:{};
   for(const k in db.accounts){const a=db.accounts[k];if(a.ref&&a.ref.code&&!db.refcodes[a.ref.code])db.refcodes[a.ref.code]=k;}
-  /* accounts made by older versions may be missing fields: fill them in so nothing downstream ever sees undefined */
   for(const a of Object.values(db.accounts)){
     if(!Array.isArray(a.owned)||!a.owned.length)a.owned=cosList(a.owned);
     if(!a.eq||typeof a.eq!=='object')a.eq=eqObj(a.eq);
@@ -148,7 +128,6 @@ async function flush(){
 }
 setInterval(flush,useSB?4000:2000).unref();
 
-/* ---------- email (verification codes and password reset) ---------- */
 const MAIL={key:process.env.EMAIL_API_KEY||'',from:process.env.EMAIL_FROM||'Excalibur <onboarding@resend.dev>',url:process.env.EMAIL_API_URL||'https://api.resend.com/emails',dev:process.env.MAIL_DEV==='1'};
 const mailMode=MAIL.key?'api':MAIL.dev?'log':'off',outbox=[];
 async function sendMail(to,subject,text){
@@ -158,7 +137,6 @@ async function sendMail(to,subject,text){
   if(!r.ok)throw new Error('mail provider answered '+r.status);
 }
 
-/* ---------- helpers ---------- */
 const clean=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n);
 const sName=n=>clean(String(n||'').replace(/[^\w \-.]/g,''),20)||'Player';
 const sChat=t=>{let x=clean(t,60);for(const w of BAD)x=x.replace(new RegExp(w,'ig'),m=>'*'.repeat(m.length));return x};
@@ -169,7 +147,6 @@ const key=n=>String(n||'').toLowerCase();
 const validName=n=>/^[A-Za-z0-9_]{3,16}$/.test(n)&&!RESERVED.has(n.toLowerCase());
 const cosList=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&/^[a-z]_[a-z0-9]{1,16}$/.test(x)))].slice(0,200):['s_blue','h_none','h_cap','t_none','k_none'];
 const eqObj=e=>{const o={skin:'s_blue',hat:'h_cap',trail:'t_none',kill:'k_none'};if(e&&typeof e==='object')for(const k in o)if(typeof e[k]==='string'&&/^[a-z]_[a-z0-9]{1,16}$/.test(e[k]))o[k]=e[k];return o};
-/* staff disguise: a staff account can hide its rainbow name, or look like one of the game's bots (bot name, bot look, blue name, BOT tag) */
 const BOT_NAMES=['Nova','Rift','Kilo','Pixel','Juno','Echo','Zed','Mika','Ace','Blip','Rook','Vex','Onyx','Jax','Luna','Finch','Taro','Skye'];
 const disgOf=a=>a&&staffOf(a)&&a.disg&&typeof a.disg==='object'?a.disg:null;
 const shownStaff=a=>{const d=disgOf(a);return d&&(d.bot||d.rb===false)?'':staffOf(a)};
@@ -178,7 +155,7 @@ const lookFields=p=>({skin:/^#[0-9a-f]{6}$/i.test(p&&p.skin)?p.skin:'#4f8cff',ra
 const profile=(c,p)=>{const d=disgOf(c.acct);if(d&&d.bot)return{id:c.id,name:d.bot.name,acct:false,staff:'',bot:true,...lookFields(d.bot.look),pt:''};return profile0(c,p)};
 const profile0=(c,p)=>({id:c.id,name:c.acct?c.acct.name:sName(p&&p.name),acct:!!c.acct,staff:shownStaff(c.acct),skin:/^#[0-9a-f]{6}$/i.test(p&&p.skin)?p.skin:'#4f8cff',rain:!!(p&&p.rain),hat:/^h_[a-z]{2,12}$/.test(p&&p.hat)?p.hat:'h_none',
   pat:/^[a-z]{2,10}$/.test(p&&p.pat)?p.pat:'',tr:/^t_[a-z]{2,12}$/.test(p&&p.tr)?p.tr:'t_none',kf:/^k_[a-z]{2,12}$/.test(p&&p.kf)?p.kf:'k_none',
-  pt:c.party?sha('pt:'+c.party).slice(0,8):''});   /* pt: a tag shared by party members (not the join code) so games can put them on one team */
+  pt:c.party?sha('pt:'+c.party).slice(0,8):''});
 const pub=r=>({id:r.id,kind:r.kind,name:r.name,max:r.max,priv:false,count:r.members.size});
 const open=r=>!r.priv&&!r.locked&&r.members.size<r.max;
 const clientIp=req=>{const f=TRUST&&req.headers['x-forwarded-for'];return f?String(f).split(',')[0].trim():req.socket.remoteAddress};
@@ -197,7 +174,6 @@ const revokeTokens=a=>{for(const h in db.tokens)if(db.tokens[h].k===a.key)delete
 const kickAccount=(a,reason)=>{const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason});oc.kill(1000,'signed out')}};
 function ledger(a,text){a.ledger.push({t:Date.now(),text});if(a.ledger.length>50)a.ledger.shift()}
 
-/* ---------- websocket frames ---------- */
 function frame(op,payload){
   const len=payload.length;let h;
   if(len<126)h=Buffer.from([128|op,len]);
@@ -254,14 +230,13 @@ class Conn{
   }
 }
 
-/* ---------- rooms (with a master client, like Photon) ---------- */
 function broadcast(room,o,except){for(const c of room.members)if(c!==except)c.send(o)}
 function leaveRoom(c){
   const r=c.room&&rooms.get(c.room);c.room=null;if(!r)return;
   r.members.delete(c);broadcast(r,{t:'leave',room:r.id,from:c.id});
   if(r.recs){recPush(r,c,'l',0);for(const R of r.recs.slice())if(R.sus===c.id||!r.members.size)recEnd(r,R)}
   if(r===eventRoom&&c.acct&&c.acct.key===r.ownerKey){for(const x of r.members)x.send({t:'user.eventend'});eventRoom=null}
-  if(r.master===c){r.master=r.members.values().next().value||null;if(r.master)broadcast(r,{t:'master',room:r.id,id:r.master.id})}   /* the longest-standing member takes over */
+  if(r.master===c){r.master=r.members.values().next().value||null;if(r.master)broadcast(r,{t:'master',room:r.id,id:r.master.id})}
   if(!r.members.size)rooms.delete(r.id);
   if(c.acct)presence(c.acct.key);
 }
@@ -282,14 +257,11 @@ function enter(c,room,p,req){
   return true;
 }
 
-/* ---------- accounts, wallet, gifts ---------- */
 function unbind(c){const a=c.acct;if(!a)return;try{callLeave(c)}catch(e){}c.acct=null;if(online.get(a.key)===c){online.delete(a.key);presence(a.key);ccuBump()}}
 function banLeft(ms){const m=Math.max(1,Math.ceil(ms/60000));if(m<60)return m+' minute'+(m===1?'':'s');const h=Math.floor(m/60),r=m%60;if(h<48)return h+'h'+(r?' '+r+'m':'');return Math.ceil(h/24)+' days'}
-/* a ban no longer locks the account: you can sign in, but multiplayer rooms refuse you until it runs out */
 const BAN_CATS=['Cheating','Harassment','Inappropriate language','Scamming','Spam','Ban evasion','Other'],PERM=8.64e15;
 const BANWORD_REASON="Your account has been flagged, and you have been device banned because you're account is suspected to be owned by a banned user. If you believe this is a mistake, you can submit an appeal.";
 const BAN_DEFAULT='You have violated this sites rules, and have been banned. If you would like to appeal this ban, click the button below.';
-/* what a banned player sees: category, reason, when it ends, and where their appeal stands */
 const banView=a=>a.ban>Date.now()?{until:a.ban,perm:a.ban>=PERM,cat:a.banCat||'Other',reason:a.banReason||BAN_DEFAULT,appeal:a.appeal?{text:a.appeal.text,at:a.appeal.at,status:a.appeal.status,reply:a.appeal.reply||''}:null}:null;
 function applyBan(a,until,cat,reason){a.ban=until>Date.now()?until:0;
   if(a.ban){a.banCat=BAN_CATS.includes(cat)?cat:(a.banCat&&cat==null?a.banCat:'Other');if(reason!=null)a.banReason=clean(reason,300)||BAN_DEFAULT;else if(!a.banReason)a.banReason=BAN_DEFAULT}
@@ -302,7 +274,6 @@ function appealMsg(c,m){const a=c.acct,reply=(ok,err)=>c.send({t:'appeal.res',re
   if(a.appeal&&Date.now()-a.appeal.at<864e5)return reply(false,'You can appeal again 24 hours after your last appeal.');
   a.appeal={text,at:Date.now(),status:'open',reply:'',cat:a.banCat,reason:a.banReason};audit('appeal',a.name,text.slice(0,80));touch();
   for(const x of conns.values())if(staffLevel(x))x.send({t:'notice',text:a.name+' sent a ban appeal. See Admin > Appeals.'});reply(true)}
-/* ---------- anti-cheat: something looks wrong, so the player's game screen is recorded for up to 30 s for staff to review ---------- */
 const CLIPS=path.join(DATA,'clips');try{fs.mkdirSync(CLIPS,{recursive:true})}catch(e){}
 if(!Array.isArray(db.ac))db.ac=[];
 const clipTickets=new Map(),clipMem=new Map(),acLast=new Map(),acSusp=new Map();
@@ -312,15 +283,11 @@ function acReport(c,why,detail,force){
   if(f){f.n++;const w=clean(why,40);if(!f.whys)f.whys=[f.why];if(!f.whys.includes(w)){f.whys.push(w);f.why=f.whys.join(', ')}if(f.detail.length<20)f.detail.push(clean(detail,160));touch();if(!force)return f}
   else{f={id:crypto.randomBytes(5).toString('hex'),ts:now,who,name:c.acct?c.acct.name:(c.p&&c.p.name)||'guest',acct:!!c.acct,why:clean(why,40),detail:[clean(detail,160)],n:1,room:c.room&&rooms.get(c.room)?rooms.get(c.room).name:'',clip:null,open:true};
     db.ac.push(f);if(db.ac.length>200)db.ac.splice(0,db.ac.length-200);touch()}
-  /* one recording per player every 10 minutes, at most 30 kept */
   if(force||now-(acLast.get(who)||0)>600e3){acLast.set(who,now);recStart(f,c)}
   for(const x of conns.values())if(staffLevel(x))x.send({t:'ac.new',id:f.id,name:f.name,why:f.why});
   return f}
-/* ---------- replays: what the room saw, recorded on the server ----------
-   Everything a room relays (positions, game messages, chat, who joined or left) for 30 seconds is saved, gzipped, as a replay.
-   The suspect's browser is never asked to do anything, so it cannot notice, block or fake it. Staff watch it as a video in the admin page. */
 const REC_MS=30e3,REC_MAX=5e6;
-const HOST_ONLY=new Set(['sn','go','round','bs','fin2','hend','pend','burn','pgo','botify','e.go','clock','mode']);   /* only the room's host sends these */
+const HOST_ONLY=new Set(['sn','go','round','bs','fin2','hend','pend','burn','pgo','botify','e.go','clock','mode']);
 const pview=x=>x.p?{name:x.p.name,acct:x.p.acct,staff:x.p.staff,skin:x.p.skin,rain:x.p.rain,hat:x.p.hat,pat:x.p.pat,tr:x.p.tr,kf:x.p.kf}:{name:'Player'};
 function recStart(f,c){const now=Date.now(),r=c.room&&rooms.get(c.room);
   if(!r){f.rec='waiting for a game';c.recWait={id:f.id,until:now+600e3};touch();return}
@@ -330,7 +297,7 @@ function recStart(f,c){const now=Date.now(),r=c.room&&rooms.get(c.room);
   (r.recs||(r.recs=[])).push(R);R.timer=setTimeout(()=>recEnd(r,R),REC_MS);f.rec='recording';touch()}
 function recPush(r,c,type,payload,big){if(!r.recs||!r.recs.length)return;const now=Date.now();
   for(const R of r.recs){if(R.size>REC_MAX)continue;
-    if(big){const k=c.id+type;if(now-(R.lastBig[k]||0)<90)continue;R.lastBig[k]=now}   /* big snapshots: at most ~11 a second */
+    if(big){const k=c.id+type;if(now-(R.lastBig[k]||0)<90)continue;R.lastBig[k]=now}
     const e=[now-R.t0,c.id,type,payload];R.ev.push(e);R.size+=big||60}}
 function recEnd(r,R){clearTimeout(R.timer);if(r.recs){r.recs=r.recs.filter(x=>x!==R)}const f=db.ac.find(x=>x.id===R.id);if(!f)return;
   const data={v:1,kind:R.kind,room:R.room,t0:R.t0,secs:(Date.now()-R.t0)/1000,sus:R.sus,susName:R.susName,master:R.master,players:R.players,init:R.init,ev:R.ev};
@@ -339,9 +306,6 @@ function recEnd(r,R){clearTimeout(R.timer);if(r.recs){r.recs=r.recs.filter(x=>x!
     const withClip=db.ac.filter(x=>x.clip);while(withClip.length>30){const o=withClip.shift();fs.unlink(path.join(CLIPS,o.clip),()=>{});clipMem.delete(o.clip);o.clip=null;o.rec='deleted (old)'}
     while(clipMem.size>12)clipMem.delete(clipMem.keys().next().value);touch();
     for(const x of conns.values())if(staffLevel(x))x.send({t:'ac.new',id:f.id,name:f.name,why:f.why,ready:true})})}
-/* ---------- staff item spawns in the lobby, made and paid on the server ----------
-   The page asks for items while the staff effect is on; the server makes each one (id, place, value), and pays only for
-   items it made, once, within 35 seconds. A page cannot invent items or claim more than were made. */
 const SP_DAY=20000;
 function spawnMsg(c,m){const now=Date.now(),a=c.acct;if(!a)return;const r=c.room&&rooms.get(c.room);if(!r||r.kind!=='hub')return;
   const S=c.spItems||(c.spItems=new Map());for(const[id,it]of S)if(now-it.at>35e3)S.delete(id);
@@ -358,11 +322,11 @@ function spawnMsg(c,m){const now=Date.now(),a=c.acct;if(!a)return;const r=c.room
     sum=Math.min(sum,SP_DAY-rw.by.spawn);rw.by.spawn+=sum;addCoins(a,sum);walletPush(c,a);return}
 }
 function acMsg(c,m){const now=Date.now();
-  if(m.t==='ac.self'){   /* the page's own integrity checks: console tampering, replaced functions, injected scripts */
+  if(m.t==='ac.self'){
     const why=clean(m.why,40)||'client',k='self:'+(c.acct?c.acct.key:'ip:'+c.ip)+':'+why;if(now-(acSusp.get(k)||0)<120e3)return;acSusp.set(k,now);acReport(c,why,clean(m.detail,160));return}
-  if(m.t==='ac.suspect'){   /* another player's game saw something impossible (speed, teleport, aim). It only starts a recording. */
+  if(m.t==='ac.suspect'){
     const tc=conns.get(String(m.target||''));if(!tc||tc===c||!c.room||tc.room!==c.room)return;
-    if(tc.fxAt&&now-tc.fxAt<36e5)return;   /* staff gave them speed or flying */
+    if(tc.fxAt&&now-tc.fxAt<36e5)return;
     const k=c.id+'>'+tc.id;if(now-(acSusp.get(k)||0)<600e3)return;acSusp.set(k,now);acReport(tc,clean(m.why,40)||'gameplay','seen by '+((c.p&&c.p.name)||'a player')+': '+clean(m.detail,120));return}
 }
 function clipServe(res,ticket){const t=clipTickets.get(ticket);if(!t||t.exp<Date.now()){res.writeHead(403);return res.end('expired')}
@@ -407,13 +371,11 @@ async function authMsg(c,m){
       if(prior.length>=allow)return fail('DEVICE_LIMIT');}
     const salt=crypto.randomBytes(16),hash=await pwHash(p,salt);
     if(db.accounts[key(u)])return fail('That username is taken.');
-    /* a new account always starts fresh: coins, XP and items a guest had in the browser are never carried over */
     const a={name:u,key:key(u),salt:salt.toString('hex'),hash:hash.toString('hex'),created:Date.now(),coins:100,xp:0,owned:cosList(null),eq:eqObj(null),
       friends:{},ledger:[],gift:{d:'',n:0},lastSync:Date.now(),fails:0,lock:0,muted:0,email:'',emailVerified:false,ban:0,
       titles:[],title:'',chest:{day:'',taps:0,rarity:0,done:false},ref:{code:newRefCode(),by:'',n:0},dev,fbAt:0,liked:[],streak:{day:'',n:0},quests:{day:'',prog:{},claimed:{}}};
     db.refcodes[a.ref.code]=a.key;
     if(dev){(db.devices[dev]=db.devices[dev]||[]).push(a.key);}
-    /* referral: whoever invited them, and the newcomer, each get coins and become friends (no titles) */
     const rc=typeof m.ref==='string'?m.ref.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10):'';
     if(rc&&db.refcodes[rc]){const inviter=db.accounts[db.refcodes[rc]];
       if(inviter&&inviter.key!==a.key){
@@ -422,7 +384,6 @@ async function authMsg(c,m){
         a.friends[inviter.key]='friend';inviter.friends[a.key]='friend';
         const oc=online.get(inviter.key);if(oc){walletPush(oc,inviter);oc.send({t:'nt',kind:'gift',text:a.name+' joined with your invite code! +1000 coins, and you are now friends.'})}
       }}
-    /* flagged-name watch list (editable in admin): ban keywords device-ban on sight, flag keywords just get marked */
     {const lname=u.toLowerCase(),Sx=db.site||{};
       const bw=(Array.isArray(Sx.banWords)?Sx.banWords:[]).find(w=>w&&lname.includes(String(w).toLowerCase()));
       const fw=(Array.isArray(Sx.flagWords)?Sx.flagWords:[]).find(w=>w&&lname.includes(String(w).toLowerCase()));
@@ -441,27 +402,21 @@ async function authMsg(c,m){
     a.fails=0;return bind(c,a,m.req,newToken(a));
   }
 }
-function walletSync(c,m){   /* the browser may only change what you wear, and only to things you own; coins, XP and items live here */
+function walletSync(c,m){
   const a=c.acct;if(!a)return;const e=eqObj(m.eq);for(const k in e)if(!a.owned.includes(e[k])){if(m.eq&&m.eq[k]===e[k])acFlag(c,'economy','tried to wear '+e[k]+' without owning it');e[k]=a.eq[k]}a.eq=e;a.lastSync=Date.now();touch();
 }
-/* ---------- the economy: every coin an account gets or spends goes through here ----------
-   Games run in the browser, so earnings are asked for, never set: each kind of reward has a most-per-event, a shortest gap
-   between claims and a daily cap. Shop items, crates and the casino are decided on the server. */
-const COSP={"s_blue": 0, "s_mint": 60, "s_rose": 60, "s_sun": 80, "s_grape": 80, "s_ember": 100, "s_lime": 120, "s_frost": 150, "s_coral": 180, "s_cloud": 200, "s_slate": 200, "s_obsidian": 250, "s_forest": 280, "s_bubblegum": 300, "s_gold": 350, "s_rosegold": 350, "s_neon": 400, "s_midnight": 450, "s_toxic": 450, "s_camo": 550, "s_tiger": 650, "s_carbon": 700, "s_marble": 750, "s_lava": 900, "s_galaxy": 1200, "s_circuit": 1500, "s_rainbow": 5000, "h_none": 0, "h_cap": 0, "h_beanie": 60, "h_shades": 100, "h_band": 120, "h_flower": 140, "h_halo": 150, "h_bucket": 150, "h_hardhat": 160, "h_beret": 170, "h_cone": 180, "h_earmuffs": 190, "h_headphones": 200, "h_top": 200, "h_grad": 220, "h_pirate": 240, "h_ninja": 250, "h_party": 260, "h_wizard": 280, "h_chef": 300, "h_cowboy": 320, "h_viking": 420, "h_crown": 500, "h_knight": 650, "h_astro": 900, "h_rainbow": 3500, "t_none": 0, "t_spark": 120, "t_dots": 150, "t_bubbles": 180, "t_leaves": 200, "t_snow": 210, "t_hearts": 220, "t_notes": 240, "t_stars": 260, "t_smoke": 280, "t_bolt": 300, "t_fire": 300, "t_coins": 350, "t_skull": 400, "t_rainbow": 800, "k_none": 0, "k_pop": 100, "k_confetti": 250, "k_stars": 350, "k_ghost": 400, "k_fire": 500, "k_lightning": 600, "k_coins": 750, "k_void": 1000, "k_rainbow": 1500};
 const ECON={play:{max:2,gap:25e3},match:{max:600,gap:20e3},pk:{max:1200,gap:25e3},chess:{max:50,gap:45e3},gem:{max:15,gap:400,day:800},adv:{max:300,gap:0},quest:{max:200,gap:2e3,cnt:3}};
 const EARN_DAY=6000,STREAK=[50,75,100,150,200,250,400],lvOf=x=>Math.floor(Math.sqrt(x/40))+1;
 const dayStr=t=>{const d=new Date(t||Date.now());return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()};
-function rewOf(a){if(!a.rew||typeof a.rew!=='object')a.rew={};const r=a.rew;if(r.day!==today()){r.day=today();r.earned=0;r.by={};r.quests=0}r.by=r.by||{};r.crates=r.crates|0;r.lv=r.lv|0;r.advs=Array.isArray(r.advs)?r.advs:[];r.streak=r.streak||{last:'',n:0};r.poker=r.poker||{d:'',p:0};return r}
-const rewView=a=>{const r=rewOf(a),d=dayStr(),y=dayStr(Date.now()-864e5);return{crates:r.crates,lv:r.lv,quests:r.quests,daily:r.streak.last!==d,sn:r.streak.last===d||r.streak.last===y?r.streak.n:0,advs:r.advs,earned:r.earned|0,cap:EARN_DAY}};
+function rewOf(a){if(!a.rew||typeof a.rew!=='object')a.rew={};const r=a.rew;if(r.day!==today()){r.day=today();r.earned=0;r.by={};r.quests=0}r.by=r.by||{};r.lv=r.lv|0;r.advs=Array.isArray(r.advs)?r.advs:[];r.streak=r.streak||{last:'',n:0};r.poker=r.poker||{d:'',p:0};return r}
+const rewView=a=>{const r=rewOf(a),d=dayStr(),y=dayStr(Date.now()-864e5);return{lv:r.lv,quests:r.quests,daily:r.streak.last!==d,sn:r.streak.last===d||r.streak.last===y?r.streak.n:0,advs:r.advs,earned:r.earned|0,cap:EARN_DAY}};
 function walletPush(c,a,extra){c.send({t:'wallet.set',coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],rew:rewView(a),...extra})}
 function addCoins(a,n,note){a.coins=Math.max(0,Math.min(1e9,a.coins+n));if(n>0)a.xp=Math.min(1e7,(a.xp||0)+n);if(note)ledger(a,note);touch()}
 function acFlag(c,why,detail){try{acReport(c,why,detail)}catch(e){console.log('acFlag',e)}}
 const SLOT=[['🍒',5,30],['🍋',8,26],['🔔',12,20],['⭐',20,14],['7️⃣',50,7],['💎',100,3]],SLOTP=SLOT.flatMap(([x,,w])=>Array(w).fill(x));
 const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],ROUT={red:[n=>RED.includes(n),1],black:[n=>n>0&&!RED.includes(n),1],even:[n=>n>0&&n%2===0,1],odd:[n=>n%2===1,1],low:[n=>n>=1&&n<=18,1],high:[n=>n>=19,1],d1:[n=>n>=1&&n<=12,2],d2:[n=>n>=13&&n<=24,2],d3:[n=>n>=25,2]};
 const rnd=n=>crypto.randomInt(n);
-/* Plinko pays by the bin the ball lands in (12 rows); every table returns about 99% */
 const PLINKO={low:[10,3,1.6,1.4,1.1,1,.5,1,1.1,1.4,1.6,3,10],mid:[33,11,4,2,1.1,.6,.3,.6,1.1,2,4,11,33],high:[170,24,8.1,2,.7,.2,.2,.2,.7,2,8.1,24,170]};
-/* Mines: the fair multiplier for k safe tiles with n mines on 25, less 3% */
 const minesMul=(k,n)=>{let x=.97;for(let j=0;j<k;j++)x*=(25-j)/(25-n-j);return Math.floor(x*100)/100};
 const mkDeck=()=>{const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
 const bjv=h=>{let t=0,x=0;for(const q of h){if(q.r===14){x++;t+=11}else t+=Math.min(10,q.r)}while(t>21&&x){t-=10;x--}return t};
@@ -469,7 +424,7 @@ function econMsg(c,m){
   const a=c.acct,reply=(ok,err,extra)=>c.send({t:'econ.res',req:m.req,ok,err,...extra});
   if(!a)return reply(false,'Sign in first.');
   if(m.jack&&!staffOf(a)&&!((c.jack||0)>Date.now()))acFlag(c,'economy','asked the casino for a jackpot staff did not give');
-  const r=rewOf(a),now=Date.now(),staff=staffOf(a),jack=(c.jack||0)>now||(!!m.jack&&!!staff);   /* a jackpot only counts when staff turned it on for this player */
+  const r=rewOf(a),now=Date.now(),staff=staffOf(a),jack=(c.jack||0)>now||(!!m.jack&&!!staff);
   const ok=(extra)=>reply(true,null,{coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||(a.games=[]),rew:rewView(a),...extra});
   switch(m.t){
     case'econ.earn':{const why=String(m.why),R=ECON[why];if(!R)return reply(false,'Unknown reward.');
@@ -481,33 +436,24 @@ function econMsg(c,m){
       if(why==='adv'){const id=String(m.ref||'').slice(0,24);if(!id||r.advs.includes(id))return reply(false,'Already claimed.');r.advs.push(id);if(r.advs.length>80)r.advs.shift()}
       if(R.day){r.by[why]=(r.by[why]|0)+n;if(r.by[why]>R.day)return reply(false,'Daily limit reached for this reward.')}
       if((r.earned|0)+n>EARN_DAY){n=Math.max(0,EARN_DAY-(r.earned|0));if(!n)return reply(false,'You have earned the most coins from games for today. More tomorrow!')}
-      c.earnT[why]=now;r.earned=(r.earned|0)+n;if(why==='quest'){r.quests=(r.quests|0)+1;if(r.quests===3)r.crates++}
+      c.earnT[why]=now;r.earned=(r.earned|0)+n;if(why==='quest'){r.quests=(r.quests|0)+1;if(r.quests===3)addCoins(a,150,'All quests bonus')}
       addCoins(a,n);return ok({n})}
     case'econ.daily':{const y=dayStr(now-864e5),d=dayStr(now);if(r.streak.last===d)return reply(false,'Already claimed today.');
-      const n=r.streak.last===y?r.streak.n+1:1,amt=STREAK[(n-1)%7];r.streak={last:d,n};if(n%7===0)r.crates++;addCoins(a,amt,'Daily reward (day '+n+')');return ok({n:amt,day:n})}
-    case'econ.level':{const L=Math.floor(+m.L);if(L%5||L>lvOf(a.xp)||L<=r.lv||L!==r.lv-(r.lv%5)+5)return reply(false,'Not yet.');r.lv=L;r.crates++;addCoins(a,100*L,'Level '+L+' reward');return ok({n:100*L})}
-    case'econ.game':{   /* buy a library game with coins; the price comes from games.json on the server, never from the page */
+      const n=r.streak.last===y?r.streak.n+1:1,amt=STREAK[(n-1)%7];r.streak={last:d,n};addCoins(a,amt,'Daily reward (day '+n+')');return ok({n:amt,day:n})}
+    case'econ.level':{const L=Math.floor(+m.L);if(L%5||L>lvOf(a.xp)||L<=r.lv||L!==r.lv-(r.lv%5)+5)return reply(false,'Not yet.');r.lv=L;addCoins(a,100*L,'Level '+L+' reward');return ok({n:100*L})}
+    case'econ.game':{
       const g=library().games.find(x=>x.id===String(m.id));if(!g)return reply(false,'That game is not in the store.');
       if(!a.games)a.games=[];if(!(g.price>0))return reply(false,'That game is free.');if(a.games.includes(g.id))return reply(false,'You already own it.');
       if(a.coins<g.price)return reply(false,'Not enough coins. It costs '+g.price.toLocaleString('en-US')+'.');
       addCoins(a,-g.price,'Bought '+g.name);a.games.push(g.id);touch();return ok({id:g.id})}
-    case'econ.ticket':{  /* a short pass that lets the browser load a paid game's folder */
+    case'econ.ticket':{
       const g=library().games.find(x=>x.id===String(m.id));if(!g)return reply(false,'That game is not in the library.');
       if(g.price>0&&!staff&&!(a.games||[]).includes(g.id))return reply(false,'Buy this game in the Store first.');
       return ok({ticket:mkTicket(g.id)})}
     case'econ.spend':{const n=Math.floor(+m.n);if(!(n>0&&n<=1e7))return reply(false,'Bad amount.');if(a.coins<n)return reply(false,'Not enough coins.');addCoins(a,-n);return ok({})}
-    case'econ.buy':{const id=String(m.id);const p=COSP[id];if(p==null)return reply(false,'No such item.');if(a.owned.includes(id))return reply(false,'You already own it.');
-      if(a.coins<p)return reply(false,'Not enough coins.');addCoins(a,-p,'Bought '+id);a.owned.push(id);touch();return ok({id})}
-    case'econ.crate':{const free=!!m.free;if(free){if(r.crates<1)return reply(false,'No free crates.')}else if(a.coins<300)return reply(false,'Not enough coins (a crate is 300).');
-      const left=Object.keys(COSP).filter(id=>COSP[id]>0&&!a.owned.includes(id));
-      if(!left.length){if(free){r.crates--;addCoins(a,200,'Crate refund')}return ok({id:null})}
-      const tier=p=>p>=1000?3:p>=400?2:p>=200?1:0,x=rnd(1000)/1000,want=x<.02?3:x<.12?2:x<.4?1:0;let pick=null;
-      for(let t=want;t>=0&&!pick;t--){const pool=left.filter(id=>tier(COSP[id])===t);if(pool.length)pick=pool[rnd(pool.length)]}if(!pick)pick=left[rnd(left.length)];
-      if(free)r.crates--;else addCoins(a,-300);a.owned.push(pick);touch();return ok({id:pick})}
-    case'econ.eventwin':{   /* only the owner running the Wheel of Fortune can pay its winner, and only to someone in the event */
+    case'econ.eventwin':{
       if(a.key!==OWNER_KEY||!eventRoom||c.room!==eventRoom.id)return reply(false,'Not allowed.');const w=[...eventRoom.members].find(x=>x.id===m.pid);
       if(!w||!w.acct||w.acct.ewin===eventRoom.id)return reply(false,'No account to pay.');w.acct.ewin=eventRoom.id;addCoins(w.acct,1500,'Won the Wheel of Fortune');walletPush(w,w.acct);return reply(true)}
-    /* ---- casino: the server deals, spins and flips ---- */
     case'casino.slots':{const bet=Math.floor(+m.bet);if(![10,50,100,500].includes(bet))return reply(false,'Bad bet.');if(a.coins<bet)return reply(false,'Not enough coins');
       const res=jack?['💎','💎','💎']:[0,1,2].map(()=>SLOTP[rnd(SLOTP.length)]);let mul=0;if(res[0]===res[1]&&res[1]===res[2])mul=SLOT.find(x=>x[0]===res[0])[1];else if(res.filter(x=>x==='🍒').length===2)mul=2;
       addCoins(a,-bet);if(mul)addCoins(a,bet*mul);return ok({res,mul,win:bet*mul})}
@@ -530,7 +476,6 @@ function econMsg(c,m){
       if(act==='stand')return stand();
       if(act==='double'){if(B.ph.length!==2||a.coins<B.bet)return reply(false,'You cannot double now.');addCoins(a,-B.bet);B.bet*=2;B.ph.push(B.deck.pop());if(bjv(B.ph)>21)return end(0,'Bust. Dealer wins.');return stand()}
       return reply(false,'Bad move.')}
-    /* ---- Crash, Plinko and Mines: the server holds the crash point, the drop path and the mines ---- */
     case'casino.crash':{const C=c.crash,lite=x=>c.send({t:'econ.res',req:m.req,ok:true,...x}),mAt=C0=>Math.floor(100*Math.exp(.08*(now-C0.t0)/1000))/100;
       if(m.act==='start'){const bet=Math.floor(+m.bet);if(![10,50,100,500].includes(bet))return reply(false,'Bad bet.');if(a.coins<bet)return reply(false,'Not enough coins');
         const u=rnd(1e6)/1e6;let cp=Math.max(1,Math.floor(99/(1-u))/100);if(cp>100)cp=100;if(jack)cp=100;addCoins(a,-bet);c.crash={bet,cp,t0:now};return ok({})}
@@ -556,7 +501,7 @@ function econMsg(c,m){
         return ok({boom:false,m:mul})}
       if(m.act==='cash'){if(!M.picks.length)return reply(false,'Open at least one tile first.');c.mines=null;const mul=minesMul(M.picks.length,M.n),win=Math.floor(M.bet*mul);addCoins(a,win);return ok({win,m:mul,mines:layout()})}
       return reply(false,'Bad move.')}
-    case'casino.poker':{   /* poker is against bots in the browser, so a table can pay back at most 4x what you sat down with (all four stacks), and 2000 coins of winnings a day */
+    case'casino.poker':{
       const P=r.poker.d===today()?r.poker:(r.poker={d:today(),p:0});
       if(m.act==='buyin'){const n=Math.floor(+m.n);if(!(n>0&&n<=5000))return reply(false,'Bad amount.');if(a.coins<n)return reply(false,'Not enough coins');addCoins(a,-n);c.pk={buy:n,at:now};return ok({})}
       if(m.act==='cashout'){const B=c.pk;if(!B)return reply(false,'Nothing to cash out.');let n=Math.max(0,Math.min(Math.floor(+m.n)||0,B.buy*4));const prof=n-B.buy;
@@ -582,7 +527,6 @@ function gift(c,m){
   const oc=online.get(to.key);if(oc)oc.send({t:'gift.in',from:a.name,amount:amt,balance:to.coins});
 }
 
-/* ---------- friends ---------- */
 function roomInfo(c){const r=c&&c.room&&rooms.get(c.room);return r?{id:r.id,kind:r.kind,name:r.name,count:r.members.size,max:r.max,priv:r.priv}:null}
 function friendList(a){
   const out=[];for(const k in a.friends){const o=db.accounts[k];if(!o)continue;const c=online.get(k);const pa=c&&c.party&&parties.get(c.party);out.push({name:o.name,status:a.friends[k],online:!!c,room:a.friends[k]==='friend'?roomInfo(c):null,party:a.friends[k]==='friend'&&pa&&pa.open?pa.members.size:0,unread:dmUnread(a,o)})}
@@ -590,7 +534,7 @@ function friendList(a){
 }
 const pend=new Map();
 function pushFriends(k){const c=online.get(k);if(c&&c.acct)c.send({t:'friends',list:friendList(c.acct)})}
-function presence(k){   /* tell this player's friends something changed */
+function presence(k){
   const a=db.accounts[k];if(!a)return;pushFriends(k);
   for(const f in a.friends)if(a.friends[f]==='friend'&&online.get(f)&&!pend.has(f))pend.set(f,setTimeout(()=>{pend.delete(f);pushFriends(f)},250));
 }
@@ -616,7 +560,6 @@ function friendMsg(c,m){
   touch();reply(true);pushFriends(a.key);pushFriends(o.key);
 }
 
-/* ---------- direct messages between friends (kept on the server so staff can review them for safety) ---------- */
 const DM_KEEP=60,DM_CONVOS=800;
 const dmKey=(a,b)=>[a.key,b.key].sort().join('|');
 function dmUnread(a,o){const cv=db.dm[dmKey(a,o)];if(!cv)return 0;const seen=(cv.seen&&cv.seen[a.key])||0;let n=0;for(const x of cv.m)if(x.ts>seen&&x.f!==a.key)n++;return n}
@@ -644,7 +587,6 @@ function dmMsg(c,m){
   if(m.t==='dm.share'){const sk=['live','server','video','channel'].includes(m.kind)?m.kind:'';if(!sk)return;dmPush(a,o,{f:a.key,t:clean(m.title,80)||'Check this out',k:'share',sk,code:clean(m.code,40),ts:now});return}
   if(m.t==='dm.invite'){const pa=c.party&&parties.get(c.party);if(!pa)return c.send({t:'notice',text:'Make a party first.'});dmPush(a,o,{f:a.key,t:'Join my party!',k:'party',code:pa.code,ts:now});return}
 }
-/* ---------- group chats: up to 12 friends, kept on the server like DMs ---------- */
 const GC_MAX=12,GC_KEEP=100,GC_PER=30;
 const gcName=k=>(db.accounts[k]||{}).name||k;
 function gcUnread(g,a){const seen=(g.seen&&g.seen[a.key])||0;let n=0;for(const x of g.m)if(x.ts>seen&&x.f&&x.f!==a.key)n++;return n}
@@ -681,8 +623,6 @@ function gcMsg(c,m){
   if(m.t==='gc.kick'){if(g.owner!==a.key)return reply(false,'Only the group owner can remove people.');const o=db.accounts[key(clean(m.name,24))];if(!o||!g.members.includes(o.key)||o===a)return reply(false,'Not in this group.');
     g.members=g.members.filter(k=>k!==o.key);gcPush(g,{f:'',t:a.name+' removed '+o.name,k:'sys',ts:now});const oc=online.get(o.key);if(oc)gcSendList(oc);return reply(true)}
 }
-/* ---------- calls: DM and group chat voice calls with screen sharing. The server rings people and passes connection
-   messages between them; voice and video go directly between the players (WebRTC), like the game voice chat. ---------- */
 const calls=new Map();
 const callOf=chat=>{for(const C of calls.values())if(C.chat===chat)return C;return null};
 function chatKeys(chat){if(chat.startsWith('sv:'))return FX?FX.vcKeys(chat):[];if(chat.startsWith('dm:'))return chat.slice(3).split('|');const g=db.gc[chat.slice(3)];return g?g.members.slice():[]}
@@ -722,17 +662,15 @@ function callMsg(c,m){
   const me=C.members.get(c.id);
   if(m.t==='call.mute'){me.muted=!!m.muted;return callState(C)}
   if(m.t==='call.share'){me.share=!!m.on;return callState(C)}
-  if(m.t==='call.ring'){   /* ring the people in the chat who are not in the call yet */
+  if(m.t==='call.ring'){
     if(C.chat.startsWith('sv:'))return;
     for(const k of chatKeys(C.chat)){if([...C.members.values()].some(x=>x.c.acct.key===k))continue;const x=online.get(k);if(x){C.ring.add(k);x.send({t:'call.ring',id:C.id,from:a.name,title:chatTitle(C.chat,k),kind:C.chat.slice(0,2)})}}
     clearTimeout(C.rt);C.rt=setTimeout(()=>{for(const k of C.ring){const x=online.get(k);if(x)x.send({t:'call.ringend',id:C.id})}C.ring.clear();if(calls.has(C.id))callState(C)},30000);return callState(C)}
 }
 function callsFor(c){const a=c.acct;if(!a)return;for(const C of calls.values())if(chatKeys(C.chat).includes(a.key))c.send({t:'call.status',chat:chatDesc(C.chat,a.key),id:C.id,active:true,n:C.members.size,names:[...C.members.values()].map(x=>x.c.acct.name)})}
-/* ---------- the Wheel of Fortune event: the owner pulls everyone online into one room ---------- */
 let eventRoom=null,FX=null;
 function eventInvite(x){if(eventRoom&&rooms.has(eventRoom.id)&&!eventRoom.members.has(x))x.send({t:'user.event',code:eventRoom.code,by:eventRoom.by})}
 
-/* ---------- global chat channels ---------- */
 const ghist={};for(const ch of GCH)ghist[ch]=[];
 const gcount=ch=>{let n=0;for(const c of conns.values())if(c.gch.has(ch))n++;return n};
 function globalMsg(c,m){
@@ -752,7 +690,6 @@ function globalMsg(c,m){
   }
 }
 
-/* ---------- email verification and password reset ---------- */
 async function emailMsg(c,m){
   const a=c.acct,reply=(ok,err,x)=>c.send({t:'email.res',req:m.req,ok,err,...x});
   if(!a)return reply(false,'Sign in first.');
@@ -787,7 +724,7 @@ async function resetMsg(c,m){
   const id=key(clean(m.id,120)),a=id.includes('@')?db.accounts[emailIndex.get(id)]:db.accounts[id];
   if(m.t==='reset.request'){
     if(mailMode==='off')return reply(false,'Password reset by email is not set up on this server yet.');
-    reply(true);   /* the answer is the same whether or not the account exists, so nobody can use this to find usernames */
+    reply(true);
     if(!a||!a.emailVerified)return;
     const now=Date.now();if(a.reset&&now-a.reset.sent<60000)return;
     a.resetLog=(a.resetLog||[]).filter(t=>now-t<3600e3);if(a.resetLog.length>=3)return;a.resetLog.push(now);
@@ -808,7 +745,6 @@ async function resetMsg(c,m){
   }
 }
 
-/* ---------- reports and moderation ---------- */
 const REASONS=['cheating','harassment','name','spam','other'];
 function reportMsg(c,m){
   const reply=(ok,err)=>c.send({t:'report.res',req:m.req,ok,err}),now=Date.now();
@@ -835,7 +771,6 @@ function reportMsg(c,m){
   reply(true);
 }
 
-/* ---------- owner admin panel: only the account named OWNER_USERNAME (default Owner), and only when OWNER_PASSWORD is set ---------- */
 async function ensureOwner(){
   if(!OWNER_PW){console.log('Admin panel: off. Set OWNER_PASSWORD (12+ characters) to create the "'+OWNER_NAME+'" account.');return}
   if(OWNER_PW.length<12){console.error('Admin panel: OFF because OWNER_PASSWORD is shorter than 12 characters.');return}
@@ -856,7 +791,6 @@ function audit(action,target,detail){db.audit.push({t:Date.now(),a:action,x:Stri
 const pushTo=(a,o)=>{const c=online.get(a.key);if(c)c.send(o)};
 const ipbanList=()=>Object.entries(db.ipbans).map(([ip,v])=>({ip,until:v===true?0:v,perm:v===true})).slice(0,300);
 const devbanList=()=>Object.keys(db.devBan).map(dev=>({dev,accts:(db.devices[dev]||[]).map(k=>(db.accounts[k]||{}).name).filter(Boolean)})).slice(0,300);
-/* ---------- parties: a group that plays together ---------- */
 const parties=new Map();
 function pcode(){let s;do{s=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[crypto.randomInt(31)]).join('')}while(parties.has(s));return s}
 const partyView=pa=>({code:pa.code,tag:sha('pt:'+pa.code).slice(0,8),open:!!pa.open,leader:pa.leader,members:[...pa.members].map(([id,mm])=>({id,name:mm.name}))});
@@ -864,7 +798,6 @@ function partyPresence(pa){for(const id of pa.members.keys()){const x=conns.get(
 function partySend(pa){const vw=partyView(pa);for(const id of pa.members.keys()){const x=conns.get(id);if(x)x.send({t:'user.party',party:vw})}}
 function partyLeave(c){const pa=c.party&&parties.get(c.party);c.party=null;if(!pa)return;pa.members.delete(c.id);try{c.send({t:'user.party',party:null})}catch(e){}
   if(!pa.members.size){parties.delete(pa.code);return}if(pa.leader===c.id)pa.leader=pa.members.keys().next().value;partySend(pa)}
-/* ---------- staff tools: live effects and polls ---------- */
 const FXOK=new Set(['speed','fly','size','jackpot','aimbot','spawn','bots','clearbots','rain','clear','gold','god']);
 function cleanFx(f){if(!f||typeof f!=='object'||!FXOK.has(String(f.k)))return null;
   const o={k:String(f.k)};if(typeof f.v==='number')o.v=num(f.v,0,50);else if(typeof f.v==='boolean')o.v=f.v;else if(f.v!==undefined)o.v=String(f.v).slice(0,12);
@@ -876,7 +809,7 @@ function endPoll(){if(!poll)return;const p=poll;poll=null;clearTimeout(p.timer);
   const eff=w==='a'?p.effA:w==='b'?p.effB:null;if(eff)for(const x of conns.values())x.send({t:'user.fx',fx:{...eff,by:'poll'}})}
 function pollCountsOf(p){let a=0,b=0;for(const x of p.votes.values())x==='a'?a++:b++;return{a,b}}
 function adminMsg(c,m){
-  const lvl=staffLevel(c);if(!lvl){if(m.t!=='admin.eventend')acFlag(c,'staff command','sent '+clean(m.t,30)+' without being staff');return}   /* anyone who is not staff is ignored without an answer */
+  const lvl=staffLevel(c);if(!lvl){if(m.t!=='admin.eventend')acFlag(c,'staff command','sent '+clean(m.t,30)+' without being staff');return}
   curActor=c.acct.name;
   const ok=x=>c.send({t:'admin.res',req:m.req,ok:true,...x}),no=e=>c.send({t:'admin.res',req:m.req,ok:false,err:e});
   const acct=()=>db.accounts[key(m.name)]||null,notOwner=a=>a.key!==OWNER_KEY;
@@ -894,7 +827,6 @@ function adminMsg(c,m){
       const n=m.mode==='set'?amt:a.coins+amt;a.coins=Math.max(0,Math.min(1e9,n));a.lastSync=Date.now();
       ledger(a,m.mode==='set'?'The owner set your balance to '+a.coins:'The owner '+(amt>=0?'added ':'removed ')+Math.abs(amt)+' coins');audit('coins',a.name,(m.mode==='set'?'set to ':'add ')+amt);touch();
       pushTo(a,{t:'acct.push',coins:a.coins});return ok({coins:a.coins})}
-    case'admin.unlockall':{if(ownerOnly())return;const a=acct();if(!a)return no('No account with that name.');a.owned=cosList([...(a.owned||[]),...(Array.isArray(m.ids)?m.ids:[])]);audit('unlock cosmetics',a.name,a.owned.length+' items');touch();pushTo(a,{t:'acct.push',owned:a.owned});return ok({owned:a.owned.length})}
     case'admin.ban':{const a=acct();if(!a)return no('No account with that name.');if(guard(a))return;
       const perm=!!m.perm,h=+m.hours;if(!perm&&(!(h>=0)||h>87600))return no('Hours must be between 0 (lifts a ban) and 87600.');
       const on=perm||h>0;applyBan(a,perm?PERM:h>0?Date.now()+h*3600e3:0,m.cat,on?(clean(m.reason,300)||BAN_DEFAULT):null);
@@ -914,7 +846,6 @@ function adminMsg(c,m){
       if(m.bot==='off')d.bot=null;
       else if(m.bot&&typeof m.bot==='object'){const name=String(m.bot.name||'');if(!BOT_NAMES.includes(name))return no('Pick one of the bot names.');d.bot={name,look:lookFields(m.bot.look)}}
       touch();audit('disguise',a.name,d.bot?'as bot '+d.bot.name:'off'+(d.rb===false?', rainbow hidden':''));
-      /* everyone in the room sees the change right away */
       if(c.room){const r=rooms.get(c.room);c.p=profile(c,c.lastP);if(r)for(const x of r.members)x.send({t:'pupd',room:r.id,p:c.p})}
       c.send({t:'acct.push',disg:disgOf(a)});return ok({disg:disgOf(a),bots:BOT_NAMES})}
     case'admin.ac':return ok({list:db.ac.filter(f=>m.all||f.open).slice(-100).reverse()});
@@ -987,7 +918,6 @@ function adminMsg(c,m){
   }
 }
 
-/* ---------- message router ---------- */
 async function handle(c,m){
   const t=m.t;
   if(t.startsWith('auth.'))return authMsg(c,m);
@@ -1014,7 +944,7 @@ async function handle(c,m){
   if(t==='party.join'){const pa=parties.get(clean(m.code,5).toUpperCase());if(!pa)return c.send({t:'notice',text:'There is no party with that code.'});if(pa.members.has(c.id))return;if(pa.members.size>=8)return c.send({t:'notice',text:'That party is full.'});partyLeave(c);pa.members.set(c.id,{name:clean(m.name,20)||'Player'});c.party=pa.code;partySend(pa);return}
   if(t==='party.leave'){partyLeave(c);return}
   if(t==='party.open'){const pa=c.party&&parties.get(c.party);if(!pa||pa.leader!==c.id)return;pa.open=!!m.v;partySend(pa);partyPresence(pa);return}
-  if(t==='party.joinfriend'){   /* join a friend's party when they allow friends in, or with an invite they sent you */
+  if(t==='party.joinfriend'){
     const a=c.acct;if(!a)return c.send({t:'notice',text:'Sign in to join a friend\'s party.'});const o=db.accounts[key(clean(m.name,24))];
     if(!o||a.friends[o.key]!=='friend')return c.send({t:'notice',text:'You can only join a friend\'s party.'});
     const oc=online.get(o.key),pa=oc&&oc.party&&parties.get(oc.party);if(!pa)return c.send({t:'notice',text:o.name+' is not in a party right now.'});
@@ -1038,9 +968,9 @@ async function handle(c,m){
     }
     enter(c,room,m.p,null);return;
   }
-  if(t==='quick'){   /* atomic: the server picks the fullest open room, or opens a new one, so two people arriving together always meet */
+  if(t==='quick'){
     const K=KINDS[m.kind];if(!K)return;
-    const pa=m.party?parties.get(clean(m.party,5).toUpperCase()):null;let room=null;   /* a party always lands in the same room */
+    const pa=m.party?parties.get(clean(m.party,5).toUpperCase()):null;let room=null;
     if(pa&&pa.members.has(c.id)&&pa.room){const pr=rooms.get(pa.room);if(pr&&pr.kind===m.kind&&open(pr))room=pr}
     if(!room)room=[...rooms.values()].filter(r=>r.kind===m.kind&&open(r)).sort((a,b)=>b.members.size-a.members.size)[0];
     if(!room){
@@ -1057,7 +987,7 @@ async function handle(c,m){
   }
   if(!c.room)return;const room=rooms.get(c.room);if(!room)return;
   if(t==='leave'){leaveRoom(c);return}
-  if(t==='lock'){if(room.master===c)room.locked=true;return}   /* the master closes the room when a match starts */
+  if(t==='lock'){if(room.master===c)room.locked=true;return}
   if(t==='state'&&m.s){
     const s=m.s,o={x:Math.round(num(s.x,-200,2600)),y:Math.round(num(s.y,-200,2600)),dir:Math.round(num(s.dir,0,3)),mv:!!s.mv,wk:+num(s.wk,0,100).toFixed(2),sz:+num(s.sz||1,0.3,4).toFixed(2)};
     broadcast(room,{t:'state',room:room.id,from:c.id,s:o},c);if(room.recs)recPush(room,c,'s',[o.x,o.y,o.dir,o.mv?1:0,o.sz]);return;
@@ -1071,11 +1001,10 @@ async function handle(c,m){
     room.chat.push({from:c.p?c.p.name:'?',text,ts:now});if(room.chat.length>30)room.chat.shift();recPush(room,c,'c',text);
     broadcast(room,{t:'chat',room:room.id,from:c.id,text},c);return;
   }
-  if(t==='rpc'){   /* remote procedure calls inside a room: target is 'all', 'others', 'master' or a player id */
+  if(t==='rpc'){
     const name=String(m.name||'');if(!/^[a-z][\w.]{0,30}$/.test(name))return;
     let args=m.args;const len=args===undefined?0:JSON.stringify(args).length;if(len>LIM.rpcMax)return;
     const out={t:'rpc',room:room.id,from:c.id,name,args},tg=String(m.target||'others');
-    /* the latest copy of each message kind (match roster, settings...) so a replay that starts mid-game knows who is who */
     if(HOST_ONLY.has(name)&&room.master!==c){const h=c.fakeHost||(c.fakeHost=[]);h.push(Date.now());while(h.length&&Date.now()-h[0]>10e3)h.shift();
       if(h.length>=3)acFlag(c,'fake host messages','sent "'+name+'" '+h.length+' times while not the host')}
     if(len<12000){const L=room.lastRpc||(room.lastRpc={});if(name in L||Object.keys(L).length<40)L[name]=args}
@@ -1087,7 +1016,6 @@ async function handle(c,m){
   }
 }
 
-/* ---------- http ---------- */
 const PUB=path.join(__dirname,'public');
 const ADMIN_PAGE=`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Excalibur admin</title>
 <style>body{font:15px system-ui;background:#0b1230;color:#e8ecf6;margin:0;padding:20px;max-width:900px;margin:auto}input,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #33407a;background:#16204a;color:#fff}button{cursor:pointer}
@@ -1105,9 +1033,6 @@ if(x.open)for(const[a,l2]of[['dismiss','Dismiss'],['mute','Mute 1h'],['ban','Sus
 b.onclick=async()=>{await fetch('/admin/report?token='+encodeURIComponent(t)+'&id='+x.id+'&action='+a,{method:'POST'});load()};d.append(b)}
 o.append(d)}}
 </script>`;
-/* ---------- the game library: game folders, thumbnails and tab icons, served from the site ----------
-   games.json (next to server.js, or in GAMES_DIR) lists the games. Only the folders it names and the icons folder are served,
-   so server.js, the data folder and everything else stay private. */
 const LIB=path.resolve(process.env.GAMES_DIR||__dirname);
 const MIME={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json; charset=utf-8',
   txt:'text/plain; charset=utf-8',xml:'application/xml',csv:'text/csv',md:'text/plain; charset=utf-8',webmanifest:'application/manifest+json',
@@ -1116,15 +1041,12 @@ const MIME={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',js:'t
   wasm:'application/wasm',swf:'application/x-shockwave-flash',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',glb:'model/gltf-binary',gltf:'model/gltf+json'};
 const NEVER=new Set(['data','.git','node_modules','server.js','features.js','package.json','package-lock.json','.env','render.yaml','supabase.sql','README.md']);
 let libCache={at:0,games:[],dirs:new Set(['icons','sounds']),paid:new Map(),thumbs:new Set()};
-/* the web game player: loads a game page from its web address into a sealed frame (see README, Game library) */
-const PLAYHTML="<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Game</title>\n<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}\n#msg{position:fixed;inset:0;display:grid;place-items:center;color:#F4F4F5;font:15px system-ui,sans-serif;text-align:center;padding:24px}\n#msg i{width:34px;height:34px;border-radius:50%;border:3px solid #232327;border-top-color:#FFC933;display:inline-block;animation:s .8s linear infinite;margin-bottom:12px}@keyframes s{to{transform:rotate(1turn)}}</style></head>\n<body><div id=\"msg\"><div><i></i><div>Loading the game</div></div></div>\n<script>\n/* Excalibur web game player. It downloads the game's page straight from where it is hosted (jsDelivr), and runs it in a sealed frame:\n   the game cannot read Excalibur's storage or your account. Its saves are kept for it under its own name. */\n(async function(){\n  var q=new URLSearchParams(location.search),url=q.get('u')||'',id=(q.get('id')||'game').replace(/[^a-z0-9-]/gi,'').slice(0,60),msg=document.getElementById('msg');\n  function fail(t){msg.innerHTML='';var d=document.createElement('div');d.textContent=t;msg.appendChild(d)}\n  if(!/^https:\\/\\//i.test(url)){fail('This game has no address.');return}\n  var KEY='wg:'+id,saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}\n  var text='';\n  async function grab(target,fc){var ac=new AbortController(),t=setTimeout(function(){ac.abort()},20000);try{var r=await fetch(target,fc?{cache:'force-cache',signal:ac.signal}:{signal:ac.signal});if(!r.ok)throw new Error(r.status);return await r.text()}finally{clearTimeout(t)}}\n  try{text=await grab(url,1)}catch(e){try{text=await grab(location.origin+'/gfetch?u='+encodeURIComponent(url),0)}catch(e2){fail('The game could not be downloaded. Check your connection and try again.');return}}\n  var html='',m=text.match(/<Content[^>]*type=[\"']html[\"'][^>]*>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i)||text.match(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i);\n  if(m)html=m[1].trim();else{var i=text.search(/<!DOCTYPE\\s+html|<html[\\s>]/i);html=i>=0?text.slice(i):text}\n  var dir=url.replace(/[?#].*$/,'').replace(/[^\\/]*$/,'');\n  /* the game's saves live in memory inside the frame and are copied back here, under this game's own key */\n  var shim='<script>(function(){var D='+JSON.stringify(saved).replace(/</g,'\\\\u003c')+';function S(o,k){return{getItem:function(n){n=String(n);return Object.prototype.hasOwnProperty.call(o,n)?o[n]:null},setItem:function(n,v){o[String(n)]=String(v);k&&parent.postMessage({wgSave:o},\"*\")},removeItem:function(n){delete o[String(n)];k&&parent.postMessage({wgSave:o},\"*\")},clear:function(){for(var n in o)delete o[n];k&&parent.postMessage({wgSave:o},\"*\")},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}'+\n    'try{Object.defineProperty(window,\"localStorage\",{value:S(D,1),configurable:true})}catch(e){}try{Object.defineProperty(window,\"sessionStorage\",{value:S({},0),configurable:true})}catch(e){}'+\n    'var C=\"\";try{Object.defineProperty(Document.prototype,\"cookie\",{get:function(){return C},set:function(v){var p=String(v).split(\";\")[0];C=C?C+\"; \"+p:p},configurable:true})}catch(e){}})();\\x3c/script>';\n  var swf=html.match(/(?:src|value|data)=['\"]((?:https?:)?\\/\\/[^'\"]+\\.swf(?:\\?[^'\"]*)?)['\"]/i)||html.match(/(https?:\\/\\/[^\"'\\s]+\\.swf)/i);\n  if(swf){var su=swf[1];if(su.indexOf('//')===0)su='https:'+su;\n    html='<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><script src=\"https://unpkg.com/@ruffle-rs/ruffle\">\\x3c/script></head><body><script>'+\n      'addEventListener(\"load\",function(){if(!window.RufflePlayer){document.body.innerHTML=\"<p style=\\\\\"color:#fff;font:15px sans-serif;padding:20px\\\\\">This Flash game needs Ruffle, which did not load.</p>\";return}var p=RufflePlayer.newest().createPlayer();p.style.cssText=\"position:absolute;inset:0;width:100%;height:100%\";document.body.appendChild(p);p.load('+JSON.stringify(su)+')})\\x3c/script></body></html>'}\n  var base=/<base\\s/i.test(html)?'':'<base href=\"'+dir.replace(/\"/g,'%22')+'\">';\n  var brg='<script src=\"'+location.origin+'/xbridge.js\">\\x3c/script>';\n  if(/<head[^>]*>/i.test(html))html=html.replace(/<head[^>]*>/i,function(h){return h+base+shim+brg});else html=base+shim+brg+html;\n  addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data&&e.data.wgSave&&typeof e.data.wgSave==='object'){try{var s=JSON.stringify(e.data.wgSave);if(s.length<4e6)localStorage.setItem(KEY,s)}catch(x){}}});\n  var f=document.createElement('iframe');\n  f.setAttribute('sandbox','allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals allow-orientation-lock');\n  f.allow='autoplay; fullscreen; gamepad; clipboard-write';f.allowFullscreen=true;f.srcdoc=html;\n  f.onload=function(){msg.remove()};document.body.appendChild(f);\n})();\n</script></body></html>\n";
+const PLAYHTML="<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Game</title>\n<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}\n#msg{position:fixed;inset:0;display:grid;place-items:center;color:#F4F4F5;font:15px system-ui,sans-serif;text-align:center;padding:24px}\n#msg i{width:34px;height:34px;border-radius:50%;border:3px solid #232327;border-top-color:#FFC933;display:inline-block;animation:s .8s linear infinite;margin-bottom:12px}@keyframes s{to{transform:rotate(1turn)}}</style></head>\n<body><div id=\"msg\"><div><i></i><div>Loading the game</div></div></div>\n<script>\n(async function(){\n  var q=new URLSearchParams(location.search),url=q.get('u')||'',id=(q.get('id')||'game').replace(/[^a-z0-9-]/gi,'').slice(0,60),msg=document.getElementById('msg');\n  function fail(t){msg.innerHTML='';var d=document.createElement('div');d.textContent=t;msg.appendChild(d)}\n  if(!/^https:\\/\\//i.test(url)){fail('This game has no address.');return}\n  var KEY='wg:'+id,saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}\n  var text='';\n  async function grab(target,fc){var ac=new AbortController(),t=setTimeout(function(){ac.abort()},20000);try{var r=await fetch(target,fc?{cache:'force-cache',signal:ac.signal}:{signal:ac.signal});if(!r.ok)throw new Error(r.status);return await r.text()}finally{clearTimeout(t)}}\n  try{text=await grab(url,1)}catch(e){try{text=await grab(location.origin+'/gfetch?u='+encodeURIComponent(url),0)}catch(e2){fail('The game could not be downloaded. Check your connection and try again.');return}}\n  var html='',m=text.match(/<Content[^>]*type=[\"']html[\"'][^>]*>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i)||text.match(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/i);\n  if(m)html=m[1].trim();else{var i=text.search(/<!DOCTYPE\\s+html|<html[\\s>]/i);html=i>=0?text.slice(i):text}\n  var dir=url.replace(/[?#].*$/,'').replace(/[^\\/]*$/,'');\n  var shim='<script>(function(){var D='+JSON.stringify(saved).replace(/</g,'\\\\u003c')+';function S(o,k){return{getItem:function(n){n=String(n);return Object.prototype.hasOwnProperty.call(o,n)?o[n]:null},setItem:function(n,v){o[String(n)]=String(v);k&&parent.postMessage({wgSave:o},\"*\")},removeItem:function(n){delete o[String(n)];k&&parent.postMessage({wgSave:o},\"*\")},clear:function(){for(var n in o)delete o[n];k&&parent.postMessage({wgSave:o},\"*\")},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}'+\n    'try{Object.defineProperty(window,\"localStorage\",{value:S(D,1),configurable:true})}catch(e){}try{Object.defineProperty(window,\"sessionStorage\",{value:S({},0),configurable:true})}catch(e){}'+\n    'var C=\"\";try{Object.defineProperty(Document.prototype,\"cookie\",{get:function(){return C},set:function(v){var p=String(v).split(\";\")[0];C=C?C+\"; \"+p:p},configurable:true})}catch(e){}})();\\x3c/script>';\n  var swf=html.match(/(?:src|value|data)=['\"]((?:https?:)?\\/\\/[^'\"]+\\.swf(?:\\?[^'\"]*)?)['\"]/i)||html.match(/(https?:\\/\\/[^\"'\\s]+\\.swf)/i);\n  if(swf){var su=swf[1];if(su.indexOf('//')===0)su='https:'+su;\n    html='<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><script src=\"https://unpkg.com/@ruffle-rs/ruffle\">\\x3c/script></head><body><script>'+\n      'addEventListener(\"load\",function(){if(!window.RufflePlayer){document.body.innerHTML=\"<p style=\\\\\"color:#fff;font:15px sans-serif;padding:20px\\\\\">This Flash game needs Ruffle, which did not load.</p>\";return}var p=RufflePlayer.newest().createPlayer();p.style.cssText=\"position:absolute;inset:0;width:100%;height:100%\";document.body.appendChild(p);p.load('+JSON.stringify(su)+')})\\x3c/script></body></html>'}\n  var base=/<base\\s/i.test(html)?'':'<base href=\"'+dir.replace(/\"/g,'%22')+'\">';\n  var brg='<script src=\"'+location.origin+'/xbridge.js\">\\x3c/script>';\n  if(/<head[^>]*>/i.test(html))html=html.replace(/<head[^>]*>/i,function(h){return h+base+shim+brg});else html=base+shim+brg+html;\n  addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data&&e.data.wgSave&&typeof e.data.wgSave==='object'){try{var s=JSON.stringify(e.data.wgSave);if(s.length<4e6)localStorage.setItem(KEY,s)}catch(x){}}});\n  var f=document.createElement('iframe');\n  f.setAttribute('sandbox','allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals allow-orientation-lock');\n  f.allow='autoplay; fullscreen; gamepad; clipboard-write';f.allowFullscreen=true;f.srcdoc=html;\n  f.onload=function(){msg.remove()};document.body.appendChild(f);\n})();\n</script></body></html>\n";
 const TSEC=crypto.randomBytes(32);
 function mkTicket(id){const exp=Date.now()+12*3600e3,s=crypto.createHmac('sha256',TSEC).update(id+'.'+exp).digest('base64url').slice(0,32);return exp+'.'+s}
 function okTicket(tk,id){const m=/^(\d{10,16})\.([A-Za-z0-9_-]{32})$/.exec(String(tk||''));if(!m||+m[1]<Date.now())return false;
   const s=crypto.createHmac('sha256',TSEC).update(id+'.'+m[1]).digest('base64url').slice(0,32);return crypto.timingSafeEqual(Buffer.from(s),Buffer.from(m[2]))}
 const cookieOf=(req,name)=>{for(const part of String(req.headers.cookie||'').split(';')){const i=part.indexOf('=');if(i>0&&part.slice(0,i).trim()===name)return part.slice(i+1).trim()}return''};
-/* Same-origin fetch helper for web games whose host does not send CORS headers (e.g. the semag pack).
-   It only fetches URLs that are actually listed in the game library, so it can't be used as an open relay. */
 const gfCache=new Map();
 function gameUrlListed(url){try{for(const g of library().games)if(g.url===url)return true}catch(e){}return false}
 async function gfetch(req,res,url){
@@ -1153,23 +1075,20 @@ function library(){
     games=(Array.isArray(j)?j:j.games||[]).filter(x=>x&&typeof x.name==='string'&&(typeof x.path==='string'||(typeof x.url==='string'&&/^https:\/\/[^\s"'<>]+$/i.test(x.url)))).slice(0,3000).map(x=>({
       id:String(x.id||x.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name:String(x.name).slice(0,60),path:typeof x.path==='string'?String(x.path).replace(/^\/+/,''):'',url:typeof x.path==='string'?'':String(x.url).slice(0,500),
       thumb:typeof x.thumb==='string'?x.thumb.replace(/^\/+/,''):'',price:0,desc:typeof x.desc==='string'?x.desc.slice(0,200):'',cat:typeof x.cat==='string'?x.cat.slice(0,24):'Arcade',nw:!!x.new,tags:Array.isArray(x.tags)?x.tags.slice(0,10).map(String):[]})).filter(g=>!seen.has(g.id)&&seen.add(g.id));
-    for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}   /* extra folders the games load from */
+    for(const f of Array.isArray(j.folders)?j.folders.slice(0,50):[]){const top=String(f).replace(/^\/+|\/+$/g,'').split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}
     for(const g of games)for(const f of[g.path,g.thumb]){if(!f)continue;const top=f.split('/')[0];if(top&&f.includes('/')&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}
   catch(e){err=e.code==='ENOENT'?'':e.message}
-  /* admin overrides: hide games and add custom ones, kept in the database */
   const Sx=db.site||{};
   const hide=new Set(Array.isArray(Sx.gamesHide)?Sx.gamesHide:[]);if(hide.size)games=games.filter(g=>!hide.has(g.id));
   {const ids=new Set(games.map(g=>g.id));for(const cu of Array.isArray(Sx.gamesAdd)?Sx.gamesAdd:[]){if(!cu||!cu.name||typeof cu.url!=='string'||!/^https:\/\/[^\s"'<>]+$/i.test(cu.url))continue;
     const id=String(cu.id||cu.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40);if(!id||ids.has(id))continue;ids.add(id);
     const thumb=typeof cu.thumb==='string'?cu.thumb.replace(/^\/+/,''):'';games.push({id,name:String(cu.name).slice(0,60),path:'',url:String(cu.url).slice(0,500),thumb,price:0,desc:typeof cu.desc==='string'?cu.desc.slice(0,200):'',cat:typeof cu.cat==='string'?cu.cat.slice(0,24):'Arcade',tags:[]});
     if(thumb&&thumb.includes('/')){const top=thumb.split('/')[0];if(top&&!NEVER.has(top)&&!top.startsWith('.'))dirs.add(top)}}}
-  /* a top folder is locked when every game that lives in it costs coins (shared folders like js stay open) */
   const by=new Map();for(const g of games){if(!g.path)continue;const top=g.path.includes('/')?g.path.split('/')[0]:'';if(!top)continue;(by.get(top)||by.set(top,[]).get(top)).push(g)}
   const paid=new Map(),thumbs=new Set(games.map(g=>g.thumb).filter(Boolean));
   for(const[top,L]of by)if(L.length===1&&L[0].price>0&&!(Array.isArray(j0.folders)&&j0.folders.some(f=>String(f).replace(/^\/+|\/+$/g,'').split('/')[0]===top)))paid.set(top,L[0]);
   libCache={at:Date.now(),sig:((db.site&&db.site.gamesHide||[]).length)+':'+((db.site&&db.site.gamesAdd||[]).length),games,dirs,err,paid,thumbs};return libCache}
 function iconList(){try{return fs.readdirSync(path.join(LIB,'icons')).filter(f=>/\.(ico|png|svg|gif|jpe?g|webp)$/i.test(f)).sort().slice(0,200)}catch(e){return[]}}
-/* streams a file with caching (ETag, 304), byte ranges for audio and video, and the right content type */
 function sendFile(req,res,file,st){
   const ext=path.extname(file).slice(1).toLowerCase(),type=MIME[ext]||'application/octet-stream',etag='W/"'+st.size.toString(36)+'-'+Math.floor(st.mtimeMs).toString(36)+'"';
   const h={'Content-Type':type,'ETag':etag,'Last-Modified':st.mtime.toUTCString(),'Accept-Ranges':'bytes','Cache-Control':/^html?$/.test(ext)?'no-cache':'public, max-age=86400'};
@@ -1186,13 +1105,12 @@ function serveLib(req,res,p){
   const parts=rel.split('/');if(parts.some(x=>x==='..'||x==='.'||x.startsWith('.')))return false;
   const LB=library();if(!LB.dirs.has(parts[0]))return false;
   const pg=LB.paid.get(parts[0]);
-  if(pg&&!LB.thumbs.has(rel)){   /* a paid game: the page needs a ticket from the site, then a cookie covers the rest of its files */
+  if(pg&&!LB.thumbs.has(rel)){
     const ck='xg_'+pg.id,q=new URL(req.url,'http://x').searchParams.get('xt');
     if(q&&okTicket(q,pg.id))res.setHeader('Set-Cookie',ck+'='+q+'; Path=/'+encodeURIComponent(parts[0])+'/; Max-Age=43200; HttpOnly; SameSite=Lax');
     else if(!okTicket(cookieOf(req,ck),pg.id)){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       res.end('<!doctype html><meta charset="utf-8"><title>Locked</title><body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#F4F4F5;font:16px system-ui,sans-serif;text-align:center"><div><h1 style="font-size:22px">This game is in the Store</h1><p style="color:#8F8F98">Buy it with coins on Excalibur, then open it from your Library.</p></div>');return true}}
   const file=path.resolve(LIB,rel);if(!file.startsWith(LIB+path.sep))return false;
-  /* also look one folder in: if a folder holds a same-named subfolder (e.g. webgames/webgames/x.webp), serve from there */
   const nestRel=parts.length>1?parts[0]+'/'+rel:'';const nestFile=nestRel?path.resolve(LIB,nestRel):'';
   const serve=(f,st)=>{
     if(st.isDirectory()){if(!p.endsWith('/')){res.writeHead(301,{Location:p+'/'});return res.end()}
@@ -1235,7 +1153,6 @@ const server=http.createServer((req,res)=>{
   }
   if(p==='/admin'&&ADMIN){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(ADMIN_PAGE)}
   if(p==='/'||p==='/index.html'){
-    /* look in public/ first, then next to server.js, so a flat upload to GitHub still works */
     const tries=[path.join(PUB,'index.html'),path.join(__dirname,'index.html'),path.join(__dirname,'ExcaliburV2.html')];
     const next=i=>{if(i>=tries.length){res.writeHead(500,{'Content-Type':'text/plain'});return res.end('The game file was not found. Put index.html inside a folder named public next to server.js (or next to server.js itself).')}
       fs.readFile(tries[i],(e,d)=>{if(e)return next(i+1);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d)})};
@@ -1255,7 +1172,7 @@ server.on('upgrade',(req,socket)=>{
   const accept=crypto.createHash('sha1').update(k+GUID).digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
   socket.setNoDelay(true);
-  const c=new Conn(socket,ip);conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
+  const c=new Conn(socket,ip);c.since=Date.now();c.dev=/Mobi|Android|iPhone|iPad|iPod/i.test(String(req.headers['user-agent']||''))?'phone':'computer';conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
   if((METERED_KEY||CF_TOKEN)&&Date.now()-iceCache.at>12*3600e3)refreshIce();
   c.send({t:'welcome',id:c.id,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay},ccu:ccuNow()});
   eventInvite(c);if(FX)FX.onConnect(c);ccuBump();
