@@ -674,7 +674,7 @@ body.x-home .xmain,body.x-full .xmain{padding:0}
 .vermsg .verav{width:30px;height:30px;flex:none}
 .verbub{padding:10px 14px;border-radius:16px;background:#1d1d22;color:var(--frost);font:500 15px/1.45 var(--ui);white-space:pre-wrap;word-break:break-word}
 .vermsg.me .verbub{background:var(--gold);color:var(--gold-ink)}
-.verbub.think{color:var(--mist);animation:verthink 1s ease-in-out infinite}@keyframes verthink{50%{opacity:.4}}
+
 .verform{display:flex;gap:8px;margin-top:12px;align-items:flex-end}
 .verform textarea{flex:1;min-width:0;resize:none;min-height:46px;max-height:140px;border-radius:14px;background:#18181b;color:var(--frost);border:1px solid var(--hair2);padding:12px 14px;font:500 15px var(--ui)}
 .av.verav{background:none!important;padding:0;overflow:visible}
@@ -685,6 +685,13 @@ body.x-home .xmain,body.x-full .xmain{padding:0}
 .verpage.mad .vermsg.me .verbub{background:var(--gold);color:var(--gold-ink)}
 .verpage.mad .verball{animation:vershake .5s linear infinite}
 @keyframes vershake{25%{transform:translate(2px,-1px) rotate(-3deg)}75%{transform:translate(-2px,1px) rotate(3deg)}}
+.vercol{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vermsg.me .vercol{align-items:flex-end}
+.verthought{align-self:flex-start;background:none;border:0;padding:0 4px;color:var(--mist);font:600 12px var(--ui)}
+button.verthought{cursor:pointer;text-decoration:underline dotted}
+.verthink{padding:8px 12px;border-left:2px solid var(--hair2);color:var(--mist);font:500 13px/1.45 var(--ui);white-space:pre-wrap;max-height:220px;overflow:auto}
+.verbub.think{color:var(--mist);animation:none}
+.vdots{display:inline-block;min-width:1.4em;text-align:left}
 .rwgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;align-items:start;margin-top:6px}
 .rwgrid>.panel,.rwslot>.panel{max-width:none;margin:0}
 .rwgrid .achp{grid-column:1/-1}
@@ -2856,28 +2863,43 @@ function renderRewards(v){
 }
 function renderVerity(v){
   const KEY='verity_chat',load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.slice(-40):[]}catch(e){return[]}},save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-40)))}catch(e){}};
-  let hist=load();const w=el('div','verpage'+(VERITY_MAD?' mad':''));v.append(w);const face=()=>VERITY_MAD?VERITY_ANGRY:VERITY_SVG;
+  const guest=!ACC.name;let hist=guest?[]:load();const w=el('div','verpage'+(VERITY_MAD?' mad':''));v.append(w);const face=()=>VERITY_MAD?VERITY_ANGRY:VERITY_SVG;
   const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=face();const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to open a game or claim your daily reward.'));head.append(ball,ht);
-  const log=el('div','verlog');log.setAttribute('aria-live','polite');const form=el('form','verform'),inp=el('textarea','');inp.rows=1;inp.placeholder='Ask Verity anything';inp.setAttribute('aria-label','Message Verity');inp.maxLength=600;
-  const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(head,log,form);
-  const bubble=(who,text)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const b=el('div','verbub');b.textContent=text;r.append(b);log.append(r);log.scrollTop=log.scrollHeight;return b};
-  const draw=()=>{log.innerHTML='';bubble('ai',VERITY_MAD?'You have 3 days left':"Hey, It's Verity! Ask me anything!");hist.forEach(x=>bubble(x.r,x.t))};draw();
+  const log=el('div','verlog');log.setAttribute('aria-live','polite');w.append(head,log);
+  const row=(who)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const col=el('div','vercol');r.append(col);log.append(r);return col};
+  const bubble=(who,text)=>{const col=row(who);const b=el('div','verbub');b.textContent=text;col.append(b);log.scrollTop=log.scrollHeight;return b};
+  const greet=VERITY_MAD?'You have 3 days left':guest?"Hey, It's Verity! Please log in before messaging me.":"Hey, It's Verity! Ask me anything!";
+  const draw=()=>{log.innerHTML='';bubble('ai',greet);hist.forEach(x=>bubble(x.r,x.t))};draw();
+  if(guest){const f=el('div','verform');f.append(ibtn('login','Log in','gold',()=>go('account')));w.append(f);return}
+  const form=el('form','verform'),inp=el('textarea','');inp.rows=1;inp.placeholder='Ask Verity anything';inp.setAttribute('aria-label','Message Verity');inp.maxLength=600;
+  const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(form);
   let cfg=null;XMOD.req({t:'ai.state'}).then(r=>{if(!r||!r.ok)return;cfg=r;if(!!r.angry!==VERITY_MAD&&w.isConnected){VERITY_MAD=!!r.angry;go('ai')}});
-  const parse=t=>{let x=String(t||'').replace(/\r/g,'').trim(),act=null;const m=/\[\[(open_game|go|claim_daily)(?::([^\]]{1,80}))?\]\]/i.exec(x);if(m){act={k:m[1].toLowerCase(),v:(m[2]||'').trim()};x=x.replace(m[0],'').trim()}x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{ok:true,text:x||'Hmm, I could not think of an answer. Try asking another way!',act}};
-  const direct=async(q,again)=>{if(!cfg||!cfg.sys||!cfg.url)throw new Error('no config');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+  const parse=(t,think)=>{let x=String(t||'').replace(/\r/g,'').trim(),act=null;const m=/\[\[(open_game|go|claim_daily)(?::([^\]]{1,80}))?\]\]/i.exec(x);if(m){act={k:m[1].toLowerCase(),v:(m[2]||'').trim()};x=x.replace(m[0],'').trim()}x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{ok:true,text:x||'Hmm, I could not think of an answer. Try asking another way!',act,think:think||''}};
+  const direct=async q=>{if(!cfg||!cfg.sys||!cfg.url)throw new Error('no config');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
     try{const msgs=[{role:'system',content:cfg.sys},...hist.slice(-10).map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,600)})),{role:'user',content:q}];
       const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname}),signal:ac.signal});
-      if(r.status===429&&!again){clearTimeout(tm);await new Promise(z=>setTimeout(z,4000));return direct(q,true)}if(!r.ok)throw new Error('AI '+r.status);
-      const ct=r.headers.get('content-type')||'';if(/json/.test(ct)){const j=await r.json();const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(typeof c!=='string')throw new Error('bad');return parse(c)}return parse(await r.text())}finally{clearTimeout(tm)}};
+      if(!r.ok)throw new Error('AI '+r.status);const ct=r.headers.get('content-type')||'';
+      if(/json/.test(ct)){const j=await r.json();const mm=j&&j.choices&&j.choices[0]&&j.choices[0].message;const c=mm&&mm.content;if(typeof c!=='string')throw new Error('bad');return parse(c,mm.reasoning_content||mm.reasoning||'')}
+      return parse(await r.text())}finally{clearTimeout(tm)}};
+  const viaServer=async q=>{const r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},40000);if(r.ok)return r;throw new Error(r.code||'busy')};
   const act=a=>{if(!a)return'';if(a.k==='go'&&['games','library','watch','friends','place','web','rewards','settings'].includes(a.v)){setTimeout(()=>go(a.v),700);return'Opening '+a.v+'…'}
     if(a.k==='claim_daily'){try{if(REW.canDaily()){REW.claimDaily();return'Claimed your daily reward!'}return'You already claimed today’s reward.'}catch(e){return''}}
     if(a.k==='open_game'){const q=String(a.v||'').toLowerCase().trim();if(!q)return'';const g=GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q));if(!g)return'I could not find a game called '+a.v+'.';setTimeout(()=>openGame(g),700);return'Starting '+g.name+'…'}return''};
-  let busy=false;
-  form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||busy)return;busy=true;send.disabled=true;inp.value='';bubble('me',q);const wait=bubble('ai','…');wait.classList.add('think');
-    let r;if(VERITY_MAD)r={ok:true,text:'You have 3 days left',angry:true};else{try{r=await direct(q)}catch(e){r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},40000)}}wait.classList.remove('think');busy=false;send.disabled=false;
-    if(!r.ok){wait.textContent=r.err||'Verity is not reachable right now.';return}
+  const sleep2=ms=>new Promise(z=>setTimeout(z,ms));let busy=false,lastSend=0;
+  form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||busy)return;
+    if(Date.now()-lastSend<5000){bubble('ai',"You're sending messages too fast!");return}
+    busy=true;lastSend=Date.now();send.disabled=true;inp.value='';bubble('me',q);
+    const col=row('ai'),tb=el('div','verbub think');const dots=el('span','vdots','...');tb.append('Thinking',dots);col.append(tb);log.scrollTop=log.scrollHeight;
+    const seq=['...','..','.'];let di=0;const iv=setInterval(()=>{di=(di+1)%seq.length;dots.textContent=seq[di]},400);const t0=Date.now();
+    let r=null;
+    if(VERITY_MAD){await sleep2(700);r={ok:true,text:'You have 3 days left',angry:true}}
+    else{let wait=2500,n=0;while(!r&&Date.now()-t0<45000){try{r=n%2===0?await direct(q):await viaServer(q)}catch(err){if(String(err&&err.message)==='guest')break;await sleep2(wait);wait=Math.min(8000,wait+1500)}n++}}
+    clearInterval(iv);busy=false;send.disabled=false;
+    if(!r){tb.classList.remove('think');tb.textContent='Please wait a minute before sending more messages.';return}
     if(!!r.angry!==VERITY_MAD){VERITY_MAD=!!r.angry;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);go('ai');return}
-    let t=r.text||'';const note=act(r.act);if(note)t+=(t?'\n\n':'')+note;wait.textContent=t;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);log.scrollTop=log.scrollHeight};
+    const secs=Math.max(1,Math.round((Date.now()-t0)/1000));const lab=el(r.think?'button':'div','verthought','Thought for '+secs+'s');col.insertBefore(lab,tb);
+    if(r.think){const pre=el('div','verthink');pre.textContent=r.think;pre.hidden=true;col.insertBefore(pre,tb);lab.type='button';lab.setAttribute('aria-expanded','false');lab.onclick=()=>{pre.hidden=!pre.hidden;lab.setAttribute('aria-expanded',String(!pre.hidden))}}
+    tb.classList.remove('think');let t=r.text||'';const note=act(r.act);if(note)t+=(t?'\n\n':'')+note;tb.textContent=t;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);log.scrollTop=log.scrollHeight};
   inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}};
   clr.onclick=()=>{hist=[];save(hist);draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
 function xRewardsLayout(v){const g=el('div','rwgrid');const pick=sel=>v.querySelector(sel);

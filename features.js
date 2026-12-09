@@ -295,8 +295,7 @@ module.exports=function(X){
   const aiUse=new Map();
   const AI_SYS="You are Verity, the friendly AI helper on Excalibur, a website with free browser games, a Discord-style Social area with servers and channels, Watch (videos, Shorts and live streams), a shared pixel Canvas, a Web tab, and Rewards (daily streak, daily chest, daily quests, level road, achievements, redeem codes). Many players are students, so keep everything age-appropriate and kind. You are a yellow smiley ball. Keep answers short and casual (1 to 4 sentences unless asked for more). Never ask for or share personal information, passwords, or addresses. Refuse anything harmful, sexual, hateful, or about cheating, hacking, or getting into the admin panel. You cannot see private data, other people's accounts, or admin tools. ";
   const AI_ACT="When the user clearly asks you to do something on the site, add ONE action tag at the very end of your reply, on its own line: [[open_game:EXACT GAME NAME]] to start a game, [[go:PAGE]] where PAGE is one of games, library, watch, friends, place, web, rewards, settings, or [[claim_daily]] to claim the daily streak reward. Only use a tag when asked. Never invent games that the user did not name.";
-  function aiOk(c){const k=c.acct?'a:'+c.acct.key:'c:'+c.id,t=now(),u=aiUse.get(k)||{m:[],day:'',n:0},d=new Date().toISOString().slice(0,10);u.m=u.m.filter(x=>t-x<60000);if(u.day!==d){u.day=d;u.n=0}
-    const perMin=c.acct?20:10,perDay=c.acct?400:80;if(u.m.length>=perMin||u.n>=perDay){aiUse.set(k,u);return u.n>=perDay?'Verity needs a break. Try again tomorrow.':'Slow down a little and try again in a minute.'}u.m.push(t);u.n++;aiUse.set(k,u);return''}
+  function aiOk(c){if(!c.acct)return'Please log in before messaging Verity.';const k=c.acct.key,t=now(),last=aiUse.get(k)||0;if(t-last<4500)return"You're sending messages too fast!";aiUse.set(k,t);return''}
   async function aiCall(messages,again){try{return await aiCall1(messages)}catch(e){if(!again&&/AI 429|AI 5\d\d/.test(String(e&&e.message))){await new Promise(r=>setTimeout(r,5000));return aiCall(messages,true)}throw e}}
   async function aiCall1(messages){if(typeof fetch!=='function')throw new Error('no fetch');const ac=new AbortController(),tm=setTimeout(()=>{try{ac.abort()}catch(e){}},28000);
     try{const r=await fetch(AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:AI_MODEL,messages,private:true,referrer:'excalibur'}),signal:ac.signal});
@@ -309,13 +308,13 @@ module.exports=function(X){
   function aiHist(h){return(Array.isArray(h)?h:[]).slice(-10).map(x=>({role:x&&x.r==='me'?'user':'assistant',content:clean(x&&x.t,600)})).filter(x=>x.content)}
   const aiAngry=c=>!!(c.acct?c.acct.verityAngry:c.verityAngry);const ANGRY='You have 3 days left';
   async function aiMsg(c,m){const reply=(ok,err,extra)=>c.send({t:'ai.res',req:m.req,ok,err,...(extra||{})});
-    if(m.t==='ai.state')return reply(true,'',{angry:aiAngry(c),sys:AI_SYS+AI_ACT+' You are talking to '+(c.acct?c.acct.name:'a guest')+' on the Verity page.',url:AI_URL,model:AI_MODEL});
-    if(m.t!=='ai.ask')return;if(aiAngry(c)){if(!filter(m.q,600))return reply(false,'Ask me something first!');return reply(true,'',{text:ANGRY,act:null,angry:true})}const q=filter(m.q,600);if(!q)return reply(false,'Ask me something first!');const lim=aiOk(c);if(lim)return reply(false,lim);
+    if(m.t==='ai.state')return reply(true,'',{guest:!c.acct,angry:aiAngry(c),sys:AI_SYS+AI_ACT+' You are talking to '+(c.acct?c.acct.name:'a guest')+' on the Verity page.',url:AI_URL,model:AI_MODEL});
+    if(m.t!=='ai.ask')return;if(!c.acct)return reply(false,'Please log in before messaging Verity.',{code:'guest'});if(aiAngry(c)){if(!filter(m.q,600))return reply(false,'Ask me something first!');return reply(true,'',{text:ANGRY,act:null,angry:true})}const q=filter(m.q,600);if(!q)return reply(false,'Ask me something first!');const lim=aiOk(c);if(lim)return reply(false,lim,{code:'fast'});
     const who=c.acct?c.acct.name:'a guest';
     try{const out=await aiCall([{role:'system',content:AI_SYS+AI_ACT+' You are talking to '+who+' on the Verity page.'},...aiHist(m.hist),{role:'user',content:q}]);const r=aiClean(out,true);return reply(true,'',r)}
-    catch(e){return reply(false,'Verity is not reachable right now. Try again in a moment.')}}
-  async function aiPublic(s,ch,asker,q){const lim=aiOk(asker);if(lim)return;
-    let text;if(aiAngry(asker))text=ANGRY;else try{const out=await aiCall([{role:'system',content:AI_SYS+' You are replying in a public chat channel that many people can read. Do not use action tags. Reply to '+(asker.acct?asker.acct.name:'a guest')+'.'},{role:'user',content:q}]);text=aiClean(out,false).text}catch(e){text='I could not answer right now. Try again in a moment!'}
+    catch(e){return reply(false,'Please wait a minute before sending more messages.',{code:'busy'})}}
+  async function aiPublic(s,ch,asker,q){if(!asker.acct)return;const lim=aiOk(asker);if(lim){asker.send({t:'nt',kind:'info',text:lim});return}
+    let text;if(aiAngry(asker))text=ANGRY;else try{const out=await aiCall([{role:'system',content:AI_SYS+' You are replying in a public chat channel that many people can read. Do not use action tags. Reply to '+(asker.acct?asker.acct.name:'a guest')+'.'},{role:'user',content:q}]);text=aiClean(out,false).text}catch(e){text='Please wait a minute before sending more messages.'}
     const L=msgs(s,ch.id),msg={id:rid(4),f:'Verity',t:text.slice(0,800),ts:now(),st:'AI'};L.push(msg);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);touch();svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)})}
   function chMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'ch.res',req:m.req,ok,err,...(extra||{})});
     switch(m.t){
