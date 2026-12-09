@@ -306,13 +306,15 @@ module.exports=function(X){
     const m=/\[\[(open_game|go|claim_daily)(?::([^\]]{1,80}))?\]\]/i.exec(x);if(m){if(allowAct)act={k:m[1].toLowerCase(),v:clean(m[2]||'',80)};x=x.replace(m[0],'').trim()}
     x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{text:filter(x,1500)||'Hmm, I could not think of an answer. Try asking another way!',act}}
   function aiHist(h){return(Array.isArray(h)?h:[]).slice(-10).map(x=>({role:x&&x.r==='me'?'user':'assistant',content:clean(x&&x.t,600)})).filter(x=>x.content)}
+  const aiAngry=c=>!!(c.acct?c.acct.verityAngry:c.verityAngry);const ANGRY='You have 3 days left';
   async function aiMsg(c,m){const reply=(ok,err,extra)=>c.send({t:'ai.res',req:m.req,ok,err,...(extra||{})});
-    if(m.t!=='ai.ask')return;const q=filter(m.q,600);if(!q)return reply(false,'Ask me something first!');const lim=aiOk(c);if(lim)return reply(false,lim);
+    if(m.t==='ai.state')return reply(true,'',{angry:aiAngry(c)});
+    if(m.t!=='ai.ask')return;if(aiAngry(c)){if(!filter(m.q,600))return reply(false,'Ask me something first!');return reply(true,'',{text:ANGRY,act:null,angry:true})}const q=filter(m.q,600);if(!q)return reply(false,'Ask me something first!');const lim=aiOk(c);if(lim)return reply(false,lim);
     const who=c.acct?c.acct.name:'a guest';
     try{const out=await aiCall([{role:'system',content:AI_SYS+AI_ACT+' You are talking to '+who+' on the Verity page.'},...aiHist(m.hist),{role:'user',content:q}]);const r=aiClean(out,true);return reply(true,'',r)}
     catch(e){return reply(false,'Verity is not reachable right now. Try again in a moment.')}}
   async function aiPublic(s,ch,asker,q){const lim=aiOk(asker);if(lim)return;
-    let text;try{const out=await aiCall([{role:'system',content:AI_SYS+' You are replying in a public chat channel that many people can read. Do not use action tags. Reply to '+(asker.acct?asker.acct.name:'a guest')+'.'},{role:'user',content:q}]);text=aiClean(out,false).text}catch(e){text='I could not answer right now. Try again in a moment!'}
+    let text;if(aiAngry(asker))text=ANGRY;else try{const out=await aiCall([{role:'system',content:AI_SYS+' You are replying in a public chat channel that many people can read. Do not use action tags. Reply to '+(asker.acct?asker.acct.name:'a guest')+'.'},{role:'user',content:q}]);text=aiClean(out,false).text}catch(e){text='I could not answer right now. Try again in a moment!'}
     const L=msgs(s,ch.id),msg={id:rid(4),f:'Verity',t:text.slice(0,800),ts:now(),st:'AI'};L.push(msg);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);touch();svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)})}
   function chMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'ch.res',req:m.req,ok,err,...(extra||{})});
     switch(m.t){
@@ -468,6 +470,7 @@ module.exports=function(X){
         if(m.on){let set=spies.get(key);if(!set){set=new Set();spies.set(key,set)}set.add(c);c.spying=key;tgt.send({t:'spy.on',aid:c.id,who:(c.acct?c.acct.name:'')});audit('spectate',label,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:label,gid:gk||''})}
         const set=spies.get(key);if(set){set.delete(c);if(!set.size){spies.delete(key);tgt.send({t:'spy.off'})}}c.spying=null;return reply(true)}
       case'adm.userfx':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
+      case'adm.verity':{const x=tgtOf(m);const on=!!m.on;if(x){if(x.acct)x.acct.verityAngry=on;else x.verityAngry=on}else{const o=acctByName(m.name);if(!o)return reply(false,'No player with that name.');o.verityAngry=on}touch();audit(on?'angry Verity on':'angry Verity off',m.name||'guest','');if(x)x.send({t:'ai.mood',angry:on});return reply(true,'',{on})}
       case'adm.spyact':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');const a=['reload','home','go','prank','unprank','popup','sound'].includes(m.a)?m.a:null;if(!a)return reply(false,'Unknown action.');const v=clean(m.v,a==='popup'?300:60);x.send({t:'spy.act',a,v});audit('spy '+a,m.name||'guest',v||'');return reply(true)}
       case'adm.musicall':{if(lvl<1)return reply(false,'Only admins can do that.');const url=m.url?clean(m.url,300):null;let n=0;const title=clean(m.title,80);
         if(url){if(!db.site||typeof db.site!=='object')db.site={};const lib=db.site.sounds=db.site.sounds||[];

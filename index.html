@@ -680,7 +680,11 @@ body.x-home .xmain,body.x-full .xmain{padding:0}
 .av.verav{background:none!important;padding:0;overflow:visible}
 .versm{width:26px;height:26px;display:block}
 @media (max-width:820px){.verpage{height:calc(100vh - var(--topbar) - 120px)}.vermsg{max-width:92%}}
-@media (prefers-reduced-motion:reduce){.verball{animation:none}}
+@media (prefers-reduced-motion:reduce){.verball,.verpage.mad .verball{animation:none}}
+.verpage.mad .verbub{background:#3a1410;color:#ffd9d2}
+.verpage.mad .vermsg.me .verbub{background:var(--gold);color:var(--gold-ink)}
+.verpage.mad .verball{animation:vershake .5s linear infinite}
+@keyframes vershake{25%{transform:translate(2px,-1px) rotate(-3deg)}75%{transform:translate(-2px,1px) rotate(3deg)}}
 .rwgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;align-items:start;margin-top:6px}
 .rwgrid>.panel,.rwslot>.panel{max-width:none;margin:0}
 .rwgrid .achp{grid-column:1/-1}
@@ -2852,12 +2856,13 @@ function renderRewards(v){
 }
 function renderVerity(v){
   const KEY='verity_chat',load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.slice(-40):[]}catch(e){return[]}},save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-40)))}catch(e){}};
-  let hist=load();const w=el('div','verpage');v.append(w);
-  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=VERITY_SVG;const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to open a game or claim your daily reward.'));head.append(ball,ht);
+  let hist=load();const w=el('div','verpage'+(VERITY_MAD?' mad':''));v.append(w);const face=()=>VERITY_MAD?VERITY_ANGRY:VERITY_SVG;
+  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=face();const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to open a game or claim your daily reward.'));head.append(ball,ht);
   const log=el('div','verlog');log.setAttribute('aria-live','polite');const form=el('form','verform'),inp=el('textarea','');inp.rows=1;inp.placeholder='Ask Verity anything';inp.setAttribute('aria-label','Message Verity');inp.maxLength=600;
   const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(head,log,form);
-  const bubble=(who,text)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=VERITY_SVG;r.append(a)}const b=el('div','verbub');b.textContent=text;r.append(b);log.append(r);log.scrollTop=log.scrollHeight;return b};
-  const draw=()=>{log.innerHTML='';bubble('ai',"Hey, It's Verity! Ask me anything!");hist.forEach(x=>bubble(x.r,x.t))};draw();
+  const bubble=(who,text)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const b=el('div','verbub');b.textContent=text;r.append(b);log.append(r);log.scrollTop=log.scrollHeight;return b};
+  const draw=()=>{log.innerHTML='';bubble('ai',VERITY_MAD?'You have 3 days left':"Hey, It's Verity! Ask me anything!");hist.forEach(x=>bubble(x.r,x.t))};draw();
+  XMOD.req({t:'ai.state'}).then(r=>{if(r&&r.ok&&!!r.angry!==VERITY_MAD&&w.isConnected){VERITY_MAD=!!r.angry;go('ai')}});
   const act=a=>{if(!a)return'';if(a.k==='go'&&['games','library','watch','friends','place','web','rewards','settings'].includes(a.v)){setTimeout(()=>go(a.v),700);return'Opening '+a.v+'…'}
     if(a.k==='claim_daily'){try{if(REW.canDaily()){REW.claimDaily();return'Claimed your daily reward!'}return'You already claimed today’s reward.'}catch(e){return''}}
     if(a.k==='open_game'){const q=String(a.v||'').toLowerCase().trim();if(!q)return'';const g=GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q));if(!g)return'I could not find a game called '+a.v+'.';setTimeout(()=>openGame(g),700);return'Starting '+g.name+'…'}return''};
@@ -2865,6 +2870,7 @@ function renderVerity(v){
   form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||busy)return;busy=true;send.disabled=true;inp.value='';bubble('me',q);const wait=bubble('ai','…');wait.classList.add('think');
     const r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},32000);wait.classList.remove('think');busy=false;send.disabled=false;
     if(!r.ok){wait.textContent=r.err||'Verity is not reachable right now.';return}
+    if(!!r.angry!==VERITY_MAD){VERITY_MAD=!!r.angry;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);go('ai');return}
     let t=r.text||'';const note=act(r.act);if(note)t+=(t?'\n\n':'')+note;wait.textContent=t;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);log.scrollTop=log.scrollHeight};
   inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}};
   clr.onclick=()=>{hist=[];save(hist);draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
@@ -4489,13 +4495,15 @@ const XMOD=(()=>{
     setTimeout(()=>{if(reqs.delete(id))res({ok:false,err:'The server did not answer. Try again.'})},ms||8000);NET.sendRaw({...o,req:id})});
   X.msg=m=>{
     if(/\.res$/.test(m.t)&&m.req&&reqs.has(m.req)){const r=reqs.get(m.req);reqs.delete(m.req);r(m);return}
-    try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('spy.'))SPY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
+    try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('spy.'))SPY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='ai.mood'){VERITY_MAD=!!m.angry;if(view==='ai')go('ai')}else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
   return X})();
 const hueOf=n=>{let h=0;for(const ch of String(n||''))h=(h*31+ch.charCodeAt(0))%360;return'hsl('+h+' 52% 44%)'};
 const ICONV={};
 function avIcon(d,name){const old=d.querySelector('img.avi');if(old)old.remove();const v=ICONV[name];if(!v)return;const im=document.createElement('img');im.className='avi';im.alt='';im.loading='lazy';im.src='/av/'+encodeURIComponent(name)+'?v='+v;im.onerror=()=>im.remove();d.prepend(im)}
 const VERITY_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="vg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF27A"/><stop offset=".6" stop-color="#FFD21F"/><stop offset="1" stop-color="#E9A800"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#vg)"/><ellipse cx="23" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><ellipse cx="41" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><path d="M19 38c3.5 7 9 10.5 13 10.5S41.5 45 45 38" fill="none" stroke="#3A2A00" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="22" cy="15" rx="7" ry="3.5" fill="#fff" opacity=".45"/></svg>';
-function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;if(name==='Verity'){d.classList.add('verav');d.innerHTML=VERITY_SVG;if(on!=null)d.append(el('i','st on'));return d}d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
+const VERITY_ANGRY='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="vga" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FF9A7A"/><stop offset=".6" stop-color="#E5402B"/><stop offset="1" stop-color="#9E1B10"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#vga)"/><path d="M15 20l13 6M49 20l-13 6" stroke="#2A0500" stroke-width="4" stroke-linecap="round"/><ellipse cx="23" cy="30" rx="3.4" ry="4.4" fill="#2A0500"/><ellipse cx="41" cy="30" rx="3.4" ry="4.4" fill="#2A0500"/><path d="M20 48c3.5-6 8-8.5 12-8.5S40.5 42 44 48" fill="none" stroke="#2A0500" stroke-width="3.6" stroke-linecap="round"/></svg>';
+let VERITY_MAD=false;
+function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;if(name==='Verity'){d.classList.add('verav');d.innerHTML=VERITY_MAD?VERITY_ANGRY:VERITY_SVG;if(on!=null)d.append(el('i','st on'));return d}d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
 const fmtTime=ts=>{const t=new Date(ts),n=new Date();const hm=t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(t.toDateString()===n.toDateString())return'Today at '+hm;const y=new Date(n-864e5);if(t.toDateString()===y.toDateString())return'Yesterday at '+hm;return t.toLocaleDateString()+' '+hm};
 
 function chanLink(tag){const s=DSC.sv(DSC.cur),nm=tag.slice(1).toLowerCase();const c=s&&s.ch.find(x=>x.kind!=='voice'&&x.kind!=='thread'&&x.name.toLowerCase()===nm);if(!c)return document.createTextNode(tag);const a=el('button','chlink','#'+c.name);a.onclick=()=>{DSC.sel[s.id]=c.id;DSC.save();go('friends')};return a}
@@ -5790,6 +5798,7 @@ const SPY=(()=>{
     g=grp('Lock');
     bt(g,'Freeze',()=>R('adm.freeze',{on:true}).then(r=>r.ok&&toast('Frozen')));bt(g,'Unfreeze',()=>R('adm.freeze',{on:false}));
     bt(g,'Fake ban',()=>{const r=prompt('Fake ban reason (optional)','');if(r!==null)R('adm.fakeban',{on:true,reason:r}).then(x=>x.ok&&toast('Fake banned'))});bt(g,'Lift fake ban',()=>R('adm.fakeban',{on:false}));
+    g=grp('Verity');let mad=false;const vb=bt(g,'Angry Verity: off',()=>R('adm.verity',{on:!mad}).then(x=>{if(x.ok){mad=x.on;vb.textContent='Angry Verity: '+(mad?'on':'off');vb.classList.toggle('gold',mad);toast(mad?'Verity is angry at '+name:'Verity is back to normal for '+name)}}));
     A.info=(v,game)=>{const who=A.who||{};const mins=who.since?Math.max(0,Math.round((Date.now()-who.since)/60000)):null;
       info.innerHTML='';const add=(k,v2)=>{if(!v2)return;const r=el('div','ir');r.append(el('span','',k),el('b','',v2));info.append(r)};
       add('Account',A.gid?'Guest':'Signed in');add('Device',who.dev==='phone'?'Phone':who.dev==='computer'?'Computer':'');add('Online for',mins===null?'':mins<1?'Under a minute':mins+' min');add('Page',v||who.view||'home');add('Game',game||'')};
@@ -5827,7 +5836,7 @@ function xAdminSpy(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).the
   function load(){A('adm.who').then(r=>{list.innerHTML='';if(!r.ok)return;if(!r.list.length){list.append(el('p','note','Nobody is signed in right now.'));return}
     r.list.sort((a,b)=>(b.staff?1:0)-(a.staff?1:0)||a.name.localeCompare(b.name));
     r.list.forEach(u=>{const d=el('div','frow'),g=el('div','grow'),b=el('b');b.textContent=u.name;if(u.staff){const rl=el('span','rl',' '+u.staff.toUpperCase());b.append(rl)}const sm=el('small','',(u.view?'on '+u.view:'')+(u.spied?' · being watched':''));g.append(b,sm);
-      d.append(g,btn('👁 Watch','gold',()=>SPY.watch(u.name,u.gid)));if(!u.gid)d.append(btn('🔔','alt',()=>{const t=prompt('Message to '+u.name);if(t)A('adm.dm',{name:u.name,text:t}).then(x=>toast(x.ok?'Sent':x.err))}),btn('🎉','alt',e=>fxOne(e,u.name)),btn('❄️','alt',()=>A('adm.freeze',{name:u.name,on:true}).then(x=>x.ok&&toast('Frozen '+u.name))),btn('⛔','alt',()=>{const r=prompt('Fake-ban reason (optional)');if(r!==null)A('adm.fakeban',{name:u.name,on:true,reason:r}).then(x=>x.ok&&toast('Fake-banned '+u.name))}));
+      d.append(g,btn('👁 Watch','gold',()=>SPY.watch(u.name,u.gid)),btn('😠 Verity','alt',()=>{const on=confirm('Make Verity angry at '+u.name+'?\n\nOK = angry, Cancel = back to normal');A('adm.verity',{name:u.name,gid:u.gid||'',on}).then(x=>x.ok&&toast(on?'Verity is angry at '+u.name:'Verity is back to normal for '+u.name))}));if(!u.gid)d.append(btn('🔔','alt',()=>{const t=prompt('Message to '+u.name);if(t)A('adm.dm',{name:u.name,text:t}).then(x=>toast(x.ok?'Sent':x.err))}),btn('🎉','alt',e=>fxOne(e,u.name)),btn('❄️','alt',()=>A('adm.freeze',{name:u.name,on:true}).then(x=>x.ok&&toast('Frozen '+u.name))),btn('⛔','alt',()=>{const r=prompt('Fake-ban reason (optional)');if(r!==null)A('adm.fakeban',{name:u.name,on:true,reason:r}).then(x=>x.ok&&toast('Fake-banned '+u.name))}));
       list.append(d)})})}
   p.append(el('p','note','Watch a player live, play as them anonymously, or send effects, notices, music, freeze and fake bans. They are not told.'),btn('Refresh','alt',load),list);load();
   const g=box('Free coins & events');body.append(g);
