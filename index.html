@@ -2862,13 +2862,19 @@ function renderVerity(v){
   const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(head,log,form);
   const bubble=(who,text)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const b=el('div','verbub');b.textContent=text;r.append(b);log.append(r);log.scrollTop=log.scrollHeight;return b};
   const draw=()=>{log.innerHTML='';bubble('ai',VERITY_MAD?'You have 3 days left':"Hey, It's Verity! Ask me anything!");hist.forEach(x=>bubble(x.r,x.t))};draw();
-  XMOD.req({t:'ai.state'}).then(r=>{if(r&&r.ok&&!!r.angry!==VERITY_MAD&&w.isConnected){VERITY_MAD=!!r.angry;go('ai')}});
+  let cfg=null;XMOD.req({t:'ai.state'}).then(r=>{if(!r||!r.ok)return;cfg=r;if(!!r.angry!==VERITY_MAD&&w.isConnected){VERITY_MAD=!!r.angry;go('ai')}});
+  const parse=t=>{let x=String(t||'').replace(/\r/g,'').trim(),act=null;const m=/\[\[(open_game|go|claim_daily)(?::([^\]]{1,80}))?\]\]/i.exec(x);if(m){act={k:m[1].toLowerCase(),v:(m[2]||'').trim()};x=x.replace(m[0],'').trim()}x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{ok:true,text:x||'Hmm, I could not think of an answer. Try asking another way!',act}};
+  const direct=async(q,again)=>{if(!cfg||!cfg.sys||!cfg.url)throw new Error('no config');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+    try{const msgs=[{role:'system',content:cfg.sys},...hist.slice(-10).map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,600)})),{role:'user',content:q}];
+      const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname}),signal:ac.signal});
+      if(r.status===429&&!again){clearTimeout(tm);await new Promise(z=>setTimeout(z,4000));return direct(q,true)}if(!r.ok)throw new Error('AI '+r.status);
+      const ct=r.headers.get('content-type')||'';if(/json/.test(ct)){const j=await r.json();const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(typeof c!=='string')throw new Error('bad');return parse(c)}return parse(await r.text())}finally{clearTimeout(tm)}};
   const act=a=>{if(!a)return'';if(a.k==='go'&&['games','library','watch','friends','place','web','rewards','settings'].includes(a.v)){setTimeout(()=>go(a.v),700);return'Opening '+a.v+'…'}
     if(a.k==='claim_daily'){try{if(REW.canDaily()){REW.claimDaily();return'Claimed your daily reward!'}return'You already claimed today’s reward.'}catch(e){return''}}
     if(a.k==='open_game'){const q=String(a.v||'').toLowerCase().trim();if(!q)return'';const g=GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q));if(!g)return'I could not find a game called '+a.v+'.';setTimeout(()=>openGame(g),700);return'Starting '+g.name+'…'}return''};
   let busy=false;
   form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||busy)return;busy=true;send.disabled=true;inp.value='';bubble('me',q);const wait=bubble('ai','…');wait.classList.add('think');
-    const r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},32000);wait.classList.remove('think');busy=false;send.disabled=false;
+    let r;if(VERITY_MAD)r={ok:true,text:'You have 3 days left',angry:true};else{try{r=await direct(q)}catch(e){r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},40000)}}wait.classList.remove('think');busy=false;send.disabled=false;
     if(!r.ok){wait.textContent=r.err||'Verity is not reachable right now.';return}
     if(!!r.angry!==VERITY_MAD){VERITY_MAD=!!r.angry;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);go('ai');return}
     let t=r.text||'';const note=act(r.act);if(note)t+=(t?'\n\n':'')+note;wait.textContent=t;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);log.scrollTop=log.scrollHeight};
