@@ -665,6 +665,22 @@ body:not(.x-home) .xtop{background:rgba(0,0,0,.86);backdrop-filter:blur(14px);-w
 .xmain{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:8px max(clamp(16px,3vw,44px),calc((100% - 1440px)/2)) 64px}
 body.x-home .xmain,body.x-full .xmain{padding:0}
 .xdock{display:none}
+.verpage{max-width:820px;display:flex;flex-direction:column;height:calc(100vh - var(--topbar) - 60px);min-height:420px}
+.verhead{display:flex;align-items:center;gap:16px;margin-bottom:12px}.verhead h1{margin:0}.verhead .sub{margin:4px 0 0}
+.verball{width:64px;height:64px;flex:none;animation:verbob 3s ease-in-out infinite}.verball svg,.verav svg,.versm svg,.av.verav svg{width:100%;height:100%;display:block}
+@keyframes verbob{50%{transform:translateY(-4px)}}
+.verlog{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--hair);border-radius:16px;background:rgba(255,255,255,.03)}
+.vermsg{display:flex;gap:8px;align-items:flex-end;max-width:85%}.vermsg.me{align-self:flex-end;flex-direction:row-reverse}
+.vermsg .verav{width:30px;height:30px;flex:none}
+.verbub{padding:10px 14px;border-radius:16px;background:#1d1d22;color:var(--frost);font:500 15px/1.45 var(--ui);white-space:pre-wrap;word-break:break-word}
+.vermsg.me .verbub{background:var(--gold);color:var(--gold-ink)}
+.verbub.think{color:var(--mist);animation:verthink 1s ease-in-out infinite}@keyframes verthink{50%{opacity:.4}}
+.verform{display:flex;gap:8px;margin-top:12px;align-items:flex-end}
+.verform textarea{flex:1;min-width:0;resize:none;min-height:46px;max-height:140px;border-radius:14px;background:#18181b;color:var(--frost);border:1px solid var(--hair2);padding:12px 14px;font:500 15px var(--ui)}
+.av.verav{background:none!important;padding:0;overflow:visible}
+.versm{width:26px;height:26px;display:block}
+@media (max-width:820px){.verpage{height:calc(100vh - var(--topbar) - 120px)}.vermsg{max-width:92%}}
+@media (prefers-reduced-motion:reduce){.verball{animation:none}}
 .rwgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;align-items:start;margin-top:6px}
 .rwgrid>.panel,.rwslot>.panel{max-width:none;margin:0}
 .rwgrid .achp{grid-column:1/-1}
@@ -1548,6 +1564,7 @@ body.xmaint-on{overflow:hidden}
       <button class="xtab" data-v="friends">Social</button>
       <button class="xtab" data-v="place">Canvas</button>
       <button class="xtab" data-v="web">Web</button>
+      <button class="xtab" data-v="ai">Verity</button>
       <button class="xtab" data-v="rewards">Rewards</button>
     </div>
     <div class="xright">
@@ -1772,7 +1789,7 @@ function go(v){const pv=view;stopTimer();view=v;const t=tabOf(v);try{if(NET.onli
   if(pv!==v)try{AUD.ui2(v==='games'&&pv!=='games'?'back':'enter')}catch(e){}
   document.body.classList.toggle('x-home',v==='games');document.body.classList.toggle('x-full',v.startsWith('info:'));
   document.querySelectorAll('.xtab,.xdock button[data-v]').forEach(b=>{const on=b.dataset.v===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  document.querySelectorAll('.xmore').forEach(b=>b.classList.toggle('on',['place','web','rewards','settings'].includes(t)));
+  document.querySelectorAll('.xmore').forEach(b=>b.classList.toggle('on',['place','web','rewards','settings','ai'].includes(t)));
   document.querySelectorAll('.xmenu').forEach(m=>m.remove());
   const m=$('#view');render();m.scrollTop=0;m.classList.remove('vin');void m.offsetWidth;m.classList.add('vin')}
 setTimeout(()=>{try{REW.badge();dailyState()}catch(e){}},0);
@@ -1791,6 +1808,7 @@ function render(){
   if(view.startsWith('u:'))return WATCH.renderChannel(v,view.slice(2));
   if(view==='place')return PLACE.render(v);
   if(view==='web')return;
+  if(view==='ai'){renderVerity(v);return}
   if(view==='rewards'){const r=renderRewards(v);try{xRedeem(v)}catch(e){}try{xRewardsExtra(v)}catch(e){}try{xRewardsLayout(v)}catch(e){}return r}
   if(view==='chat'||view==='friends')return DSC.render(v);
   if(view==='account'){const r=renderAccount(v);try{xAccountExtra(v)}catch(e){}return r}
@@ -1982,9 +2000,9 @@ function xMenu(){
 function xBadge(v,n){const put=b=>{let s=b.querySelector('.xbadge');if(!n){if(s)s.remove();return}if(!s){s=el('span','xbadge');b.append(s)}s.textContent=n>9?'9+':n};document.querySelectorAll('[data-v='+v+']').forEach(put);if(v==='rewards')document.querySelectorAll('.xmore').forEach(put)}
 function xMoreSheet(){if(document.querySelector('.xsheet'))return;const o=el('div','xsheet'),c=el('div','xsheetc');o.append(c);
   const close=()=>{o.classList.remove('in');setTimeout(()=>o.remove(),180)};o.onclick=e=>{if(e.target===o)close()};
-  const item=(icn,label,fn,badge)=>{const b=el('button','xsi');b.innerHTML=ic(icn)+'<span></span>';b.querySelector('span').textContent=label;if(badge){const s=el('span','xbadge');s.textContent=badge>9?'9+':badge;b.append(s)}b.onclick=()=>{close();fn()};c.append(b)};
+  const item=(icn,label,fn,badge)=>{const b=el('button','xsi');b.innerHTML=(icn==='verity'?'<span class="versm">'+VERITY_SVG+'</span>':ic(icn))+'<span></span>';b.querySelector('span').textContent=label;if(badge){const s=el('span','xbadge');s.textContent=badge>9?'9+':badge;b.append(s)}b.onclick=()=>{close();fn()};c.append(b)};
   let rb=0;try{rb=REW.ready()}catch(e){}
-  item('edit','Canvas',()=>go('place'));item('globe','Web',()=>go('web'));item('gift','Rewards',()=>go('rewards'),rb);item('sliders','Settings',()=>go('settings'));item('vol','Sound',()=>{const a=document.querySelector('#audSlot button');if(a)setTimeout(()=>a.click(),200)});
+  item('verity','Verity',()=>go('ai'));item('edit','Canvas',()=>go('place'));item('globe','Web',()=>go('web'));item('gift','Rewards',()=>go('rewards'),rb);item('sliders','Settings',()=>go('settings'));item('vol','Sound',()=>{const a=document.querySelector('#audSlot button');if(a)setTimeout(()=>a.click(),200)});
   document.body.append(o);requestAnimationFrame(()=>o.classList.add('in'))}
 
 const byGameId=()=>{const m={};GAMES.forEach(g=>m[g.id]=g);return m};
@@ -2832,6 +2850,24 @@ function renderRewards(v){
     p4.append(road);s4.replaceChildren(p4);REW.badge()};
   draw();
 }
+function renderVerity(v){
+  const KEY='verity_chat',load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.slice(-40):[]}catch(e){return[]}},save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-40)))}catch(e){}};
+  let hist=load();const w=el('div','verpage');v.append(w);
+  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=VERITY_SVG;const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to open a game or claim your daily reward.'));head.append(ball,ht);
+  const log=el('div','verlog');log.setAttribute('aria-live','polite');const form=el('form','verform'),inp=el('textarea','');inp.rows=1;inp.placeholder='Ask Verity anything';inp.setAttribute('aria-label','Message Verity');inp.maxLength=600;
+  const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(head,log,form);
+  const bubble=(who,text)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=VERITY_SVG;r.append(a)}const b=el('div','verbub');b.textContent=text;r.append(b);log.append(r);log.scrollTop=log.scrollHeight;return b};
+  const draw=()=>{log.innerHTML='';bubble('ai',"Hey, It's Verity! Ask me anything!");hist.forEach(x=>bubble(x.r,x.t))};draw();
+  const act=a=>{if(!a)return'';if(a.k==='go'&&['games','library','watch','friends','place','web','rewards','settings'].includes(a.v)){setTimeout(()=>go(a.v),700);return'Opening '+a.v+'…'}
+    if(a.k==='claim_daily'){try{if(REW.canDaily()){REW.claimDaily();return'Claimed your daily reward!'}return'You already claimed today’s reward.'}catch(e){return''}}
+    if(a.k==='open_game'){const q=String(a.v||'').toLowerCase().trim();if(!q)return'';const g=GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q));if(!g)return'I could not find a game called '+a.v+'.';setTimeout(()=>openGame(g),700);return'Starting '+g.name+'…'}return''};
+  let busy=false;
+  form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||busy)return;busy=true;send.disabled=true;inp.value='';bubble('me',q);const wait=bubble('ai','…');wait.classList.add('think');
+    const r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},32000);wait.classList.remove('think');busy=false;send.disabled=false;
+    if(!r.ok){wait.textContent=r.err||'Verity is not reachable right now.';return}
+    let t=r.text||'';const note=act(r.act);if(note)t+=(t?'\n\n':'')+note;wait.textContent=t;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);log.scrollTop=log.scrollHeight};
+  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}};
+  clr.onclick=()=>{hist=[];save(hist);draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
 function xRewardsLayout(v){const g=el('div','rwgrid');const pick=sel=>v.querySelector(sel);
   ['.rwslot.streaks','.chestcard','.questp','.rwslot.levels','.morerew','.redeemp','.achp'].forEach(sel=>{const n=pick(sel);if(n)g.append(n)});
   v.querySelectorAll('.rgrid,.xrewx').forEach(n=>n.remove());const sub=v.querySelector('.sub');if(sub)sub.after(g);else v.append(g)}
@@ -2995,7 +3031,7 @@ const NET=(()=>{
     sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
-      if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
+      if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|ai)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
     sock.onclose=()=>{clearTimeout(to);const was=online;online=false;connecting=false;if(ws===sock)ws=null;readyRes();if(was){for(const s of sessions)s.connLost();ACC.onClose()}
@@ -4449,8 +4485,8 @@ function leaveTitle(v){xIntroClose(true);go(v)}
 
 const XMOD=(()=>{
   const X={};let rq=0;const reqs=new Map();
-  X.req=o=>new Promise(res=>{if(!NET.online())return res({ok:false,err:'You are offline right now.'});const id='x'+(++rq);reqs.set(id,res);
-    setTimeout(()=>{if(reqs.delete(id))res({ok:false,err:'The server did not answer. Try again.'})},8000);NET.sendRaw({...o,req:id})});
+  X.req=(o,ms)=>new Promise(res=>{if(!NET.online())return res({ok:false,err:'You are offline right now.'});const id='x'+(++rq);reqs.set(id,res);
+    setTimeout(()=>{if(reqs.delete(id))res({ok:false,err:'The server did not answer. Try again.'})},ms||8000);NET.sendRaw({...o,req:id})});
   X.msg=m=>{
     if(/\.res$/.test(m.t)&&m.req&&reqs.has(m.req)){const r=reqs.get(m.req);reqs.delete(m.req);r(m);return}
     try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('spy.'))SPY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
@@ -4458,7 +4494,8 @@ const XMOD=(()=>{
 const hueOf=n=>{let h=0;for(const ch of String(n||''))h=(h*31+ch.charCodeAt(0))%360;return'hsl('+h+' 52% 44%)'};
 const ICONV={};
 function avIcon(d,name){const old=d.querySelector('img.avi');if(old)old.remove();const v=ICONV[name];if(!v)return;const im=document.createElement('img');im.className='avi';im.alt='';im.loading='lazy';im.src='/av/'+encodeURIComponent(name)+'?v='+v;im.onerror=()=>im.remove();d.prepend(im)}
-function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
+const VERITY_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="vg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF27A"/><stop offset=".6" stop-color="#FFD21F"/><stop offset="1" stop-color="#E9A800"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#vg)"/><ellipse cx="23" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><ellipse cx="41" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><path d="M19 38c3.5 7 9 10.5 13 10.5S41.5 45 45 38" fill="none" stroke="#3A2A00" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="22" cy="15" rx="7" ry="3.5" fill="#fff" opacity=".45"/></svg>';
+function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;if(name==='Verity'){d.classList.add('verav');d.innerHTML=VERITY_SVG;if(on!=null)d.append(el('i','st on'));return d}d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
 const fmtTime=ts=>{const t=new Date(ts),n=new Date();const hm=t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(t.toDateString()===n.toDateString())return'Today at '+hm;const y=new Date(n-864e5);if(t.toDateString()===y.toDateString())return'Yesterday at '+hm;return t.toLocaleDateString()+' '+hm};
 
 function chanLink(tag){const s=DSC.sv(DSC.cur),nm=tag.slice(1).toLowerCase();const c=s&&s.ch.find(x=>x.kind!=='voice'&&x.kind!=='thread'&&x.name.toLowerCase()===nm);if(!c)return document.createTextNode(tag);const a=el('button','chlink','#'+c.name);a.onclick=()=>{DSC.sel[s.id]=c.id;DSC.save();go('friends')};return a}

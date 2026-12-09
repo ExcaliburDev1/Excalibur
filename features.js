@@ -77,7 +77,7 @@ module.exports=function(X){
         const L=msgs(s,ch.id),rp=m.reply?L.find(x=>x.id===String(m.reply)):null;
         const msg={id:rid(4),f:a.key,t:text,ts:now(),st:shownStaff(a)||''};if(rp)msg.r={id:rp.id,f:nameOf(rp.f),t:String(rp.t).slice(0,80)};
         L.push(msg);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);seenOf(a)[s.id+'/'+ch.id]=msg.ts;touch();
-        svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)});svNotify(s,c,ch,text);return reply(true)}
+        svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)});svNotify(s,c,ch,text);reply(true);{const am=/(^|\s)@ai\b\s*(.*)$/is.exec(text);if(am&&am[2].trim())aiPublic(s,ch,c,am[2].trim()).catch(()=>{})}return}
       case'sv.thread':{if(silenced(c))return;if(!s||!member(s,a))return reply(false,'You are not in that server.');
         const ch=chan(s,String(m.ch));if(!ch||ch.kind!=='threads')return reply(false,'Threads only work in a threads channel.');
         if(slow(c))return reply(false,'Slow down.');
@@ -291,6 +291,29 @@ module.exports=function(X){
     return reply(false,'Unknown request.')}
 
   function notifySubs(o,msg){for(const x of online.values())if(x.acct&&subTo(x.acct).includes(o.key))x.send({t:'nt',...msg})}
+  const AI_URL=process.env.AI_URL||'https://text.pollinations.ai/openai',AI_MODEL=process.env.AI_MODEL||'openai';
+  const aiUse=new Map();
+  const AI_SYS="You are Verity, the friendly AI helper on Excalibur, a website with free browser games, a Discord-style Social area with servers and channels, Watch (videos, Shorts and live streams), a shared pixel Canvas, a Web tab, and Rewards (daily streak, daily chest, daily quests, level road, achievements, redeem codes). Many players are students, so keep everything age-appropriate and kind. You are a yellow smiley ball. Keep answers short and casual (1 to 4 sentences unless asked for more). Never ask for or share personal information, passwords, or addresses. Refuse anything harmful, sexual, hateful, or about cheating, hacking, or getting into the admin panel. You cannot see private data, other people's accounts, or admin tools. ";
+  const AI_ACT="When the user clearly asks you to do something on the site, add ONE action tag at the very end of your reply, on its own line: [[open_game:EXACT GAME NAME]] to start a game, [[go:PAGE]] where PAGE is one of games, library, watch, friends, place, web, rewards, settings, or [[claim_daily]] to claim the daily streak reward. Only use a tag when asked. Never invent games that the user did not name.";
+  function aiOk(c){const k=c.acct?'a:'+c.acct.key:'c:'+c.id,t=now(),u=aiUse.get(k)||{m:[],day:'',n:0},d=new Date().toISOString().slice(0,10);u.m=u.m.filter(x=>t-x<60000);if(u.day!==d){u.day=d;u.n=0}
+    const perMin=c.acct?8:3,perDay=c.acct?150:25;if(u.m.length>=perMin||u.n>=perDay){aiUse.set(k,u);return u.n>=perDay?'Verity needs a break. Try again tomorrow.':'Slow down a little and try again in a minute.'}u.m.push(t);u.n++;aiUse.set(k,u);return''}
+  async function aiCall(messages){if(typeof fetch!=='function')throw new Error('no fetch');const ac=new AbortController(),tm=setTimeout(()=>{try{ac.abort()}catch(e){}},28000);
+    try{const r=await fetch(AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:AI_MODEL,messages,private:true,referrer:'excalibur'}),signal:ac.signal});
+      const ct=String(r.headers.get('content-type')||'');if(!r.ok)throw new Error('AI '+r.status);
+      if(/json/.test(ct)){const j=await r.json();const x=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(typeof x==='string')return x;throw new Error('bad reply')}
+      return await r.text()}finally{clearTimeout(tm)}}
+  function aiClean(t,allowAct){let x=String(t||'').replace(/\r/g,'').trim();let act=null;
+    const m=/\[\[(open_game|go|claim_daily)(?::([^\]]{1,80}))?\]\]/i.exec(x);if(m){if(allowAct)act={k:m[1].toLowerCase(),v:clean(m[2]||'',80)};x=x.replace(m[0],'').trim()}
+    x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{text:filter(x,1500)||'Hmm, I could not think of an answer. Try asking another way!',act}}
+  function aiHist(h){return(Array.isArray(h)?h:[]).slice(-10).map(x=>({role:x&&x.r==='me'?'user':'assistant',content:clean(x&&x.t,600)})).filter(x=>x.content)}
+  async function aiMsg(c,m){const reply=(ok,err,extra)=>c.send({t:'ai.res',req:m.req,ok,err,...(extra||{})});
+    if(m.t!=='ai.ask')return;const q=filter(m.q,600);if(!q)return reply(false,'Ask me something first!');const lim=aiOk(c);if(lim)return reply(false,lim);
+    const who=c.acct?c.acct.name:'a guest';
+    try{const out=await aiCall([{role:'system',content:AI_SYS+AI_ACT+' You are talking to '+who+' on the Verity page.'},...aiHist(m.hist),{role:'user',content:q}]);const r=aiClean(out,true);return reply(true,'',r)}
+    catch(e){return reply(false,'Verity is not reachable right now. Try again in a moment.')}}
+  async function aiPublic(s,ch,asker,q){const lim=aiOk(asker);if(lim)return;
+    let text;try{const out=await aiCall([{role:'system',content:AI_SYS+' You are replying in a public chat channel that many people can read. Do not use action tags. Reply to '+(asker.acct?asker.acct.name:'a guest')+'.'},{role:'user',content:q}]);text=aiClean(out,false).text}catch(e){text='I could not answer right now. Try again in a moment!'}
+    const L=msgs(s,ch.id),msg={id:rid(4),f:'Verity',t:text.slice(0,800),ts:now(),st:'AI'};L.push(msg);if(L.length>SV_KEEP)L.splice(0,L.length-SV_KEEP);touch();svPush(s,{t:'sv.msg',id:s.id,ch:ch.id,m:msgView(msg)})}
   function chMsg(c,m){const a=c.acct,reply=(ok,err,extra)=>c.send({t:'ch.res',req:m.req,ok,err,...(extra||{})});
     switch(m.t){
       case'ch.get':{const o=acctByName(m.name);if(!o)return reply(false,'No channel with that name.');return reply(true,'',{ch:chView(o,c)})}
@@ -719,6 +742,7 @@ module.exports=function(X){
       if(t.startsWith('vd.'))return vdMsg(c,m);
       if(t.startsWith('site.'))return siteMsg(c,m);
       if(t.startsWith('adm.'))return admMsg(c,m);
+      if(t.startsWith('ai.'))return aiMsg(c,m);
       if(t.startsWith('spy.'))return spyRelay(c,m);
       if(t==='pl.close'||t==='pl.all')return plAdmin(c,m);
       if(t.startsWith('pl.'))return plMsg(c,m);},
