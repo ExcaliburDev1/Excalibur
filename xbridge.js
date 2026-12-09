@@ -9,6 +9,8 @@
 
   try{var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{get:d.get,configurable:true,
     set:function(v){try{var u=new URL(v,document.baseURI);if(/(^|\.)jsdelivr\.net$|githack\.com$|githubusercontent\.com$/.test(u.hostname)&&!this.hasAttribute('crossorigin'))this.crossOrigin='anonymous'}catch(x){}d.set.call(this,v)}})}catch(e){}
+  try{var ds=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src');Object.defineProperty(HTMLScriptElement.prototype,'src',{get:ds.get,configurable:true,
+    set:function(v){try{var u=new URL(v,document.baseURI);if(/(^|\.)jsdelivr\.net$|githack\.com$|githubusercontent\.com$/.test(u.hostname)&&!this.hasAttribute('crossorigin'))this.crossOrigin='anonymous'}catch(x){}ds.set.call(this,v)}})}catch(e){}
   function all(root,out){root.querySelectorAll('canvas').forEach(function(c){out.push(c)});root.querySelectorAll('*').forEach(function(e){if(e.shadowRoot)all(e.shadowRoot,out)});return out}
   function best(){var b=null,a=0;all(document,[]).forEach(function(c){var r=c.getBoundingClientRect(),x=r.width*r.height;if(x>a){a=x;b=c}});return a>=innerWidth*innerHeight*0.15?b:null}
   function grab(force){if(!on||busy)return;var n=performance.now();if(n-last<1000/fps-3)return;if(!cv||!cv.isConnected)cv=best();if(!cv||!cv.width||!cv.height)return;
