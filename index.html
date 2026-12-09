@@ -1401,6 +1401,8 @@ body.x-shorts .xmain{padding:0!important;overflow:hidden}
 .spybody{flex:1;min-height:0;display:flex}
 .spystage{flex:1;min-width:0;min-height:0;display:grid;place-items:center;background:#000;position:relative;outline:none;overflow:hidden}
 .spystage img{width:100%;height:100%;object-fit:contain;display:block;image-rendering:auto}
+.spystage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.spystage img[hidden],.spystage video[hidden]{display:none}
 .spystage.ctl{cursor:crosshair;box-shadow:inset 0 0 0 3px var(--good)}
 .spystage .wait{position:absolute;color:var(--mist)}
 .spystage .recdot{position:absolute;top:10px;left:10px;background:#e5484d;color:#fff;font:800 11px var(--ui);padding:4px 8px;border-radius:6px}
@@ -4910,10 +4912,10 @@ const PLAY=(()=>{
   const meIn=s=>s&&s.members.find(x=>x.id===NET.id);
 
   function boost(sdp){const L=sdp.split('\r\n'),pts=new Set(),has=new Set();for(const l of L){const m=/^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000/.exec(l);if(m)pts.add(m[1]);const f=/^a=fmtp:(\d+) /.exec(l);if(f)has.add(f[1])}
-    const add='x-google-start-bitrate=4000;x-google-min-bitrate=1200;x-google-max-bitrate=9000';const out=[];
+    const add='x-google-start-bitrate=2500;x-google-min-bitrate=600;x-google-max-bitrate=4500';const out=[];
     for(const l of L){const f=/^a=fmtp:(\d+) (.*)$/.exec(l);if(f&&pts.has(f[1])&&!/x-google-start/.test(l)){out.push(l+';'+add);continue}out.push(l);const r=/^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000/.exec(l);if(r&&!has.has(r[1]))out.push('a=fmtp:'+r[1]+' '+add)}return out.join('\r\n')}
-  function tune(pc,sender,w){try{const tr=pc.getTransceivers().find(t=>t.sender===sender);if(tr&&tr.setCodecPreferences&&RTCRtpSender.getCapabilities){const caps=RTCRtpSender.getCapabilities('video').codecs,rank=c=>/VP9/i.test(c.mimeType)?0:/VP8/i.test(c.mimeType)?1:/H264/i.test(c.mimeType)?2:3;tr.setCodecPreferences([...caps].sort((a,b)=>rank(a)-rank(b)))}}catch(e){}
-    try{const ps=sender.getParameters();ps.encodings=ps.encodings&&ps.encodings.length?ps.encodings:[{}];const e=ps.encodings[0];e.maxBitrate=9e6;e.maxFramerate=60;e.scaleResolutionDownBy=Math.max(1,(w||1280)/1920);ps.degradationPreference='balanced';sender.setParameters(ps).catch(()=>{})}catch(e){}}
+  function tune(pc,sender,w){try{const tr=pc.getTransceivers().find(t=>t.sender===sender);if(tr&&tr.setCodecPreferences&&RTCRtpSender.getCapabilities){const caps=RTCRtpSender.getCapabilities('video').codecs,rank=c=>/H264/i.test(c.mimeType)?0:/VP8/i.test(c.mimeType)?1:/VP9/i.test(c.mimeType)?2:3;tr.setCodecPreferences([...caps].sort((a,b)=>rank(a)-rank(b)))}}catch(e){}
+    try{const ps=sender.getParameters();ps.encodings=ps.encodings&&ps.encodings.length?ps.encodings:[{}];const e=ps.encodings[0];e.maxBitrate=4e6;e.maxFramerate=60;e.scaleResolutionDownBy=Math.max(1,(w||1280)/1280);ps.degradationPreference='maintain-framerate';sender.setParameters(ps).catch(()=>{})}catch(e){}}
   function findCanvas(f){let best=null,bestA=0;const fr=f.getBoundingClientRect(),FA=Math.max(1,fr.width*fr.height);
     const scan=(win,depth)=>{let d;try{d=win.document}catch(e){return}if(!d)return;
       for(const c of d.querySelectorAll('canvas')){const r=c.getBoundingClientRect(),a=Math.max(0,r.width)*Math.max(0,r.height);if(a>bestA){bestA=a;best={canvas:c,win}}}
@@ -5643,17 +5645,34 @@ const SPY=(()=>{
   function innerWin(f){let w=null;try{w=f.contentWindow}catch(e){}try{const inner=f.contentDocument&&f.contentDocument.querySelector('iframe');if(inner&&inner.contentWindow)w=inner.contentWindow}catch(e){}return w}
   function startBridge(){const f=curFrame();if(f&&isWeb(f)){const w=innerWin(f);if(w){S.innerWin=w;S.bcv=document.createElement('canvas');S.onBridge=e=>{if(e.source!==S.innerWin)return;const d=e.data;if(!d||!d.xbf)return;if(S.bcv.width!==d.w){S.bcv.width=d.w;S.bcv.height=d.h}try{S.bcv.getContext('2d').drawImage(d.xbf,0,0)}catch(_){}try{d.xbf.close()}catch(_){}};addEventListener('message',S.onBridge);S.bridgeOn=true;try{w.postMessage({xb:'start',fps:12},'*')}catch(e){}}}}
   function stopBridge(){if(S.onBridge){removeEventListener('message',S.onBridge);S.onBridge=null}if(S.bridgeOn&&S.innerWin){try{S.innerWin.postMessage({xb:'stop'},'*')}catch(e){}}S.bridgeOn=false;S.innerWin=null;S.bcv=null}
-  function startTarget(){if(S.target)return;S.target=true;startBridge();const send=()=>{if(!S.target)return;S.loop=setTimeout(send,300);
-    const fr=curFrame();const out=document.createElement('canvas');let drew=false;
+  function srcCanvas(){const fr=curFrame();if(!fr)return null;const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width)return cv}else if(!S.bridgeOn)startBridge();return S.bcv&&S.bcv.width?S.bcv:null}
+  function placeholder(g,W,H){g.fillStyle='#0b0b0d';g.fillRect(0,0,W,H);g.fillStyle='#9aa';g.font=Math.round(H/14)+'px system-ui';g.textAlign='center';g.fillText('Not in a game',W/2,H*.47);g.fillStyle='#667';g.font=Math.round(H/18)+'px system-ui';g.fillText('On: '+(view||'home'),W/2,H*.57)}
+  function liveCanvas(){if(S.sc)return S.sc;const c=document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d');S.sc=c;let last=0;
+    const draw=t=>{if(!S.target){S.scRaf=0;return}S.scRaf=requestAnimationFrame(draw);if(t-last<30)return;last=t;const src=srcCanvas();
+      if(src){const W=Math.min(1280,src.width),H=Math.round(W*src.height/src.width);if(c.width!==W||c.height!==H){c.width=W;c.height=H}try{g.drawImage(src,0,0,W,H)}catch(e){}}
+      else{if(c.width!==1280||c.height!==720){c.width=1280;c.height=720}placeholder(g,1280,720)}};
+    S.scRaf=requestAnimationFrame(draw);return c}
+  function prefH264(pc,snd){try{const tr=pc.getTransceivers().find(x=>x.sender===snd);if(tr&&tr.setCodecPreferences&&RTCRtpSender.getCapabilities){const caps=RTCRtpSender.getCapabilities('video').codecs,rank=c=>/H264/i.test(c.mimeType)?0:/VP8/i.test(c.mimeType)?1:/VP9/i.test(c.mimeType)?2:3;tr.setCodecPreferences([...caps].sort((a,b)=>rank(a)-rank(b)))}}catch(e){}}
+  async function rtcOffer(aid){if(!aid||!window.RTCPeerConnection)return;try{const old=S.pcs.get(aid);if(old)try{old.close()}catch(e){}
+    const pc=new RTCPeerConnection({iceServers:NET.ice()});S.pcs.set(aid,pc);const st=liveCanvas().captureStream(30),tr=st.getVideoTracks()[0];if(!tr)return;try{tr.contentHint='motion'}catch(e){}
+    const snd=pc.addTrack(tr,st);prefH264(pc,snd);
+    pc.onicecandidate=e=>{if(e.candidate)NET.sendRaw({t:'spy.sig',to:aid,data:{c:e.candidate}})};
+    pc.onconnectionstatechange=()=>{const st2=pc.connectionState;if(st2==='connected')S.live.add(aid);else if(st2==='failed'||st2==='closed'||st2==='disconnected')S.live.delete(aid)};
+    const of=await pc.createOffer();await pc.setLocalDescription(of);NET.sendRaw({t:'spy.sig',to:aid,data:{sdp:pc.localDescription}});
+    try{const ps=snd.getParameters();ps.encodings=ps.encodings&&ps.encodings.length?ps.encodings:[{}];ps.encodings[0].maxBitrate=3e6;ps.encodings[0].maxFramerate=30;ps.degradationPreference='maintain-resolution';await snd.setParameters(ps)}catch(e){}
+  }catch(e){}}
+  async function targetSig(from,d){const pc=S.pcs.get(from);if(!pc||!d)return;try{if(d.sdp)await pc.setRemoteDescription(d.sdp);else if(d.c)await pc.addIceCandidate(d.c)}catch(e){}}
+  function startTarget(aid){S.pcs=S.pcs||new Map();S.live=S.live||new Set();if(aid)rtcOffer(aid);if(S.target)return;S.target=true;startBridge();let tick=0;const send=()=>{if(!S.target)return;S.loop=setTimeout(send,300);
+    const w2=curGameWin(),game=(w2&&w2.g&&w2.g.name)||'';
+    if(S.live.size&&S.live.size>=S.pcs.size){if(++tick%4===0)NET.sendRaw({t:'spy.frame',data:'',w:0,h:0,view:view||'',game});return}
+    const out=document.createElement('canvas');let drew=false;
     const put=src=>{const sw=src.width,sh=src.height;if(!sw||!sh)return false;const W=Math.min(960,Math.max(360,sw));out.width=W;out.height=Math.round(W*sh/sw);try{out.getContext('2d').drawImage(src,0,0,out.width,out.height);return true}catch(e){return false}};
-    if(fr){const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width)drew=put(cv)}
-      else if(!S.bridgeOn)startBridge();
-      if(!drew&&S.bcv&&S.bcv.width)drew=put(S.bcv)}
-    if(!drew){out.width=640;out.height=360;const g=out.getContext('2d');g.fillStyle='#0b0b0d';g.fillRect(0,0,640,360);g.fillStyle='#9aa';g.font='26px system-ui';g.textAlign='center';g.fillText('Not in a game',320,170);g.fillStyle='#667';g.font='20px system-ui';g.fillText('On: '+(view||'home'),320,205)}
+    const src=srcCanvas();if(src)drew=put(src);
+    if(!drew){out.width=640;out.height=360;placeholder(out.getContext('2d'),640,360)}
     const LIMIT=118000;let q=.7,data=out.toDataURL('image/jpeg',q);while(data.length>LIMIT&&q>0.3){q-=0.08;data=out.toDataURL('image/jpeg',q)}
-    let src=out;while(data.length>LIMIT&&src.width>320){const sm=document.createElement('canvas');sm.width=Math.round(src.width*.75);sm.height=Math.round(src.height*.75);sm.getContext('2d').drawImage(src,0,0,sm.width,sm.height);src=sm;data=sm.toDataURL('image/jpeg',.55)}
-    if(data.length<=LIMIT){const w2=curGameWin();NET.sendRaw({t:'spy.frame',data,w:src.width,h:src.height,view:view||'',game:(w2&&w2.g&&w2.g.name)||''})}};send()}
-  function stopTarget(){S.target=false;clearTimeout(S.loop);stopBridge()}
+    let sm=out;while(data.length>LIMIT&&sm.width>320){const n=document.createElement('canvas');n.width=Math.round(sm.width*.75);n.height=Math.round(sm.height*.75);n.getContext('2d').drawImage(sm,0,0,n.width,n.height);sm=n;data=n.toDataURL('image/jpeg',.55)}
+    if(data.length<=LIMIT)NET.sendRaw({t:'spy.frame',data,w:sm.width,h:sm.height,view:view||'',game})};send()}
+  function stopTarget(){S.target=false;clearTimeout(S.loop);stopBridge();if(S.scRaf)cancelAnimationFrame(S.scRaf);S.scRaf=0;S.sc=null;if(S.pcs){for(const pc of S.pcs.values())try{pc.close()}catch(e){}S.pcs.clear()}if(S.live)S.live.clear()}
   function inject(ev){const f=curFrame();if(!f)return;
     if(isWeb(f)){const w=innerWin(f);if(!w)return;if(ev.k==='kd'||ev.k==='ku'){try{w.postMessage({xb:'key',type:ev.k==='kd'?'keydown':'keyup',k:{key:ev.key,code:ev.code,kc:ev.kc,r:false}},'*')}catch(e){}}else{try{w.postMessage({xb:'ptr',e:{k:ev.k,u:ev.u,v:ev.v,b:ev.b|0,bs:ev.bs|0,pt:'mouse',id:999}},'*')}catch(e){}}return}
     const doc=sameDoc(f),w=innerWin(f);if(!doc||!w)return;const cv=findCanvasIn(doc)||doc.body;
@@ -5685,20 +5704,20 @@ const SPY=(()=>{
   S.watch=(name,gid)=>{if(S.admin)S.close();XMOD.req({t:'adm.spy',name,gid,on:true}).then(r=>{if(!r.ok)return toast(r.err);openViewer(r.name||name,gid)})};
   S.close=()=>{if(!S.admin)return;const n=S.admin.name;XMOD.req({t:'adm.spy',name:n,gid:S.admin.gid,on:false});if(S.admin.off)S.admin.off();S.admin.el.remove();S.admin=null};
   function openViewer(name,gid){const d=el('div','spyv');d.setAttribute('role','dialog');
-    d.innerHTML='<div class="plh"><button class="bk btn alt">'+ic('left')+' Close</button><div class="t"><b></b><small>Waiting for the screen</small></div><button class="btn alt tg">Hide tools</button><button class="btn alt fs">Full screen</button></div><div class="spybody"><div class="spystage" tabindex="0"><img alt=""><div class="wait">Waiting for the screen…</div><div class="recdot" hidden>REC</div></div><aside class="spytools"><div class="spyinfo"></div></aside></div>';
+    d.innerHTML='<div class="plh"><button class="bk btn alt">'+ic('left')+' Close</button><div class="t"><b></b><small>Waiting for the screen</small></div><button class="btn alt tg">Hide tools</button><button class="btn alt fs">Full screen</button></div><div class="spybody"><div class="spystage" tabindex="0"><img alt=""><video class="spyvid" autoplay playsinline muted hidden></video><div class="wait">Waiting for the screen…</div><div class="recdot" hidden>REC</div></div><aside class="spytools"><div class="spyinfo"></div></aside></div>';
     d.querySelector('.t b').textContent='Watching '+name;
-    document.body.append(d);const A={name,gid:gid||'',el:d,img:d.querySelector('img'),ctl:false,rec:null};S.admin=A;
+    document.body.append(d);const A={name,gid:gid||'',el:d,img:d.querySelector('img'),vid:d.querySelector('.spyvid'),ctl:false,rec:null,pc:null,live:false};S.admin=A;A.cur=()=>A.live?A.vid:A.img;
     d.querySelector('.bk').onclick=()=>S.close();
     const tools=d.querySelector('.spytools'),info=d.querySelector('.spyinfo'),tg=d.querySelector('.tg');
     if(matchMedia('(max-width:820px)').matches){tools.classList.add('hide');tg.textContent='Show tools'}
     tg.onclick=()=>{const h=tools.classList.toggle('hide');tg.textContent=h?'Show tools':'Hide tools'};
     d.querySelector('.fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(e){toast('Full screen is not available here')}};
     const img=A.img,st=d.querySelector('.spystage');
-    const box=()=>{const r=img.getBoundingClientRect(),nw=img.naturalWidth||1,nh=img.naturalHeight||1,s=Math.min(r.width/nw,r.height/nh),w=nw*s,h=nh*s;return{left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}};
+    const box=()=>{const e0=A.cur(),r=e0.getBoundingClientRect(),nw=(A.live?A.vid.videoWidth:img.naturalWidth)||1,nh=(A.live?A.vid.videoHeight:img.naturalHeight)||1,s=Math.min(r.width/nw,r.height/nh),w=nw*s,h=nh*s;return{left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}};
     const uv=e=>{const r=box();return{u:(e.clientX-r.left)/r.width,v:(e.clientY-r.top)/r.height}};
     let lm=0,down=false;const ptr=e=>{if(!A.ctl)return;const q=uv(e);if(e.type==='pointermove'){if(!down)return;const n=performance.now();if(n-lm<45)return;lm=n}if(q.u<0||q.u>1||q.v<0||q.v>1){if(e.type!=='pointermove')down=e.type==='pointerdown';return}
       NET.sendRaw({t:'spy.in',name,gid:A.gid,ev:{k:e.type==='pointerdown'?'pd':e.type==='pointermove'?'pm':'pu',u:q.u,v:q.v,b:e.button,bs:e.buttons}});if(e.type==='pointerdown'){down=true;st.focus()}else if(e.type!=='pointermove')down=false};
-    img.addEventListener('pointerdown',ptr);img.addEventListener('pointermove',ptr);img.addEventListener('pointerup',ptr);img.addEventListener('contextmenu',e=>e.preventDefault());
+    st.addEventListener('pointerdown',ptr);st.addEventListener('pointermove',ptr);st.addEventListener('pointerup',ptr);st.addEventListener('contextmenu',e=>e.preventDefault());
     const kd=e=>{if(!S.admin||!A.ctl)return;if(e.target.closest&&e.target.closest('input,textarea'))return;NET.sendRaw({t:'spy.in',name,gid:A.gid,ev:{k:e.type==='keydown'?'kd':'ku',key:e.key,code:e.code,kc:e.keyCode}});e.preventDefault()};
     st.addEventListener('keydown',kd);st.addEventListener('keyup',kd);
     const R=(t,o)=>XMOD.req({t,name,gid:A.gid,...o}).then(r=>{if(!r.ok)toast(r.err||'That did not work');return r});
@@ -5706,15 +5725,15 @@ const SPY=(()=>{
     const bt=(row,label,fn,cls)=>{const b=el('button','btn '+(cls||'alt'),label);b.onclick=fn;row.append(b);return b};
     let g=grp('View');
     const cb=bt(g,'Control: off',()=>{A.ctl=!A.ctl;cb.textContent='Control: '+(A.ctl?'on':'off');cb.classList.toggle('gold',A.ctl);st.classList.toggle('ctl',A.ctl);if(A.ctl)st.focus()});
-    bt(g,'Screenshot',()=>{if(!img.src)return toast('No picture yet');const a=document.createElement('a');a.href=img.src;a.download=name.replace(/[^a-z0-9 _-]/gi,'')+' '+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.jpg';document.body.append(a);a.click();a.remove()});
+    bt(g,'Screenshot',()=>{let href=img.src;if(A.live&&A.vid.videoWidth){const c=document.createElement('canvas');c.width=A.vid.videoWidth;c.height=A.vid.videoHeight;c.getContext('2d').drawImage(A.vid,0,0);href=c.toDataURL('image/jpeg',.92)}if(!href)return toast('No picture yet');const a=document.createElement('a');a.href=href;a.download=name.replace(/[^a-z0-9 _-]/gi,'')+' '+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.jpg';document.body.append(a);a.click();a.remove()});
     const rb=bt(g,'Record',()=>{if(A.rec){A.rec.stop();return}startRec()});
-    function startRec(){if(!img.naturalWidth)return toast('No picture yet');if(!window.MediaRecorder)return toast('Recording is not supported in this browser');
-      const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;const cx=cv.getContext('2d');cx.drawImage(img,0,0);
+    function startRec(){const sw=()=>A.live?A.vid.videoWidth:img.naturalWidth,sh=()=>A.live?A.vid.videoHeight:img.naturalHeight;if(!sw())return toast('No picture yet');if(!window.MediaRecorder)return toast('Recording is not supported in this browser');
+      const cv=document.createElement('canvas');cv.width=sw();cv.height=sh();const cx=cv.getContext('2d');cx.drawImage(A.cur(),0,0);
       const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'],type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
       let mr;try{mr=new MediaRecorder(cv.captureStream(10),type?{mimeType:type}:undefined)}catch(e){return toast('Recording is not supported in this browser')}
       const parts=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
       mr.onstop=()=>{A.rec=null;rb.textContent='Record';rb.classList.remove('gold');d.querySelector('.recdot').hidden=true;if(!parts.length)return;const bl=new Blob(parts,{type:mr.mimeType||'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name.replace(/[^a-z0-9 _-]/gi,'')+' spectate.'+(/mp4/.test(mr.mimeType)?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
-      mr.start(1000);A.rec={stop:()=>{try{mr.stop()}catch(e){}},draw:()=>{if(cv.width!==img.naturalWidth||cv.height!==img.naturalHeight){cv.width=img.naturalWidth;cv.height=img.naturalHeight}cx.drawImage(img,0,0)}};
+      mr.start(1000);const iv=setInterval(()=>{const w=sw(),h=sh();if(!w)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}try{cx.drawImage(A.cur(),0,0,w,h)}catch(e){}},66);A.rec={stop:()=>{clearInterval(iv);try{mr.stop()}catch(e){}}};
       rb.textContent='Stop recording';rb.classList.add('gold');d.querySelector('.recdot').hidden=false}
     g=grp('Send them to');
     const sel=el('select','');[['home','Home (closes their game)'],['games','Games'],['friends','Friends'],['watch','Watch'],['live','Live'],['rewards','Rewards'],['settings','Settings']].forEach(([v,t])=>{const o=el('option','',t);o.value=v;sel.append(o)});g.append(sel);
@@ -5737,19 +5756,28 @@ const SPY=(()=>{
       info.innerHTML='';const add=(k,v2)=>{if(!v2)return;const r=el('div','ir');r.append(el('span','',k),el('b','',v2));info.append(r)};
       add('Account',A.gid?'Guest':'Signed in');add('Device',who.dev==='phone'?'Phone':who.dev==='computer'?'Computer':'');add('Online for',mins===null?'':mins<1?'Under a minute':mins+' min');add('Page',v||who.view||'home');add('Game',game||'')};
     XMOD.req({t:'adm.who'}).then(r=>{if(r.ok)A.who=(r.list||[]).find(u=>A.gid?u.gid===A.gid:(!u.gid&&u.name===name))||null;A.info()});
-    A.off=()=>{if(A.rec)A.rec.stop()}}
+    A.off=()=>{if(A.rec)A.rec.stop();if(A.pc)try{A.pc.close()}catch(e){}A.pc=null}}
+  async function adminSig(from,d){const A=S.admin;if(!A||!d)return;try{
+    if(d.sdp&&d.sdp.type==='offer'){if(A.pc)try{A.pc.close()}catch(e){}const pc=new RTCPeerConnection({iceServers:NET.ice()});A.pc=pc;A.from=from;
+      pc.ontrack=e=>{try{e.receiver.playoutDelayHint=0}catch(_){}try{e.receiver.jitterBufferTarget=0}catch(_){}A.vid.srcObject=(e.streams&&e.streams[0])||new MediaStream([e.track]);A.vid.play().catch(()=>{})};
+      A.vid.onloadeddata=()=>{A.live=true;A.vid.hidden=false;A.img.hidden=true;const w=A.el.querySelector('.wait');if(w)w.remove();const q=A.el.querySelector('.t small');if(q&&!/live video/.test(q.textContent))q.textContent+=' (live video)'};
+      pc.onicecandidate=e=>{if(e.candidate)NET.sendRaw({t:'spy.sig',to:from,data:{c:e.candidate}})};
+      pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)&&A.pc===pc){A.live=false;A.vid.hidden=true;A.img.hidden=false}};
+      await pc.setRemoteDescription(d.sdp);const an=await pc.createAnswer();await pc.setLocalDescription(an);NET.sendRaw({t:'spy.sig',to:from,data:{sdp:pc.localDescription}})}
+    else if(d.c&&A.pc&&A.from===from)await A.pc.addIceCandidate(d.c)}catch(e){}}
   function soundMenu(btn,name,gid){document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,r.left-80)+'px';p.style.top=(r.bottom+6)+'px';[['knock','Knock knock'],['beep','Beep'],['alarm','Alarm'],['ding','Ding']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{p.remove();XMOD.req({t:'adm.spyact',name,gid:gid||'',a:'sound',v:k}).then(x=>{if(!x.ok)toast(x.err)})};p.append(b)});document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)}
   function fxMenu(btn,name,gid){document.querySelectorAll('.recpick').forEach(x=>x.remove());const p=el('div','recpick');const r=btn.getBoundingClientRect();p.style.left=Math.max(8,r.left-80)+'px';p.style.top=(r.bottom+6)+'px';[['confetti','Confetti'],['fireworks','Fireworks'],['hearts','Hearts'],['snow','Snow']].forEach(([k,n])=>{const b=el('button');b.append(el('b','',n));b.onclick=()=>{p.remove();XMOD.req({t:'adm.userfx',name,gid:gid||'',k}).then(x=>{if(!x.ok)toast(x.err)})};p.append(b)});document.body.append(p);setTimeout(()=>addEventListener('pointerdown',function f(e){if(!p.contains(e.target)){p.remove();removeEventListener('pointerdown',f)}}),0)}
   function musicOne(name,gid){xaLibPicker((url,title)=>XMOD.req({t:'adm.usermusic',name,gid:gid||'',url,title}).then(x=>toast(x.ok?'Playing for '+name+' only':(x.err||'Could not start'))),'Play for '+name)}
   S.msg=m=>{switch(m.t){
-    case'spy.on':startTarget();break;
+    case'spy.on':startTarget(m.aid);break;
+    case'spy.sig':if(S.pcs&&S.pcs.has(m.from))targetSig(m.from,m.data);else adminSig(m.from,m.data);break;
     case'spy.off':stopTarget();break;
     case'spy.in':inject(m.ev||{});break;
     case'spy.fx':try{SITE.burst(m.k)}catch(e){}break;
     case'spy.music':playMusic(m.url);break;
     case'spy.ban':fakeBan(m.on,m.reason);break;
     case'spy.freeze':freeze(m.on);break;
-    case'spy.frame':if(S.admin&&S.admin.name===m.name){const A=S.admin,w=A.el.querySelector('.wait');if(w)w.remove();if(A.rec)A.img.onload=()=>{if(A.rec)A.rec.draw()};A.img.src=m.data;const sm=A.el.querySelector('.t small');if(sm)sm.textContent=(m.game?'Playing '+m.game:'On '+(m.view||'home'))+(A.ctl?', you are in control':'');if(A.info&&(A.lv!==m.view||A.lg!==m.game)){A.lv=m.view;A.lg=m.game;A.info(m.view,m.game)}}break;
+    case'spy.frame':if(S.admin&&S.admin.name===m.name){const A=S.admin,w=A.el.querySelector('.wait');if(w)w.remove();if(m.data)A.img.src=m.data;const sm=A.el.querySelector('.t small');if(sm)sm.textContent=(m.game?'Playing '+m.game:'On '+(m.view||'home'))+(A.ctl?', you are in control':'')+(A.live?' (live video)':'');if(A.info&&(A.lv!==m.view||A.lg!==m.game)){A.lv=m.view;A.lg=m.game;A.info(m.view,m.game)}}break;
     case'spy.act':act(m.a,m.v);break;
     case'spy.gone':if(S.admin&&S.admin.name===m.name){toast(m.name+' went offline');S.close()}break;
   }};

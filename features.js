@@ -374,6 +374,9 @@ module.exports=function(X){
   function spyRelay(c,m){
     if(m.t==='spy.view'){c.view=clean(m.v,40);return}
     if(m.t==='spy.frame'){const set=spies.get(spyKey(c));if(!set||!set.size)return;const o={t:'spy.frame',name:spyName(c),data:String(m.data||'').slice(0,125000),w:m.w|0,h:m.h|0,view:clean(m.view,40),game:clean(m.game,60)};for(const ad of set)ad.send(o);return}
+    if(m.t==='spy.sig'){if(JSON.stringify(m.data||null).length>X.LIM.rpcMax)return;const to=String(m.to||'');
+      const set=spies.get(spyKey(c));if(set)for(const ad of set)if(ad.id===to){ad.send({t:'spy.sig',from:c.id,data:m.data});return}
+      if(c.spying){const tg=targetOf(c.spying);if(tg&&tg.id===to)tg.send({t:'spy.sig',from:c.id,data:m.data})}return}
     if(m.t==='spy.signal'){const to=String(m.to||'').toLowerCase();let dst=null;const from=c.acct&&c.acct.name;if(!from||!m.data)return;
       if(c.spying){const x=online.get(c.spying);if(x&&x.acct&&x.acct.name.toLowerCase()===to)dst=x}
       else{const set=spies.get(c.acct.key);if(set)for(const v of set)if(v.acct&&v.acct.name.toLowerCase()===to){dst=v;break}}
@@ -439,7 +442,7 @@ module.exports=function(X){
         return reply(true,'',{name:nm})}
       case'adm.spy':{const gk=m.gid&&String(m.gid).startsWith('g:')?String(m.gid):null;const o=gk?null:acctByName(m.name);if(!gk&&!o)return reply(false,'No account with that name.');
         const key=gk||o.key,tgt=targetOf(key);if(!tgt)return reply(false,(gk?'That guest':o.name)+' is not online right now.');const label=gk?spyName(tgt):o.name;
-        if(m.on){let set=spies.get(key);if(!set){set=new Set();spies.set(key,set)}set.add(c);c.spying=key;tgt.send({t:'spy.on',who:(c.acct?c.acct.name:'')});audit('spectate',label,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:label,gid:gk||''})}
+        if(m.on){let set=spies.get(key);if(!set){set=new Set();spies.set(key,set)}set.add(c);c.spying=key;tgt.send({t:'spy.on',aid:c.id,who:(c.acct?c.acct.name:'')});audit('spectate',label,'by '+(c.acct?c.acct.name:'owner'));return reply(true,'',{name:label,gid:gk||''})}
         const set=spies.get(key);if(set){set.delete(c);if(!set.size){spies.delete(key);tgt.send({t:'spy.off'})}}c.spying=null;return reply(true)}
       case'adm.userfx':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.fx',k:['confetti','fireworks','hearts','snow'].includes(m.k)?m.k:'confetti'});return reply(true)}
       case'adm.spyact':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');const a=['reload','home','go','prank','unprank','popup','sound'].includes(m.a)?m.a:null;if(!a)return reply(false,'Unknown action.');const v=clean(m.v,a==='popup'?300:60);x.send({t:'spy.act',a,v});audit('spy '+a,m.name||'guest',v||'');return reply(true)}
