@@ -161,8 +161,13 @@ const open=r=>!r.priv&&!r.locked&&r.members.size<r.max;
 const stripPort=ip=>{ip=String(ip||'').trim();let m=/^\[([^\]]+)\](?::\d+)?$/.exec(ip);if(m)return m[1];m=/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(ip);if(m)return m[1];return ip.replace(/^::ffff:/,'')};
 const clientIp=req=>{const f=TRUST&&req.headers['x-forwarded-for'];return stripPort(f?String(f).split(',')[0]:req.socket.remoteAddress)};
 const today=()=>new Date().toISOString().slice(0,10);
-const tokLog=new Map();function tokenOk(ip){const now=Date.now(),l=(tokLog.get(ip)||[]).filter(t=>now-t<60000);if(l.length>=300){tokLog.set(ip,l);return false}l.push(now);tokLog.set(ip,l);return true}
-setInterval(()=>{const now=Date.now();for(const M of [authLog,tokLog])for(const [k,l] of M)if(!l.length||now-l[l.length-1]>60000)M.delete(k)},300000).unref();
+const tokLog=new Map(),loginFails=new Map(),probes=new Map();
+function staffAlert(text){for(const x of online.values())if(x.acct&&isStaffAcct(x.acct))x.send({t:'nt',kind:'info',text})}
+function staffProbe(c,what){const k=c.acct?'a:'+c.acct.key:'c:'+c.id,now=Date.now(),l=(probes.get(k)||[]).filter(t=>now-t<600000);l.push(now);probes.set(k,l);
+  const prev=curActor;curActor='security';audit('blocked staff command',c.acct?c.acct.name:'guest '+c.id,String(what).slice(0,40)+' from '+c.ip);curActor=prev;
+  if(l.length===3)staffAlert((c.acct?c.acct.name:'A guest')+' is trying to use admin tools.');
+  if(l.length>=5){c.send({t:'kicked',reason:'Disconnected.'});c.kill(1008,'staff probe')}}function tokenOk(ip){const now=Date.now(),l=(tokLog.get(ip)||[]).filter(t=>now-t<60000);if(l.length>=300){tokLog.set(ip,l);return false}l.push(now);tokLog.set(ip,l);return true}
+setInterval(()=>{const now=Date.now();for(const M of [authLog,tokLog])for(const [k,l] of M)if(!l.length||now-l[l.length-1]>60000)M.delete(k);for(const [k,v] of loginFails)if(v.until<now&&!v.n)loginFails.delete(k);for(const [k,l] of probes)if(!l.length||now-l[l.length-1]>600000)probes.delete(k)},300000).unref();
 function authOk(ip){const now=Date.now(),l=(authLog.get(ip)||[]).filter(t=>now-t<60000);if(l.length>=LIM.authPerMin){authLog.set(ip,l);return false}l.push(now);authLog.set(ip,l);return true}
 const pwHash=(p,salt)=>new Promise((res,rej)=>crypto.scrypt(p,salt,32,{N:16384,r:8,p:1,maxmem:64*1024*1024},(e,k)=>e?rej(e):res(k)));
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
@@ -399,9 +404,12 @@ async function authMsg(c,m){
   }
   if(m.t==='auth.login'){
     const a=u.includes('@')?db.accounts[emailIndex.get(key(u))]:db.accounts[key(u)];if(!a)return fail('Wrong username or password.');
-    if(a.lock>Date.now())return fail('Too many wrong passwords. Try again in a few minutes.');
+    const lk=a.key+'|'+c.ip,lf=loginFails.get(lk)||{n:0,until:0};if(lf.until>Date.now())return fail('Too many wrong passwords. Try again in a few minutes.');
     const h=await pwHash(p,Buffer.from(a.salt,'hex')),good=crypto.timingSafeEqual(h,Buffer.from(a.hash,'hex'));
-    if(!good){if(++a.fails>=5){a.lock=Date.now()+5*60000;a.fails=0}touch();return fail('Wrong username or password.')}
+    if(!good){lf.n++;if(lf.n>=5){lf.until=Date.now()+15*60000;lf.n=0}loginFails.set(lk,lf);
+      if(isStaffAcct(a)){const prev=curActor;curActor='security';audit('wrong password on staff account',a.name,'from '+c.ip+(lf.until>Date.now()?' (locked 15 min for that address)':''));curActor=prev;staffAlert('Someone typed a wrong password for the staff account '+a.name+'.')}
+      return fail('Wrong username or password.')}
+    loginFails.delete(lk);
     if(a.dev&&db.devBan[a.dev]&&!isStaffAcct(a))return fail('This device is blocked from Excalibur.');
     if(maintOn()&&!isStaffAcct(a))return fail('MAINT');
     const ldev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';if(ldev&&!a.dev)a.dev=ldev;
@@ -815,7 +823,7 @@ function endPoll(){if(!poll)return;const p=poll;poll=null;clearTimeout(p.timer);
   const eff=w==='a'?p.effA:w==='b'?p.effB:null;if(eff)for(const x of conns.values())x.send({t:'user.fx',fx:{...eff,by:'poll'}})}
 function pollCountsOf(p){let a=0,b=0;for(const x of p.votes.values())x==='a'?a++:b++;return{a,b}}
 function adminMsg(c,m){
-  const lvl=staffLevel(c);if(!lvl){if(m.t!=='admin.eventend')acFlag(c,'staff command','sent '+clean(m.t,30)+' without being staff');return}
+  const lvl=staffLevel(c);if(!lvl){if(m.t!=='admin.eventend'){acFlag(c,'staff command','sent '+clean(m.t,30)+' without being staff');staffProbe(c,m.t)}return}
   curActor=c.acct.name;
   const ok=x=>c.send({t:'admin.res',req:m.req,ok:true,...x}),no=e=>c.send({t:'admin.res',req:m.req,ok:false,err:e});
   const acct=()=>db.accounts[key(m.name)]||null,notOwner=a=>a.key!==OWNER_KEY;
@@ -1142,7 +1150,7 @@ function serveLib(req,res,p){
     if(nestFile&&nestFile.startsWith(LIB+path.sep))return fs.stat(nestFile,(e2,st2)=>{if(e2){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found')}serve(nestFile,st2)});
     res.writeHead(404,{'Content-Type':'text/plain'});res.end('not found')});
   return true}
-const secure=res=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer')};
+const secure=res=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Strict-Transport-Security','max-age=31536000');res.setHeader('X-Permitted-Cross-Domain-Policies','none')};
 const server=http.createServer((req,res)=>{
   secure(res);const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/manifest.webmanifest'){res.writeHead(200,{'Content-Type':'application/manifest+json','Cache-Control':'public, max-age=3600'});return res.end(JSON.stringify({name:'Excalibur',short_name:'Excalibur',start_url:'/',scope:'/',display:'standalone',background_color:'#020B22',theme_color:'#020B22',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png'},{src:'/icon-512.png',sizes:'512x512',type:'image/png'}]}))}
@@ -1157,9 +1165,10 @@ const server=http.createServer((req,res)=>{
   if(['/favicon.ico','/apple-touch-icon.png','/icon-192.png','/icon-512.png'].includes(p)){const up=db.site&&db.site.appIcon;if(up&&up.data){res.writeHead(200,{'Content-Type':up.mime,'Cache-Control':'no-cache'});return res.end(Buffer.from(up.data,'base64'))}const f=path.join(__dirname,'appicon',p==='/favicon.ico'?'favicon.ico':p.slice(1));return fs.stat(f,(e,st)=>{if(e){res.writeHead(404);return res.end()}sendFile(req,res,f,st)})}
   if(FX&&FX.http(req,res,p))return;
   if((req.method==='GET'||req.method==='HEAD')&&serveLib(req,res,p))return;
-  if(p.startsWith('/admin/')&&ADMIN){
+  if(p.startsWith('/admin/')&&ADMIN.length>=24){
+    const ip=clientIp(req);if(!authOk(ip)){res.writeHead(429);return res.end('slow down')}
     const tok=u.searchParams.get('token')||'',a=Buffer.from(tok),b=Buffer.from(ADMIN);
-    if(a.length!==b.length||!crypto.timingSafeEqual(a,b)){res.writeHead(403);return res.end('no')}
+    if(a.length!==b.length||!crypto.timingSafeEqual(a,b)){const prev=curActor;curActor='security';audit('wrong admin token','/admin',ip);curActor=prev;res.writeHead(403);return res.end('no')}
     if(p==='/admin/status'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({connections:conns.size,accounts:Object.keys(db.accounts).length,online:[...online.keys()],rooms:[...rooms.values()].map(r=>({id:r.id,name:r.name,kind:r.kind,priv:r.priv,master:r.master&&r.master.id,players:[...r.members].map(c=>({id:c.id,name:c.p&&c.p.name,acct:!!c.acct,ip:c.ip}))}))},null,1))}
     if(p==='/admin/reports'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(db.reports.filter(r=>u.searchParams.get('all')==='1'||r.open).slice(-100).reverse()))}
     if(p==='/admin/report'&&req.method==='POST'){
@@ -1173,7 +1182,7 @@ const server=http.createServer((req,res)=>{
     if(p==='/admin/kick'&&req.method==='POST'){const c=conns.get(u.searchParams.get('id')||'');if(!c){res.writeHead(404);return res.end('none')}bans.set(c.ip,Date.now()+LIM.banMs);c.kill(1008,'removed');res.writeHead(200);return res.end('kicked')}
     if(p==='/admin/mute'&&req.method==='POST'){const a=db.accounts[key(u.searchParams.get('name'))];if(!a){res.writeHead(404);return res.end('none')}a.muted=Date.now()+Math.max(0,+u.searchParams.get('minutes')||10)*60000;touch();res.writeHead(200);return res.end('muted')}
   }
-  if(p==='/admin'&&ADMIN){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(ADMIN_PAGE)}
+  if(p==='/admin'&&ADMIN.length>=24){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(ADMIN_PAGE)}
   if(p==='/'||p==='/index.html'){
     const tries=[path.join(PUB,'index.html'),path.join(__dirname,'index.html'),path.join(__dirname,'ExcaliburV2.html')];
     const next=i=>{if(i>=tries.length){res.writeHead(500,{'Content-Type':'text/plain'});return res.end('The game file was not found. Put index.html inside a folder named public next to server.js (or next to server.js itself).')}
@@ -1203,6 +1212,6 @@ server.on('upgrade',(req,socket)=>{
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
 process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));
-loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
+loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
 const stop=()=>{for(const c of conns.values())c.kill(1001,'restarting');dirty=true;Promise.race([flush(),new Promise(r=>setTimeout(r,2500))]).then(()=>process.exit(0))};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);
