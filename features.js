@@ -585,7 +585,7 @@ module.exports=function(X){
   const svgEsc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   function http(req,res,p){
     const u=new URL(req.url,'http://x');
-    if(p==='/xbridge.js'){fs.readFile(path.join(__dirname,'xbridge.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300'});res.end(d)});return true}
+    if(p==='/xbridge.js'){fs.readFile(path.join(__dirname,'xbridge.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*','Cross-Origin-Resource-Policy':'cross-origin'});res.end(d)});return true}
     if(p==='/place.bin'){res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Length':board.length});res.end(Buffer.from(board));return true}
     if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){const f=p.slice(7);if(!/^[a-z0-9_]{4,40}\.(webm|mp4|mov|jpg|png|gif|webp|mp3|wav|ogg|m4a|aac|oga)$/.test(f)){res.writeHead(404);res.end();return true}
       const file=path.join(MEDIA,f);fs.stat(file,(e,st)=>{if(e){res.writeHead(404,{'Cache-Control':'max-age=60'});return res.end()}X.sendFile(req,res,file,st)});return true}
