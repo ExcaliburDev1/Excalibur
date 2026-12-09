@@ -37,8 +37,8 @@ async function refreshIce(){
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:16},royale:{label:'Battle Royale',max:50},bedwars:{label:'Bed Wars',max:8},racing:{label:'Kart Racing',max:8},gungame:{label:'Gun Game',max:16},hideseek:{label:'Hide and Seek',max:16},event:{label:'Wheel of Fortune',max:40}};
 const GCH=['general','lfg','casino'];
-const LIM={maxPayload:131072,rpcMax:24000,perIp:+process.env.PER_IP||8,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
-  accounts:5000,authPerMin:+process.env.AUTH_PER_MIN||10,giftMax:5000,giftDay:5000,tokenDays:30,startCoinsMax:20000};
+const LIM={maxPayload:131072,rpcMax:24000,perIp:+process.env.PER_IP||60,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
+  accounts:5000,authPerMin:+process.env.AUTH_PER_MIN||30,giftMax:5000,giftDay:5000,tokenDays:30,startCoinsMax:20000};
 const BAD=['fuck','shit','bitch','asshole','cunt','nigg','fag'];
 const RESERVED=new Set(['admin','administrator','moderator','mod','system','server','excalibur','support','staff','guest','null','undefined']);
 const OWNER_NAME=((process.env.OWNER_USERNAME||'Owner').trim().replace(/[^A-Za-z0-9_]/g,'')||'Owner'),OWNER_KEY=OWNER_NAME.toLowerCase(),OWNER_PW=process.env.OWNER_PASSWORD||'';
@@ -158,8 +158,11 @@ const profile0=(c,p)=>({id:c.id,name:c.acct?c.acct.name:sName(p&&p.name),acct:!!
   pt:c.party?sha('pt:'+c.party).slice(0,8):''});
 const pub=r=>({id:r.id,kind:r.kind,name:r.name,max:r.max,priv:false,count:r.members.size});
 const open=r=>!r.priv&&!r.locked&&r.members.size<r.max;
-const clientIp=req=>{const f=TRUST&&req.headers['x-forwarded-for'];return f?String(f).split(',')[0].trim():req.socket.remoteAddress};
+const stripPort=ip=>{ip=String(ip||'').trim();let m=/^\[([^\]]+)\](?::\d+)?$/.exec(ip);if(m)return m[1];m=/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(ip);if(m)return m[1];return ip.replace(/^::ffff:/,'')};
+const clientIp=req=>{const f=TRUST&&req.headers['x-forwarded-for'];return stripPort(f?String(f).split(',')[0]:req.socket.remoteAddress)};
 const today=()=>new Date().toISOString().slice(0,10);
+const tokLog=new Map();function tokenOk(ip){const now=Date.now(),l=(tokLog.get(ip)||[]).filter(t=>now-t<60000);if(l.length>=300){tokLog.set(ip,l);return false}l.push(now);tokLog.set(ip,l);return true}
+setInterval(()=>{const now=Date.now();for(const M of [authLog,tokLog])for(const [k,l] of M)if(!l.length||now-l[l.length-1]>60000)M.delete(k)},300000).unref();
 function authOk(ip){const now=Date.now(),l=(authLog.get(ip)||[]).filter(t=>now-t<60000);if(l.length>=LIM.authPerMin){authLog.set(ip,l);return false}l.push(now);authLog.set(ip,l);return true}
 const pwHash=(p,salt)=>new Promise((res,rej)=>crypto.scrypt(p,salt,32,{N:16384,r:8,p:1,maxmem:64*1024*1024},(e,k)=>e?rej(e):res(k)));
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
@@ -353,7 +356,7 @@ async function authMsg(c,m){
   const fail=e=>c.send({t:'auth.err',req:m.req,err:e});
   if(m.t==='auth.logout'){const a=c.acct;if(a){for(const h in db.tokens)if(db.tokens[h].k===a.key&&m.token&&h===sha(String(m.token)))delete db.tokens[h];touch()}unbind(c);return c.send({t:'auth.out'})}
   if(m.t==='auth.token'){
-    if(!authOk(c.ip))return fail('Too many attempts. Wait a minute.');
+    if(!tokenOk(c.ip))return fail('Too many attempts. Wait a minute.');
     const r=db.tokens[sha(String(m.token||''))];if(!r||r.exp<Date.now())return fail('Please sign in again.');
     const a=db.accounts[r.k];if(!a)return fail('Please sign in again.');
     if(a.dev&&db.devBan[a.dev]&&!isStaffAcct(a))return fail('This device is blocked from Excalibur.');

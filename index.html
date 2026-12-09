@@ -2990,7 +2990,7 @@ const NET=(()=>{
     if(!serverUrl||custom){readyRes();return}
     let opened=false,sock;connecting=true;
     try{sock=new WebSocket(serverUrl)}catch(e){connecting=false;readyRes();return}
-    ws=sock;const to=setTimeout(()=>{if(!opened){try{sock.close()}catch(e){}}},3500);
+    ws=sock;const to=setTimeout(()=>{if(!opened){try{sock.close()}catch(e){}}},8000);
     sock.onopen=()=>{opened=true;clearTimeout(to)};
     sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
@@ -2999,9 +2999,10 @@ const NET=(()=>{
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
     sock.onclose=()=>{clearTimeout(to);const was=online;online=false;connecting=false;if(ws===sock)ws=null;readyRes();if(was){for(const s of sessions)s.connLost();ACC.onClose()}
-      clearTimeout(rtimer);rtimer=setTimeout(connect,Math.min(30000,2000*(++retry)))};
+      clearTimeout(rtimer);rtimer=setTimeout(connect,Math.min(30000,1500*(++retry))+Math.random()*1500)};
     sock.onerror=()=>{};
   }
+  const kick=()=>{if(!online&&!connecting&&serverUrl&&!custom){clearTimeout(rtimer);retry=0;connect()}};addEventListener('online',kick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});addEventListener('pageshow',kick);
   openLocal();serverUrl=resolveUrl();connect();
   return{get id(){return id},pending:null,KINDS,list,byCode,make,join,joinCode,joinFriend,fail,quick,ask,receive,ready,refresh:()=>send({t:'who'}),
     online:()=>online,ice:()=>ice,sendRaw:o=>{INTEG.guard('NET.sendRaw');if(online&&ws&&ws.readyState===1)ws.send(JSON.stringify(o))},
