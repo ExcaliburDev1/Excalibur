@@ -171,7 +171,7 @@ const hCode=(c,salt)=>sha(c+':'+salt);
 const timingEq=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
 const userView=a=>({disg:disgOf(a)||null,rew:rewView(a),ban:a.ban>Date.now()?a.ban:0,banInfo:banView(a),name:a.name,coins:a.coins,xp:a.xp,owned:a.owned,games:a.games||[],eq:a.eq,created:a.created,owner:a.key===OWNER_KEY&&OWNER_PW.length>=12,admin:(RANKS[staffOf(a)]||0)>=1,staff:staffOf(a),lvl:RANKS[staffOf(a)]||0,canGive:(RANKS[staffOf(a)]||0)>=1,canConfig:(RANKS[staffOf(a)]||0)>=2,email:maskEmail(a.email),emailVerified:!!a.emailVerified,mail:mailMode!=='off',title:a.title||'',titles:a.titles||[],refCode:(a.ref&&a.ref.code)||''});
 const revokeTokens=a=>{for(const h in db.tokens)if(db.tokens[h].k===a.key)delete db.tokens[h]};
-const kickAccount=(a,reason)=>{const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason});oc.kill(1000,'signed out')}};
+const kickAccount=(a,reason)=>{for(const oc of allOf(a.key)){oc.send({t:'kicked',reason});oc.kill(1000,'signed out')}};
 function ledger(a,text){a.ledger.push({t:Date.now(),text});if(a.ledger.length>50)a.ledger.shift()}
 
 function frame(op,payload){
@@ -257,7 +257,10 @@ function enter(c,room,p,req){
   return true;
 }
 
-function unbind(c){const a=c.acct;if(!a)return;try{callLeave(c)}catch(e){}c.acct=null;if(online.get(a.key)===c){online.delete(a.key);presence(a.key);ccuBump()}}
+const twins=new Map();
+const allOf=k=>{const out=[];const p=online.get(k);if(p)out.push(p);const t=twins.get(k);if(t)for(const x of t)if(x.alive&&x.acct&&x.acct.key===k&&x!==p)out.push(x);return out};
+function unbind(c){const a=c.acct;if(!a)return;try{callLeave(c)}catch(e){}c.acct=null;const t=twins.get(a.key);if(t){t.delete(c);if(!t.size)twins.delete(a.key)}
+  if(online.get(a.key)===c){online.delete(a.key);let next=null;if(t)for(const x of t)if(x.alive&&x.acct===a){next=x;break}if(next){t.delete(next);if(!t.size)twins.delete(a.key);online.set(a.key,next)}else{presence(a.key);ccuBump()}}}
 function banLeft(ms){const m=Math.max(1,Math.ceil(ms/60000));if(m<60)return m+' minute'+(m===1?'':'s');const h=Math.floor(m/60),r=m%60;if(h<48)return h+'h'+(r?' '+r+'m':'');return Math.ceil(h/24)+' days'}
 const BAN_CATS=['Cheating','Harassment','Inappropriate language','Scamming','Spam','Ban evasion','Other'],PERM=8.64e15;
 const BANWORD_REASON="Your account has been flagged, and you have been device banned because you're account is suspected to be owned by a banned user. If you believe this is a mistake, you can submit an appeal.";
@@ -266,7 +269,7 @@ const banView=a=>a.ban>Date.now()?{until:a.ban,perm:a.ban>=PERM,cat:a.banCat||'O
 function applyBan(a,until,cat,reason){a.ban=until>Date.now()?until:0;
   if(a.ban){a.banCat=BAN_CATS.includes(cat)?cat:(a.banCat&&cat==null?a.banCat:'Other');if(reason!=null)a.banReason=clean(reason,300)||BAN_DEFAULT;else if(!a.banReason)a.banReason=BAN_DEFAULT}
   else{a.banCat='';a.banReason='';if(a.appeal&&a.appeal.status==='open')a.appeal.status='lifted'}
-  touch();const c=online.get(a.key);if(c){if(a.ban&&c.room)leaveRoom(c);if(a.ban&&c.party)partyLeave(c);c.send({t:'user.ban',ban:a.ban,info:banView(a)})}}
+  touch();for(const c of allOf(a.key)){if(a.ban&&c.room)leaveRoom(c);if(a.ban&&c.party)partyLeave(c);c.send({t:'user.ban',ban:a.ban,info:banView(a)})}}
 function appealMsg(c,m){const a=c.acct,reply=(ok,err)=>c.send({t:'appeal.res',req:m.req,ok,err,info:a?banView(a):null});
   if(!a||!(a.ban>Date.now()))return reply(false,'You are not banned.');
   const text=clean(m.text,800);if(text.length<5)return reply(false,'Write a little more about why the ban should be lifted.');
@@ -339,7 +342,7 @@ function ccuNow(){return{n:online.size,c:conns.size}}
 function ccuBump(){if(ccuT)return;ccuT=setTimeout(()=>{ccuT=0;const {n,c}=ccuNow();if(n===ccuLast&&c===ccuLastC)return;ccuLast=n;ccuLastC=c;const o={t:'site.ccu',n,c};for(const x of conns.values())x.send(o)},400)}
 function bind(c,a,req,token){
   unbind(c);const old=online.get(a.key);
-  if(old&&old!==c){old.send({t:'kicked',reason:'You signed in from another place.'});old.acct=null;online.delete(a.key);old.kill(1000,'signed in elsewhere')}
+  if(old&&old!==c&&old.alive){let t=twins.get(a.key);if(!t){t=new Set();twins.set(a.key,t)}t.add(old);for(const x of allOf(a.key))x.send({t:'nt',kind:'info',text:'Your account was just signed in on another device.'})}
   c.acct=a;online.set(a.key,c);a.seen=Date.now();
   const o={t:'auth.ok',req,user:userView(a),friends:friendList(a),ledger:a.ledger.slice(-20)};if(token)o.token=token;
   c.send(o);presence(a.key);ccuBump();try{gcSendList(c);callsFor(c);if(FX)FX.onAuth(c)}catch(e){}
@@ -788,7 +791,7 @@ function staffOf(a){if(!a)return'';if(a.key===OWNER_KEY&&OWNER_PW.length>=12)ret
 const staffLevel=c=>!c.acct?0:(RANKS[staffOf(c.acct)]||0);
 let curActor='';
 function audit(action,target,detail){db.audit.push({t:Date.now(),a:action,x:String(target||''),d:String(detail||''),by:curActor});if(db.audit.length>300)db.audit.splice(0,db.audit.length-300);touch()}
-const pushTo=(a,o)=>{const c=online.get(a.key);if(c)c.send(o)};
+const pushTo=(a,o)=>{for(const c of allOf(a.key))c.send(o)};
 const ipbanList=()=>Object.entries(db.ipbans).map(([ip,v])=>({ip,until:v===true?0:v,perm:v===true})).slice(0,300);
 const devbanList=()=>Object.keys(db.devBan).map(dev=>({dev,accts:(db.devices[dev]||[]).map(k=>(db.accounts[k]||{}).name).filter(Boolean)})).slice(0,300);
 const parties=new Map();
@@ -881,7 +884,7 @@ function adminMsg(c,m){
         .map(a=>({name:a.name,coins:a.coins|0,xp:a.xp|0,staff:staffOf(a),online:onKeys.has(a.key),ban:a.ban>now?a.ban:0,perm:a.ban>=PERM,flagged:a.flagged?a.flagged.why:'',created:a.created,seen:a.seen||0}));
       return ok({online:on,all,total:Object.keys(db.accounts).length,ccu:ccuNow()})}
     case'admin.unflag':{const a=acct();if(!a)return no('No account with that name.');a.flagged=null;audit('clear flag',a.name,'');touch();return ok({})}
-    case'admin.signout':{const a=acct();if(!a)return no('No account with that name.');if(guard(a))return;revokeTokens(a);const oc=online.get(a.key);if(oc){oc.send({t:'kicked',reason:'You were signed out by staff.'});oc.kill(1000,'signed out')}audit('force sign-out',a.name,'');touch();return ok({})}
+    case'admin.signout':{const a=acct();if(!a)return no('No account with that name.');if(guard(a))return;revokeTokens(a);for(const oc of allOf(a.key)){oc.send({t:'kicked',reason:'You were signed out by staff.'});oc.kill(1000,'signed out')}audit('force sign-out',a.name,'');touch();return ok({})}
     case'admin.setxp':{if(ownerOnly())return;const a=acct();if(!a)return no('No account with that name.');const amt=Math.floor(+m.xp);if(!Number.isFinite(amt)||amt<0||amt>1e7)return no('XP must be 0 to 10,000,000.');a.xp=amt;a.lastSync=Date.now();audit('set xp',a.name,String(amt));touch();pushTo(a,{t:'acct.push',xp:a.xp});return ok({xp:a.xp})}
     case'admin.title':{const a=acct();if(!a)return no('No account with that name.');if(!Array.isArray(a.titles))a.titles=[];const tt=clean(m.title,24);if(!tt)return no('Type a title.');
       if(m.remove){a.titles=a.titles.filter(x=>x!==tt);if(a.title===tt)a.title=''}else if(!a.titles.includes(tt))a.titles.push(tt);
