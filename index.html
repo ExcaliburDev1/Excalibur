@@ -681,10 +681,6 @@ body.x-home .xmain,body.x-full .xmain{padding:0}
 .versm{width:26px;height:26px;display:block}
 @media (max-width:820px){.verpage{height:calc(100vh - var(--topbar) - 120px)}.vermsg{max-width:92%}}
 @media (prefers-reduced-motion:reduce){.verball,.verpage.mad .verball{animation:none}}
-.verpage.mad .verbub{background:#3a1410;color:#ffd9d2}
-.verpage.mad .vermsg.me .verbub{background:var(--gold);color:var(--gold-ink)}
-.verpage.mad .verball{animation:vershake .5s linear infinite}
-@keyframes vershake{25%{transform:translate(2px,-1px) rotate(-3deg)}75%{transform:translate(-2px,1px) rotate(3deg)}}
 .vercol{display:flex;flex-direction:column;gap:4px;min-width:0}
 .vermsg.me .vercol{align-items:flex-end}
 .verthought{align-self:flex-start;background:none;border:0;padding:0 4px;color:var(--mist);font:600 12px var(--ui)}
@@ -692,6 +688,24 @@ button.verthought{cursor:pointer;text-decoration:underline dotted}
 .verthink{padding:8px 12px;border-left:2px solid var(--hair2);color:var(--mist);font:500 13px/1.45 var(--ui);white-space:pre-wrap;max-height:220px;overflow:auto}
 .verbub.think{color:var(--mist);animation:none}
 .vdots{display:inline-block;min-width:1.4em;text-align:left}
+.vmd p{margin:0 0 8px}.vmd p:last-child{margin-bottom:0}.vmd h4{margin:8px 0 6px;font:800 15px var(--ui)}.vmd ul,.vmd ol{margin:4px 0 8px;padding-left:20px}.vmd li{margin:2px 0}
+.vmd strong{font-weight:800}.vmd a{color:var(--gold)}.vic{background:rgba(255,255,255,.1);border-radius:5px;padding:1px 5px;font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.vcode{margin:8px 0;border:1px solid var(--hair2);border-radius:10px;overflow:hidden;background:#0d0d10;white-space:normal}
+.vch{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:rgba(255,255,255,.05);font:700 12px var(--ui);color:var(--mist)}
+.vch button{background:rgba(255,255,255,.08);color:var(--frost);border:0;border-radius:6px;padding:3px 9px;font:700 12px var(--ui);cursor:pointer}
+.vcode pre{margin:0;padding:10px 12px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;color:#e6e6ea}
+.hl-k{color:#ff7ab2}.hl-s{color:#9be38f}.hl-c{color:#7a7f8c;font-style:italic}.hl-n{color:#ffb86b}.hl-f{color:#7cc7ff}.hl-t{color:#f8d36b}
+.vernote{margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);font:600 12px var(--ui);color:var(--mist)}
+.vfab{position:fixed;right:16px;bottom:16px;z-index:9700;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.vfab[hidden]{display:none}
+.vfab>*{pointer-events:auto}
+.vfball{width:56px;height:56px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));transition:transform .15s}
+.vfball:hover{transform:scale(1.06)}.vfball svg{width:100%;height:100%;display:block}
+.vfbub{position:relative;max-width:min(340px,86vw);max-height:50vh;overflow:auto;background:#1d1d22;border:1px solid var(--hair2);border-radius:16px 16px 4px 16px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.vfbub .verbub{background:none;padding:0 18px 0 0}.vfbub .vercol{gap:4px}
+.vfx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mist);font:700 18px var(--ui);cursor:pointer}
+.vfask{display:flex;gap:6px;width:min(340px,86vw)}.vfask input{flex:1;min-width:0;height:42px;border-radius:12px;background:#18181b;color:var(--frost);border:1px solid var(--hair2);padding:0 12px;font:500 15px var(--ui)}
+@media (max-width:820px){.vfab{bottom:calc(76px + env(safe-area-inset-bottom));right:12px}body.in-game .vfab{bottom:12px}.vfball{width:48px;height:48px}}
 .rwgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;align-items:start;margin-top:6px}
 .rwgrid>.panel,.rwslot>.panel{max-width:none;margin:0}
 .rwgrid .achp{grid-column:1/-1}
@@ -2861,47 +2875,116 @@ function renderRewards(v){
     p4.append(road);s4.replaceChildren(p4);REW.badge()};
   draw();
 }
+const VMD=(()=>{
+  const KW=new Set('abstract and as async await break case catch class const continue def default del delete do elif else enum except export extends false final finally fn for from func function go if impl import in instanceof interface is lambda let loop match mod mut new nil none None not null or package pass private protected pub public raise return self static struct super switch this throw throws true True False try type typeof use var void while with yield print println console'.split(' '));
+  const RE=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*|<!--[\s\S]*?-->)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|(<\/?[A-Za-z][\w-]*|\/?>)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)/g;
+  function hl(code,lang){const f=document.createDocumentFragment();const hashC=/^(py|python|sh|bash|shell|rb|ruby|yaml|yml|toml|r|ps1|powershell|perl)$/i.test(lang||'');let i=0,m;RE.lastIndex=0;
+    const add=(t,c)=>{if(!t)return;if(!c){f.append(document.createTextNode(t));return}const sp=document.createElement('span');sp.className='hl-'+c;sp.textContent=t;f.append(sp)};
+    while((m=RE.exec(code))){add(code.slice(i,m.index));let c='';if(m[1]){c=m[1][0]==='#'&&!hashC?'':'c';if(!c){add(m[1][0]);RE.lastIndex=m.index+1;i=RE.lastIndex;continue}}else if(m[2])c='s';else if(m[3])c='n';else if(m[4])c='t';else if(m[5])c=KW.has(m[5])?'k':'f';else if(m[6])c=KW.has(m[6])?'k':'';add(m[0],c);i=m.index+m[0].length;if(m[0].length===0)RE.lastIndex++}
+    add(code.slice(i));return f}
+  function inline(t,into){const re=/(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_|https?:\/\/[^\s<>"')]+)/g;let i=0,m;
+    while((m=re.exec(t))){if(m.index>i)into.append(document.createTextNode(t.slice(i,m.index)));const x=m[0];let n;
+      if(x.startsWith('**')||x.startsWith('__')){n=document.createElement('strong');n.textContent=x.slice(2,-2)}else if(x[0]==='`'){n=document.createElement('code');n.className='vic';n.textContent=x.slice(1,-1)}
+      else if(/^https?:/.test(x)){n=document.createElement('a');n.href=x;n.target='_blank';n.rel='noopener noreferrer';n.textContent=x}else{n=document.createElement('em');n.textContent=x.slice(1,-1)}into.append(n);i=m.index+x.length}
+    if(i<t.length)into.append(document.createTextNode(t.slice(i)))}
+  function block(text,into){const lines=text.split('\n');let list=null,lt='';const para=[];
+    const flush=()=>{if(!para.length)return;const p=document.createElement('p');para.forEach((l,k)=>{if(k)p.append(document.createElement('br'));inline(l,p)});into.append(p);para.length=0};
+    for(const l of lines){const h=/^(#{1,4})\s+(.*)$/.exec(l),b=/^\s*[-*•]\s+(.*)$/.exec(l),o=/^\s*\d+[.)]\s+(.*)$/.exec(l);
+      if(h){flush();list=null;const e=document.createElement('h4');inline(h[2],e);into.append(e);continue}
+      if(b||o){flush();const want=b?'ul':'ol';if(!list||lt!==want){list=document.createElement(want);lt=want;into.append(list)}const li=document.createElement('li');inline((b||o)[1],li);list.append(li);continue}
+      list=null;if(!l.trim()){flush();continue}para.push(l)}flush()}
+  function render(text){const f=document.createElement('div');f.className='vmd';const re=/```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;let i=0,m;text=String(text||'');
+    while((m=re.exec(text))){block(text.slice(i,m.index),f);const lang=(m[1]||'').trim(),code=m[2].replace(/\n$/,'');const box=document.createElement('div');box.className='vcode';
+      const hd=document.createElement('div');hd.className='vch';const lb=document.createElement('span');lb.textContent=lang||'code';const cp=document.createElement('button');cp.type='button';cp.textContent='Copy';
+      cp.onclick=()=>{const done=()=>{cp.textContent='Copied';setTimeout(()=>cp.textContent='Copy',1500)};try{navigator.clipboard.writeText(code).then(done,()=>{})}catch(e){}};hd.append(lb,cp);
+      const pre=document.createElement('pre'),c=document.createElement('code');c.append(hl(code,lang));pre.append(c);box.append(hd,pre);f.append(box);i=m.index+m[0].length}
+    block(text.slice(i),f);return f}
+  return{render}})();
+const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
+  load(){try{const x=JSON.parse(localStorage.getItem(this.KEY)||'[]');this.hist=Array.isArray(x)?x.slice(-40):[]}catch(e){this.hist=[]}return this.hist},
+  save(){try{localStorage.setItem(this.KEY,JSON.stringify(this.hist.slice(-40)))}catch(e){}},
+  async state(){if(!ACC.name)return null;const r=await XMOD.req({t:'ai.state'});if(r&&r.ok){this.cfg=r;if(!!r.angry!==VERITY_MAD){VERITY_MAD=!!r.angry;VERITY.mood()}}return this.cfg},
+  mood(){try{if(view==='ai')go('ai')}catch(e){}try{VFAB.paint()}catch(e){}},
+  parse(t,think){let x=String(t||'').replace(/\r/g,'').trim();const acts=[],re=/\[\[([a-z_]{2,20})(?::([^\]]{1,120}))?\]\]/gi;let m;while((m=re.exec(x))&&acts.length<12)acts.push({k:m[1].toLowerCase(),v:(m[2]||'').trim()});
+    x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{ok:true,text:x||(acts.length?'On it!':'Hmm, I could not think of an answer. Try asking another way!'),acts,think:think||''}},
+  async direct(q){const cfg=this.cfg;if(!cfg||!cfg.sys||!cfg.url)throw new Error('no config');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+    try{const msgs=[{role:'system',content:cfg.sys+' Current page: '+(view||'home')+'.'+(VERITY.inGame()?' The user is playing '+VERITY.inGame()+'.':'')},...this.hist.slice(-10).map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,800)})),{role:'user',content:q}];
+      const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname}),signal:ac.signal});
+      if(!r.ok)throw new Error('AI '+r.status);const ct=r.headers.get('content-type')||'';
+      if(/json/.test(ct)){const j=await r.json();const mm=j&&j.choices&&j.choices[0]&&j.choices[0].message;const c=mm&&mm.content;if(typeof c!=='string')throw new Error('bad');return this.parse(c,mm.reasoning_content||mm.reasoning||'')}
+      return this.parse(await r.text())}finally{clearTimeout(tm)}},
+  async viaServer(q){const r=await XMOD.req({t:'ai.ask',q,hist:this.hist.slice(-10)},40000);if(r.ok)return{ok:true,text:r.text,acts:r.acts||(r.act?[r.act]:[]),think:'',angry:r.angry};throw new Error(r.code||'busy')},
+  inGame(){try{const w=SPY.gameWin();return w&&w.g?w.g.name:''}catch(e){return''}},
+  async sounds(){const r=await XMOD.req({t:'ai.sounds'});return r&&r.ok?r.list||[]:[]},
+  async playSong(name){const L=await this.sounds();const q=String(name||'').toLowerCase().trim();const it=L.find(x=>x.name.toLowerCase()===q)||L.find(x=>x.name.toLowerCase().replace(/\.[a-z0-9]+$/,'')===q.replace(/\.[a-z0-9]+$/,''))||L.find(x=>x.name.toLowerCase().includes(q));
+    if(!it)return false;this.stopSong();const a=new Audio(it.url);a.volume=.8;this.song=a;a.play().catch(()=>{});return it.name},
+  stopSong(){if(this.song){try{this.song.pause()}catch(e){}this.song=null}},
+  findGame(n){const q=String(n||'').toLowerCase().trim();if(!q)return null;return GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q))||null},
+  async run(acts){const notes=[],sl=ms=>new Promise(z=>setTimeout(z,ms));
+    const key=async(k,ms)=>{const map={Space:[' ','Space',32],Enter:['Enter','Enter',13],ArrowLeft:['ArrowLeft','ArrowLeft',37],ArrowRight:['ArrowRight','ArrowRight',39],ArrowUp:['ArrowUp','ArrowUp',38],ArrowDown:['ArrowDown','ArrowDown',40],Shift:['Shift','ShiftLeft',16],Escape:['Escape','Escape',27]};
+      let e=map[k];if(!e){const ch=String(k||'').slice(0,1);if(!ch)return false;e=[ch.toLowerCase(),'Key'+ch.toUpperCase(),ch.toUpperCase().charCodeAt(0)]}
+      SPY.inject({k:'kd',key:e[0],code:e[1],kc:e[2]});await sl(Math.max(50,Math.min(5000,ms||150)));SPY.inject({k:'ku',key:e[0],code:e[1],kc:e[2]});return true};
+    for(const a of (acts||[]).slice(0,12)){const v=a.v||'';try{
+      if(a.k==='open_game'){const g=this.findGame(v);if(!g){notes.push('I could not find a game called '+v+'.');continue}openGame(g);notes.push('Started '+g.name+'.');await sl(1500)}
+      else if(a.k==='exit_game'){const w=SPY.gameWin();if(w){exitGame(w);notes.push('Closed the game.')}}
+      else if(a.k==='go'){const pg=v.toLowerCase();if(['games','library','watch','friends','chat','place','web','ai','rewards','settings','account'].includes(pg)){const w=SPY.gameWin();if(w)exitGame(w);go(pg);notes.push('Opened '+({games:'Home',friends:'Social',place:'Canvas',ai:'Verity'}[pg]||pg[0].toUpperCase()+pg.slice(1))+'.');await sl(400)}}
+      else if(a.k==='search'){const w=SPY.gameWin();if(w)exitGame(w);const q=$('#q');if(q)q.value=v;go('library');notes.push('Searched for '+v+'.');await sl(400)}
+      else if(a.k==='favorite'){const g=this.findGame(v);if(g){if(!FAV.has(g.id))FAV.toggle(g.id);notes.push('Added '+g.name+' to favourites.')}}
+      else if(a.k==='claim_daily'){if(REW.canDaily()){REW.claimDaily();notes.push('Claimed your daily reward.')}else notes.push('You already claimed today’s reward.')}
+      else if(a.k==='claim_level'){const L=REW.nextLevelClaim();if(L){REW.claimLevel(L);notes.push('Claimed the level '+L+' reward.')}else notes.push('No level reward is ready yet.')}
+      else if(a.k==='open_chest'){if(ACC.name){chestModal();notes.push('Opened your daily chest.')}}
+      else if(a.k==='redeem'){const r=await XMOD.req({t:'site.redeem',code:v});notes.push(r.ok?'Redeemed '+v.toUpperCase()+' for '+(r.coins||0).toLocaleString()+' coins.':(r.err||'That code did not work.'))}
+      else if(a.k==='play_music'){const n=await this.playSong(v);notes.push(n?'Playing '+n+'.':'I could not find '+v+' in the music library.')}
+      else if(a.k==='stop_music'){this.stopSong();notes.push('Stopped the music.')}
+      else if(a.k==='key'){const [k,ms]=v.split(':');if(SPY.gameWin()){await key(k,+ms||200)}}
+      else if(a.k==='click'){const [x,y]=v.split(',').map(Number);if(SPY.gameWin()&&isFinite(x)&&isFinite(y)){const u=Math.max(0,Math.min(1,x)),vv=Math.max(0,Math.min(1,y));SPY.inject({k:'pd',u,v:vv,b:0});await sl(80);SPY.inject({k:'pu',u,v:vv,b:0})}}
+      else if(a.k==='wait'){await sl(Math.max(0,Math.min(10,+v||1))*1000)}
+      else if(a.k==='scroll'){const m=$('#view');if(m)m.scrollBy({top:(v==='up'?-1:1)*Math.round(innerHeight*.7),behavior:'smooth'})}
+      await sl(300)}catch(e){}}
+    return notes},
+  async ask(q,onThink){if(VERITY_MAD){await new Promise(z=>setTimeout(z,700));this.playSong('verity.mp3');return{ok:true,text:'You have 3 days left',acts:[],think:'',secs:1}}
+    const t0=Date.now();if(!this.cfg)await this.state();let r=null,wait=2500,n=0;
+    while(!r&&Date.now()-t0<45000){try{r=n%2===0?await this.direct(q):await this.viaServer(q)}catch(err){if(String(err&&err.message)==='guest')break;await new Promise(z=>setTimeout(z,wait));wait=Math.min(8000,wait+1500)}n++}
+    if(!r)return null;if(r.angry&&!VERITY_MAD){VERITY_MAD=true;VERITY.mood();this.playSong('verity.mp3')}
+    r.secs=Math.max(1,Math.round((Date.now()-t0)/1000));return r}};
+function verityThinking(){const b=el('div','verbub think'),d=el('span','vdots','...');b.append('Thinking',d);const seq=['...','..','.'];let i=0;const iv=setInterval(()=>{if(!b.isConnected){clearInterval(iv);return}i=(i+1)%3;d.textContent=seq[i]},400);b.stop=()=>clearInterval(iv);return b}
+function verityReply(col,tb,r,notes){tb.stop&&tb.stop();const lab=el(r.think?'button':'div','verthought','Thought for '+r.secs+'s');col.insertBefore(lab,tb);
+  if(r.think){const pre=el('div','verthink');pre.textContent=r.think;pre.hidden=true;col.insertBefore(pre,tb);lab.type='button';lab.setAttribute('aria-expanded','false');lab.onclick=()=>{pre.hidden=!pre.hidden;lab.setAttribute('aria-expanded',String(!pre.hidden))}}
+  tb.classList.remove('think');tb.textContent='';tb.append(VMD.render(r.text||''));if(notes&&notes.length){const n=el('div','vernote');n.textContent=notes.join(' ');tb.append(n)}}
 function renderVerity(v){
-  const KEY='verity_chat',load=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.slice(-40):[]}catch(e){return[]}},save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-40)))}catch(e){}};
-  const guest=!ACC.name;let hist=guest?[]:load();const w=el('div','verpage'+(VERITY_MAD?' mad':''));v.append(w);const face=()=>VERITY_MAD?VERITY_ANGRY:VERITY_SVG;
-  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=face();const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to open a game or claim your daily reward.'));head.append(ball,ht);
+  const guest=!ACC.name;if(!guest)VERITY.load();const hist=guest?[]:VERITY.hist;const w=el('div','verpage'+(VERITY_MAD?' mad':''));v.append(w);const face=()=>VERITY_MAD?VERITY_ANGRY:VERITY_SVG;
+  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=face();const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to do things for you: open games, claim rewards, play music and more.'));head.append(ball,ht);
   const log=el('div','verlog');log.setAttribute('aria-live','polite');w.append(head,log);
-  const row=(who)=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const col=el('div','vercol');r.append(col);log.append(r);return col};
-  const bubble=(who,text)=>{const col=row(who);const b=el('div','verbub');b.textContent=text;col.append(b);log.scrollTop=log.scrollHeight;return b};
+  const row=who=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const col=el('div','vercol');r.append(col);log.append(r);return col};
+  const bubble=(who,text,md)=>{const col=row(who);const b=el('div','verbub');if(md)b.append(VMD.render(text));else b.textContent=text;col.append(b);log.scrollTop=log.scrollHeight;return b};
   const greet=VERITY_MAD?'You have 3 days left':guest?"Hey, It's Verity! Please log in before messaging me.":"Hey, It's Verity! Ask me anything!";
-  const draw=()=>{log.innerHTML='';bubble('ai',greet);hist.forEach(x=>bubble(x.r,x.t))};draw();
+  const draw=()=>{log.innerHTML='';bubble('ai',greet);hist.forEach(x=>bubble(x.r,x.t,x.r!=='me'))};draw();
   if(guest){const f=el('div','verform');f.append(ibtn('login','Log in','gold',()=>go('account')));w.append(f);return}
   const form=el('form','verform'),inp=el('textarea','');inp.rows=1;inp.placeholder='Ask Verity anything';inp.setAttribute('aria-label','Message Verity');inp.maxLength=600;
   const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(form);
-  let cfg=null;XMOD.req({t:'ai.state'}).then(r=>{if(!r||!r.ok)return;cfg=r;if(!!r.angry!==VERITY_MAD&&w.isConnected){VERITY_MAD=!!r.angry;go('ai')}});
-  const parse=(t,think)=>{let x=String(t||'').replace(/\r/g,'').trim(),act=null;const m=/\[\[(open_game|go|claim_daily)(?::([^\]]{1,80}))?\]\]/i.exec(x);if(m){act={k:m[1].toLowerCase(),v:(m[2]||'').trim()};x=x.replace(m[0],'').trim()}x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{ok:true,text:x||'Hmm, I could not think of an answer. Try asking another way!',act,think:think||''}};
-  const direct=async q=>{if(!cfg||!cfg.sys||!cfg.url)throw new Error('no config');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
-    try{const msgs=[{role:'system',content:cfg.sys},...hist.slice(-10).map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,600)})),{role:'user',content:q}];
-      const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname}),signal:ac.signal});
-      if(!r.ok)throw new Error('AI '+r.status);const ct=r.headers.get('content-type')||'';
-      if(/json/.test(ct)){const j=await r.json();const mm=j&&j.choices&&j.choices[0]&&j.choices[0].message;const c=mm&&mm.content;if(typeof c!=='string')throw new Error('bad');return parse(c,mm.reasoning_content||mm.reasoning||'')}
-      return parse(await r.text())}finally{clearTimeout(tm)}};
-  const viaServer=async q=>{const r=await XMOD.req({t:'ai.ask',q,hist:hist.slice(-10)},40000);if(r.ok)return r;throw new Error(r.code||'busy')};
-  const act=a=>{if(!a)return'';if(a.k==='go'&&['games','library','watch','friends','place','web','rewards','settings'].includes(a.v)){setTimeout(()=>go(a.v),700);return'Opening '+a.v+'…'}
-    if(a.k==='claim_daily'){try{if(REW.canDaily()){REW.claimDaily();return'Claimed your daily reward!'}return'You already claimed today’s reward.'}catch(e){return''}}
-    if(a.k==='open_game'){const q=String(a.v||'').toLowerCase().trim();if(!q)return'';const g=GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q));if(!g)return'I could not find a game called '+a.v+'.';setTimeout(()=>openGame(g),700);return'Starting '+g.name+'…'}return''};
-  const sleep2=ms=>new Promise(z=>setTimeout(z,ms));let busy=false,lastSend=0;
-  form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||busy)return;
-    if(Date.now()-lastSend<5000){bubble('ai',"You're sending messages too fast!");return}
-    busy=true;lastSend=Date.now();send.disabled=true;inp.value='';bubble('me',q);
-    const col=row('ai'),tb=el('div','verbub think');const dots=el('span','vdots','...');tb.append('Thinking',dots);col.append(tb);log.scrollTop=log.scrollHeight;
-    const seq=['...','..','.'];let di=0;const iv=setInterval(()=>{di=(di+1)%seq.length;dots.textContent=seq[di]},400);const t0=Date.now();
-    let r=null;
-    if(VERITY_MAD){await sleep2(700);r={ok:true,text:'You have 3 days left',angry:true}}
-    else{let wait=2500,n=0;while(!r&&Date.now()-t0<45000){try{r=n%2===0?await direct(q):await viaServer(q)}catch(err){if(String(err&&err.message)==='guest')break;await sleep2(wait);wait=Math.min(8000,wait+1500)}n++}}
-    clearInterval(iv);busy=false;send.disabled=false;
-    if(!r){tb.classList.remove('think');tb.textContent='Please wait a minute before sending more messages.';return}
-    if(!!r.angry!==VERITY_MAD){VERITY_MAD=!!r.angry;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);go('ai');return}
-    const secs=Math.max(1,Math.round((Date.now()-t0)/1000));const lab=el(r.think?'button':'div','verthought','Thought for '+secs+'s');col.insertBefore(lab,tb);
-    if(r.think){const pre=el('div','verthink');pre.textContent=r.think;pre.hidden=true;col.insertBefore(pre,tb);lab.type='button';lab.setAttribute('aria-expanded','false');lab.onclick=()=>{pre.hidden=!pre.hidden;lab.setAttribute('aria-expanded',String(!pre.hidden))}}
-    tb.classList.remove('think');let t=r.text||'';const note=act(r.act);if(note)t+=(t?'\n\n':'')+note;tb.textContent=t;hist.push({r:'me',t:q},{r:'ai',t:r.text||''});save(hist);log.scrollTop=log.scrollHeight};
+  VERITY.state();
+  form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||VERITY.busy)return;
+    if(Date.now()-VERITY.last<5000){bubble('ai',"You're sending messages too fast!");return}
+    VERITY.busy=true;VERITY.last=Date.now();send.disabled=true;inp.value='';bubble('me',q);const col=row('ai'),tb=verityThinking();col.append(tb);log.scrollTop=log.scrollHeight;
+    const r=await VERITY.ask(q);VERITY.busy=false;send.disabled=false;
+    if(!r){tb.stop();tb.classList.remove('think');tb.textContent='Please wait a minute before sending more messages.';return}
+    VERITY.hist.push({r:'me',t:q},{r:'ai',t:r.text||''});VERITY.save();const notes=await VERITY.run(r.acts);if(!tb.isConnected)return;verityReply(col,tb,r,notes);log.scrollTop=log.scrollHeight};
   inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}};
-  clr.onclick=()=>{hist=[];save(hist);draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
+  clr.onclick=()=>{VERITY.hist.length=0;VERITY.save();draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
+const VFAB={el:null,
+  on(){return store.get('verityFab',true)},
+  paint(){if(!this.el)return;this.el.hidden=!this.on()||view==='ai';const f=this.el.querySelector('.vfball');if(f)f.innerHTML=VERITY_MAD?VERITY_ANGRY:VERITY_SVG},
+  init(){if(this.el)return;const d=el('div','vfab');d.innerHTML='<div class="vfbub" hidden></div><form class="vfask" hidden><input maxlength="600" placeholder="Ask Verity…" aria-label="Ask Verity"><button class="btn gold" type="submit">Ask</button></form><button class="vfball" type="button" aria-label="Ask Verity"></button>';
+    document.body.append(d);this.el=d;const ball=d.querySelector('.vfball'),bub=d.querySelector('.vfbub'),form=d.querySelector('.vfask'),inp=form.querySelector('input');
+    const say=(node)=>{bub.innerHTML='';const x=el('button','vfx','×');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>{bub.hidden=true};bub.append(x,node);bub.hidden=false};
+    ball.onclick=()=>{if(!ACC.name){const t=el('div','verbub');t.textContent="Hey, It's Verity! Please log in before messaging me.";say(t);return}const open=form.hidden;form.hidden=!open;if(open){if(bub.hidden&&!bub.dataset.used){const t=el('div','verbub');t.textContent=VERITY_MAD?'You have 3 days left':"Hey, It's Verity! Ask me anything!";say(t)}setTimeout(()=>inp.focus(),30)}};
+    inp.onkeydown=e=>e.stopPropagation();inp.onkeyup=e=>e.stopPropagation();
+    form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||VERITY.busy)return;bub.dataset.used='1';
+      if(Date.now()-VERITY.last<5000){const t=el('div','verbub');t.textContent="You're sending messages too fast!";say(t);return}
+      VERITY.load();VERITY.busy=true;VERITY.last=Date.now();inp.value='';const col=el('div','vercol'),tb=verityThinking();col.append(tb);say(col);
+      const r=await VERITY.ask(q);VERITY.busy=false;if(!r){tb.stop();tb.classList.remove('think');tb.textContent='Please wait a minute before sending more messages.';return}
+      VERITY.hist.push({r:'me',t:q},{r:'ai',t:r.text||''});VERITY.save();const notes=await VERITY.run(r.acts);verityReply(col,tb,r,notes)};
+    this.paint();setInterval(()=>this.paint(),1000)}};
 function xRewardsLayout(v){const g=el('div','rwgrid');const pick=sel=>v.querySelector(sel);
   ['.rwslot.streaks','.chestcard','.questp','.rwslot.levels','.morerew','.redeemp','.achp'].forEach(sel=>{const n=pick(sel);if(n)g.append(n)});
   v.querySelectorAll('.rgrid,.xrewx').forEach(n=>n.remove());const sub=v.querySelector('.sub');if(sub)sub.after(g);else v.append(g)}
@@ -3073,7 +3156,7 @@ const NET=(()=>{
     sock.onerror=()=>{};
   }
   const kick=()=>{if(!online&&!connecting&&serverUrl&&!custom){clearTimeout(rtimer);retry=0;connect()}};addEventListener('online',kick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});addEventListener('pageshow',kick);
-  openLocal();serverUrl=resolveUrl();connect();
+  openLocal();serverUrl=resolveUrl();connect();setTimeout(()=>{try{VFAB.init()}catch(e){}},0);
   return{get id(){return id},pending:null,KINDS,list,byCode,make,join,joinCode,joinFriend,fail,quick,ask,receive,ready,refresh:()=>send({t:'who'}),
     online:()=>online,ice:()=>ice,sendRaw:o=>{INTEG.guard('NET.sendRaw');if(online&&ws&&ws.readyState===1)ws.send(JSON.stringify(o))},
     mode:()=>online?'online':connecting?'connecting':'local',useTransport:t=>{custom=t},sessions:()=>[...sessions],
@@ -3370,11 +3453,6 @@ function admBuild(){
     Items:()=>{const d=el('div'),n=el('input');n.type='number';n.min=1;n.max=40;n.value=8;n.style.width='60px';
       d.append(el('p','note','In the lobby, hold your mouse button: gems and gold chests spawn at the pointer and fly to you.'),row('Hold to spawn',btn('Off',()=>admSend({k:'spawn',v:''})),btn('Diamonds',()=>admSend({k:'spawn',v:'gem'})),btn('Presents',()=>admSend({k:'spawn',v:'gift'})),btn('Both',()=>admSend({k:'spawn',v:'both'}))),
         row('Roaming bots',n,btn('Spawn',()=>admSend({k:'bots',n:Math.max(1,Math.min(40,+n.value||8))})),btn('Remove',()=>admSend({k:'clearbots'}))));return d},
-    Poll:()=>{const d=el('div'),inp=(ph,v)=>{const i=el('input');i.placeholder=ph;i.maxLength=90;i.value=v||'';i.style.cssText='width:100%;margin:3px 0';return i};
-      const q=inp('Question, e.g. What should happen next?'),a=inp('Option A'),b=inp('Option B'),mk=()=>{const s=el('select');ADMEFF.forEach(([v,t])=>{if(v==='jackpot'&&!owner)return;const o=el('option');o.value=v;o.textContent=t;s.append(o)});return s},ea=mk(),eb=mk();
-      const secs=el('select');[['30','30 s'],['60','60 s'],['90','90 s']].forEach(([v,t])=>{const o=el('option');o.value=v;o.textContent=t;secs.append(o)});
-      const eff=v=>{const r=ADMEFF.find(x=>x[0]===v);return r&&r[2]};
-      d.append(q,a,b,row('If A wins',ea),row('If B wins',eb),row('Runs for',secs),row('',btn('Start poll',()=>{ACC.req({t:'admin.poll',q:q.value,a:a.value,b:b.value,secs:+secs.value,effA:eff(ea.value),effB:eff(eb.value)}).then(r=>toast(r&&r.ok?'Poll started for everyone.':(r&&r.err)||'Could not start the poll.'))},'gold'),btn('End now',()=>ACC.req({t:'admin.endpoll'}))));return d},
     Players:()=>{const d=el('div');
       const seen=new Map();try{for(const s of NET.sessions())for(const q of s.players.values())if(q&&q.id&&!seen.has(q.id))seen.set(q.id,q.name||'Player')}catch(e){}
       d.append(el('h4','','In this room'));if(!seen.size)d.append(el('p','note','Nobody else is here.'));
@@ -3440,6 +3518,9 @@ function renderSettings(v){
    lb.append(cb,document.createTextNode(' Play the intro when the site opens'));t.append(lb);
    const r=el('div','row'),b1=el('button','btn alt','Show the tour again'),b2=el('button','btn alt','Play the intro now');b1.onclick=()=>{store.set('tourDone',false);go('games');setTimeout(xTour,350)};b2.onclick=()=>{const o=store.get('introSeen',false);store.set('introSeen',false);const off=store.get('introOff',false);store.set('introOff',false);xIntro();store.set('introSeen',o);store.set('introOff',off)};
    r.append(b1,b2);t.append(r);v.append(t)}
+  {const t=el('div','panel');t.style.cssText='max-width:760px;margin-top:14px';t.append(el('h2','','Verity'));
+   const lb=el('label','xcheck'),cb=document.createElement('input');cb.type='checkbox';cb.checked=VFAB.on();cb.onchange=()=>{store.set('verityFab',cb.checked);VFAB.paint();toast(cb.checked?'Verity is back in the corner':'Verity is hidden from the corner')};
+   lb.append(cb,document.createTextNode(' Show Verity in the bottom-right corner'));t.append(lb);v.append(t)}
   const q=el('div','panel');q.style.cssText='max-width:760px;margin-top:14px';q.append(el('h2','','Open in about:blank'));
   q.append(el('p','note','Opens Excalibur in a new tab whose address is about:blank, with the tab name and icon above. The site runs inside it, the same as here.'));
   const ob=el('button','btn gold','Open in about:blank');ob.onclick=()=>{if(openBlank())toast('Opened in a new tab')};
@@ -3956,14 +4037,14 @@ function renderAdmin(v){
       ['Players',[['users','Users'],['spy','Spy & tools'],lv>=3&&['staff','Staff & accounts'],['areq','Account requests'],['ap','Appeals']]],
       ['Moderation',[['rep','Reports'],['dm','Messages'],['ac','Anti-cheat'],lv>=2&&['fb','Feedback']]],
       ['Content',[lv>=2&&['media','Videos'],lv>=2&&['fx','Canvas & live'],lv>=2&&['econ','Games & economy']]],
-      ['Site',[['mus','Music'],lv>=2&&['ctrl','Site control'],lv>=2&&['site','Site & events']]]].map(([g,l])=>[g,l.filter(Boolean)]).filter(([g,l])=>l.length);
+      ['Site',[['mus','Music'],['polls','Polls'],lv>=2&&['ctrl','Site control'],lv>=2&&['site','Site & events']]]].map(([g,l])=>[g,l.filter(Boolean)]).filter(([g,l])=>l.length);
     const TB=G.flatMap(([g,l])=>l);
     if(!TB.some(x=>x[0]===tab))tab='over';
     const sel=el('select','admsel');sel.setAttribute('aria-label','Admin section');
     G.forEach(([g,l])=>{const og=document.createElement('optgroup');og.label=g;const h=el('h4','',g);tabs.append(h);
       l.forEach(([k,n])=>{const o=el('option','',n);o.value=k;if(k===tab)o.selected=true;og.append(o);const b=el('button',k===tab?'on':'',n);if(k===tab)b.setAttribute('aria-current','page');b.onclick=()=>setTab(k);tabs.append(b)});sel.append(og)});
     sel.onchange=()=>setTab(sel.value);tabs.prepend(sel);
-    body.innerHTML='';({over:overview,an:()=>xAdminAnalytics(body,box,btn,inp),users:()=>xAdminUsers(body,box,btn,inp),ctrl:()=>xAdminControl(body,box,btn,inp),mus:()=>xAdminMusic(body,box,btn,inp),econ:()=>xAdminContent(body,box,btn,inp),spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
+    body.innerHTML='';({over:overview,an:()=>xAdminAnalytics(body,box,btn,inp),users:()=>xAdminUsers(body,box,btn,inp),ctrl:()=>xAdminControl(body,box,btn,inp),mus:()=>xAdminMusic(body,box,btn,inp),polls:()=>xAdminPolls(body,box,btn,inp),econ:()=>xAdminContent(body,box,btn,inp),spy:()=>xAdminSpy(body,box,btn,inp),staff:()=>xAdminStaff(body,box,btn,inp),site:()=>xAdminSite(body,box,btn,inp),media:()=>xAdminMedia(body,box,btn),fx:()=>xAdminTab(body,box,btn,inp),fb:()=>xAdminFeedback(body,box,btn,inp),areq:()=>xAdminAppeals(body,box,btn,inp),ev:eventTab,pl:players,chat:chat,dm:dms,rep:reports,ac:anticheat,ap:appeals,dg:disguise,log:audit})[tab]();
   }
   function dms(){
     const p=box('Direct messages'),row=el('div','row'),nm=inp('Filter by username (optional)','240px'),list=el('div'),log=el('div','dmrev selectable');
@@ -4523,13 +4604,13 @@ const XMOD=(()=>{
     setTimeout(()=>{if(reqs.delete(id))res({ok:false,err:'The server did not answer. Try again.'})},ms||8000);NET.sendRaw({...o,req:id})});
   X.msg=m=>{
     if(/\.res$/.test(m.t)&&m.req&&reqs.has(m.req)){const r=reqs.get(m.req);reqs.delete(m.req);r(m);return}
-    try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('spy.'))SPY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='ai.mood'){VERITY_MAD=!!m.angry;if(view==='ai')go('ai')}else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
+    try{if(m.t.startsWith('sv.'))DSC.msg(m);else if(m.t.startsWith('place.'))PLACE.msg(m);else if(m.t.startsWith('pl.'))PLAY.msg(m);else if(m.t.startsWith('spy.'))SPY.msg(m);else if(m.t.startsWith('site.'))SITE.msg(m);else if(m.t==='ai.mood'){VERITY_MAD=!!m.angry;VERITY.mood()}else if(m.t==='nt')NT.show(m)}catch(e){console.error('xmod',m.t,e)}};
   return X})();
 const hueOf=n=>{let h=0;for(const ch of String(n||''))h=(h*31+ch.charCodeAt(0))%360;return'hsl('+h+' 52% 44%)'};
 const ICONV={};
 function avIcon(d,name){const old=d.querySelector('img.avi');if(old)old.remove();const v=ICONV[name];if(!v)return;const im=document.createElement('img');im.className='avi';im.alt='';im.loading='lazy';im.src='/av/'+encodeURIComponent(name)+'?v='+v;im.onerror=()=>im.remove();d.prepend(im)}
 const VERITY_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="vg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF27A"/><stop offset=".6" stop-color="#FFD21F"/><stop offset="1" stop-color="#E9A800"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#vg)"/><ellipse cx="23" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><ellipse cx="41" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><path d="M19 38c3.5 7 9 10.5 13 10.5S41.5 45 45 38" fill="none" stroke="#3A2A00" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="22" cy="15" rx="7" ry="3.5" fill="#fff" opacity=".45"/></svg>';
-const VERITY_ANGRY='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="vga" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FF9A7A"/><stop offset=".6" stop-color="#E5402B"/><stop offset="1" stop-color="#9E1B10"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#vga)"/><path d="M15 20l13 6M49 20l-13 6" stroke="#2A0500" stroke-width="4" stroke-linecap="round"/><ellipse cx="23" cy="30" rx="3.4" ry="4.4" fill="#2A0500"/><ellipse cx="41" cy="30" rx="3.4" ry="4.4" fill="#2A0500"/><path d="M20 48c3.5-6 8-8.5 12-8.5S40.5 42 44 48" fill="none" stroke="#2A0500" stroke-width="3.6" stroke-linecap="round"/></svg>';
+const VERITY_ANGRY='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="vga" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFF27A"/><stop offset=".6" stop-color="#FFD21F"/><stop offset="1" stop-color="#E9A800"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#vga)"/><ellipse cx="23" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><ellipse cx="41" cy="26" rx="3.6" ry="5.2" fill="#3A2A00"/><path d="M20 47c3.5-6 8-8.5 12-8.5S40.5 41 44 47" fill="none" stroke="#3A2A00" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="22" cy="15" rx="7" ry="3.5" fill="#fff" opacity=".45"/></svg>';
 let VERITY_MAD=false;
 function avEl(name,cls,on){const d=el('div','av'+(cls?' '+cls:''));name=String(name||'?');d.dataset.n=name;if(name==='Verity'){d.classList.add('verav');d.innerHTML=VERITY_MAD?VERITY_ANGRY:VERITY_SVG;if(on!=null)d.append(el('i','st on'));return d}d.textContent=name.trim().replace(/^@/,'').charAt(0).toUpperCase()||'?';d.style.background=hueOf(name);avIcon(d,name);if(on!=null)d.append(el('i','st'+(on?' on':'')));return d}
 const fmtTime=ts=>{const t=new Date(ts),n=new Date();const hm=t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(t.toDateString()===n.toDateString())return'Today at '+hm;const y=new Date(n-864e5);if(t.toDateString()===y.toDateString())return'Yesterday at '+hm;return t.toLocaleDateString()+' '+hm};
@@ -5856,6 +5937,7 @@ const SPY=(()=>{
     case'spy.act':act(m.a,m.v);break;
     case'spy.gone':if(S.admin&&S.admin.name===m.name){toast(m.name+' went offline');S.close()}break;
   }};
+  S.inject=inject;S.gameWin=curGameWin;
   return S})();
 
 function xAdminSpy(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
@@ -6093,6 +6175,14 @@ function xaLibPicker(onPlay,verb){
   })}
   load();
 }
+function xAdminPolls(body,box,btn,inp){const owner=!!(ACC.info&&ACC.info.owner);const p=box('Start a poll for everyone');body.append(p);
+  p.append(el('p','note','Everyone online gets a vote card. When time runs out, the winning option can trigger an effect.'));
+  const I=ph=>{const i=inp(ph,'100%');i.maxLength=90;i.style.margin='4px 0';return i},q=I('Question, e.g. What should happen next?'),a=I('Option A'),b=I('Option B');
+  const mk=()=>{const s2=el('select');ADMEFF.forEach(([v,t])=>{if(v==='jackpot'&&!owner)return;const o=el('option');o.value=v;o.textContent=t;s2.append(o)});return s2},ea=mk(),eb=mk();
+  const secs=el('select');[['30','30 seconds'],['60','60 seconds'],['90','90 seconds']].forEach(([v,t])=>{const o=el('option');o.value=v;o.textContent=t;secs.append(o)});
+  const eff=v=>{const r=ADMEFF.find(x=>x[0]===v);return r&&r[2]};const row=(lab,c)=>{const r=el('div','row');r.style.alignItems='center';r.append(el('span','note',lab),c);return r};
+  const go2=el('div','row');go2.append(btn('Start poll','gold',()=>ACC.req({t:'admin.poll',q:q.value,a:a.value,b:b.value,secs:+secs.value,effA:eff(ea.value),effB:eff(eb.value)}).then(r=>toast(r&&r.ok?'Poll started for everyone.':(r&&r.err)||'Could not start the poll.'))),btn('End now','alt',()=>ACC.req({t:'admin.endpoll'}).then(r=>toast(r&&r.ok?'Poll ended.':(r&&r.err)||'No poll is running.'))));
+  p.append(q,a,b,row('If A wins',ea),row('If B wins',eb),row('Runs for',secs),go2)}
 function xAdminMusic(body,box,btn,inp){
   {const mb=box('Shared audio library');body.append(mb);mb.append(xaT('p','note','Sounds kept here are shared with every admin. Upload real audio only. Play one for everyone who is online, or remove it if it is harmful.'));
     const up=document.createElement('input');up.type='file';up.accept=AUDIO_ACCEPT;up.hidden=true;
