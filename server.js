@@ -1002,7 +1002,7 @@ async function handle(c,m){
   if(t.startsWith('gc.'))return gcMsg(c,m);
   if(t.startsWith('call.'))return callMsg(c,m);
   if(t.startsWith('g.'))return globalMsg(c,m);
-  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|push|ai)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
+  if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|push|ai|st|mk|img)\./.test(t)){if(c.acct)curActor=c.acct.name;return FX&&FX.handle(c,m)}
   if(t==='stat.play'){const id=String(m.id||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48);if(!id)return;if(!db.site||typeof db.site!=='object')db.site={};const P=db.site.plays=db.site.plays&&typeof db.site.plays==='object'?db.site.plays:{};if(Object.keys(P).length<6000||P[id]!=null)P[id]=(P[id]|0)+1;const D=db.site.playday=db.site.playday&&typeof db.site.playday==='object'?db.site.playday:{};const dk=new Date().toISOString().slice(0,10);D[dk]=(D[dk]|0)+1;if(c.acct&&FX&&FX.onPlay)try{FX.onPlay(c,id)}catch(e){}touch();return}
   if(t==='who'){c.send({t:'rooms',rooms:[...rooms.values()].filter(r=>!r.priv&&!r.locked).map(pub)});return}
   if(t==='party.create'){partyLeave(c);const pa={code:pcode(),leader:c.id,members:new Map([[c.id,{name:clean(m.name,20)||'Player'}]]),room:null};parties.set(pa.code,pa);c.party=pa.code;partySend(pa);return}
