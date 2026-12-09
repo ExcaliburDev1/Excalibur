@@ -91,7 +91,7 @@ async function loadDb(){
   }else{try{db=Object.assign(db,JSON.parse(fs.readFileSync(DB_FILE,'utf8')));storage.ok=true;storage.at=Date.now()}catch(e){}}
   db.reports=db.reports||[];db.tokens=db.tokens||{};db.accounts=db.accounts||{};db.audit=db.audit||[];db.worlds=Array.isArray(db.worlds)?db.worlds:[];db.dm=db.dm&&typeof db.dm==='object'?db.dm:{};db.ac=Array.isArray(db.ac)?db.ac:[];db.gc=db.gc&&typeof db.gc==='object'?db.gc:{};
   db.devices=db.devices&&typeof db.devices==='object'?db.devices:{};db.appeals=Array.isArray(db.appeals)?db.appeals:[];db.feedback=Array.isArray(db.feedback)?db.feedback:[];db.refcodes=db.refcodes&&typeof db.refcodes==='object'?db.refcodes:{};db.devGrant=db.devGrant&&typeof db.devGrant==='object'?db.devGrant:{};
-  db.ipbans=db.ipbans&&typeof db.ipbans==='object'?db.ipbans:{};db.devBan=db.devBan&&typeof db.devBan==='object'?db.devBan:{};
+  db.ipbans=db.ipbans&&typeof db.ipbans==='object'?db.ipbans:{};db.devBan=db.devBan&&typeof db.devBan==='object'?db.devBan:{};for(const n of['devSeen','fpSeen','ipSeen','devOk'])db[n]=db[n]&&typeof db[n]==='object'?db[n]:{};
   for(const k in db.accounts){const a=db.accounts[k];if(a.ref&&a.ref.code&&!db.refcodes[a.ref.code])db.refcodes[a.ref.code]=k;}
   for(const a of Object.values(db.accounts)){
     if(!Array.isArray(a.owned)||!a.owned.length)a.owned=cosList(a.owned);
@@ -108,6 +108,7 @@ async function loadDb(){
     if(!a.ref||typeof a.ref!=='object')a.ref={code:'',by:'',n:0};
     if(!a.ref.code){a.ref.code=newRefCode();db.refcodes[a.ref.code]=a.key}
     if(typeof a.dev!=='string')a.dev='';
+    if(a.dev){const l=db.devSeen[a.dev]=Array.isArray(db.devSeen[a.dev])?db.devSeen[a.dev]:[];if(!l.includes(a.key))l.push(a.key)}
     if(typeof a.fbAt!=='number')a.fbAt=0;
     if(!Array.isArray(a.liked))a.liked=[];
     if(!a.streak||typeof a.streak!=='object')a.streak={day:'',n:0};
@@ -274,10 +275,46 @@ const BAN_CATS=['Cheating','Harassment','Inappropriate language','Scamming','Spa
 const BANWORD_REASON="Your account has been flagged, and you have been device banned because you're account is suspected to be owned by a banned user. If you believe this is a mistake, you can submit an appeal.";
 const BAN_DEFAULT='You have violated this sites rules, and have been banned. If you would like to appeal this ban, click the button below.';
 const banView=a=>a.ban>Date.now()?{until:a.ban,perm:a.ban>=PERM,cat:a.banCat||'Other',reason:a.banReason||BAN_DEFAULT,appeal:a.appeal?{text:a.appeal.text,at:a.appeal.at,status:a.appeal.status,reply:a.appeal.reply||''}:null}:null;
+const cleanDev=v=>typeof v==='string'?v.replace(/[^a-z0-9]/gi,'').slice(0,64):'';
+function devSecret(){if(process.env.DEV_SECRET)return process.env.DEV_SECRET;if(!db.devSecret){db.devSecret=crypto.randomBytes(24).toString('hex');touch()}return db.devSecret}
+const devMac=id=>crypto.createHmac('sha256',devSecret()).update(id).digest('hex').slice(0,20);
+const devCk=v=>{const[id,mac]=String(v||'').split('.');return/^[a-f0-9]{24}$/.test(id||'')&&mac===devMac(id)?id:''};
+function sigOf(c,m){const ids=[];for(const v of[cleanDev(m&&m.dev),cleanDev(m&&m.dev2),c.ck?'k'+c.ck:''])if(v&&v.length>=6&&!ids.includes(v))ids.push(v);
+  const fp=typeof(m&&m.fp)==='string'?m.fp.replace(/[^a-f0-9]/gi,'').slice(0,32):'';const sg={ids,fp:fp.length>=12?fp:'',ip:c.ip||''};c.sig=sg;return sg}
+const pushU=(arr,v,max)=>{const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);arr.push(v);while(arr.length>max)arr.shift();return arr};
+const listOf=(o,k)=>o[k]=Array.isArray(o[k])?o[k]:[];
+function noteSig(a,sg){if(!a||!sg)return;
+  a.devs=Array.isArray(a.devs)?a.devs:[];a.fps=Array.isArray(a.fps)?a.fps:[];a.ips=Array.isArray(a.ips)?a.ips:[];
+  for(const id of sg.ids){pushU(a.devs,id,12);const l=listOf(db.devSeen,id);if(!l.includes(a.key)){l.push(a.key);if(l.length>25)l.shift()}}
+  if(sg.fp){pushU(a.fps,sg.fp,6);const l=listOf(db.fpSeen,sg.fp);const e=l.find(x=>x.k===a.key&&x.ip===sg.ip);if(e)e.at=Date.now();else{l.push({k:a.key,ip:sg.ip,at:Date.now()});if(l.length>60)l.shift()}}
+  if(sg.ip){pushU(a.ips,sg.ip,6);const l=listOf(db.ipSeen,sg.ip);if(!l.includes(a.key)){l.push(a.key);if(l.length>12)l.shift()}}
+  touch()}
+const devBlocked=id=>{const v=db.devBan[id];return v===true||(typeof v==='number'&&v>Date.now())};
+const bannedAcct=k=>{const b=db.accounts[k];return b&&b.ban>Date.now()&&!isStaffAcct(b)?b:null};
+function evade(sg,self){if(!sg)return null;
+  for(const id of sg.ids)if(devBlocked(id))return{kind:'device'};
+  if(sg.ids.some(id=>db.devOk[id]))return null;
+  for(const id of sg.ids)for(const k of[...(db.devSeen[id]||[]),...(db.devices[id]||[])]){if(k===self)continue;const b=bannedAcct(k);if(b)return{kind:'linked',by:b}}
+  if(sg.fp&&sg.ip)for(const e of db.fpSeen[sg.fp]||[]){if(e.k===self||e.ip!==sg.ip)continue;const b=bannedAcct(e.k);if(b)return{kind:'similar',by:b}}
+  if(sg.ip){const l=db.ipSeen[sg.ip]||[];if(l.length<=4)for(const k of l){if(k===self)continue;const b=bannedAcct(k);if(b)return{kind:'network',by:b}}}
+  return null}
+const EVW={linked:'the same device as',similar:'the same kind of device and network as',network:'the same home network as'},evAlerted=new Map();
+function evNote(ev,name,what){if(!ev)return;const prev=curActor;curActor='security';audit(what==='sign-up'?'blocked sign-up (ban evasion)':'possible alt account',name,ev.by?('uses '+EVW[ev.kind]+' banned '+ev.by.name):'device is banned');curActor=prev;
+  if(!ev.by)return;const ak=ev.by.key+'|'+name+'|'+what,t=evAlerted.get(ak)||0;if(Date.now()-t<10*60000)return;evAlerted.set(ak,Date.now());
+  staffAlert(what==='sign-up'?'Someone tried to make the account "'+name+'" on '+EVW[ev.kind]+' banned '+ev.by.name+'. It was blocked.':name+' signed in on '+EVW[ev.kind]+' banned '+ev.by.name+'. Their account is flagged for review.')}
+function flagAlt(a,ev){if(!ev||!ev.by||a.flagged)return;a.flagged={why:'Uses '+EVW[ev.kind]+' banned '+ev.by.name+'.',at:Date.now(),alt:ev.by.key};touch()}
+function linksOf(a){const out=new Map(),add=(k,how)=>{if(k!==a.key&&!out.has(k)&&db.accounts[k])out.set(k,how)};
+  for(const id of new Set([...(a.devs||[]),a.dev].filter(Boolean)))for(const k of[...(db.devSeen[id]||[]),...(db.devices[id]||[])])add(k,'device');
+  const ips=new Set(a.ips||[]);for(const fp of a.fps||[])for(const e of db.fpSeen[fp]||[])if(ips.has(e.ip))add(e.k,'similar');
+  for(const ip of ips){const l=db.ipSeen[ip]||[];if(l.length<=4)for(const k of l)add(k,'network')}
+  const now=Date.now();return[...out].slice(0,40).map(([k,how])=>{const b=db.accounts[k];return{name:b.name,how,ban:b.ban>now,staff:!!staffOf(b),created:b.created||0}})}
+function kickLinked(a){const ids=new Set([...(a.devs||[]),a.dev].filter(Boolean));if(!ids.size)return;
+  for(const x of conns.values()){if(!x.acct||x.acct===a||isStaffAcct(x.acct)||!x.sig)continue;if(x.sig.ids.some(id=>ids.has(id))){flagAlt(x.acct,{kind:'linked',by:a});x.send({t:'kicked',reason:'This device is blocked.'});x.kill(1000,'device blocked')}}}
 function applyBan(a,until,cat,reason){a.ban=until>Date.now()?until:0;
   if(a.ban){a.banCat=BAN_CATS.includes(cat)?cat:(a.banCat&&cat==null?a.banCat:'Other');if(reason!=null)a.banReason=clean(reason,300)||BAN_DEFAULT;else if(!a.banReason)a.banReason=BAN_DEFAULT}
   else{a.banCat='';a.banReason='';if(a.appeal&&a.appeal.status==='open')a.appeal.status='lifted'}
-  touch();for(const c of allOf(a.key)){if(a.ban&&c.room)leaveRoom(c);if(a.ban&&c.party)partyLeave(c);c.send({t:'user.ban',ban:a.ban,info:banView(a)})}}
+  touch();for(const c of allOf(a.key)){if(a.ban&&c.sig)noteSig(a,c.sig);if(a.ban&&c.room)leaveRoom(c);if(a.ban&&c.party)partyLeave(c);c.send({t:'user.ban',ban:a.ban,info:banView(a)})}
+  if(a.ban&&!isStaffAcct(a))kickLinked(a)}
 function appealMsg(c,m){const a=c.acct,reply=(ok,err)=>c.send({t:'appeal.res',req:m.req,ok,err,info:a?banView(a):null});
   if(!a||!(a.ban>Date.now()))return reply(false,'You are not banned.');
   const text=clean(m.text,800);if(text.length<5)return reply(false,'Write a little more about why the ban should be lifted.');
@@ -357,6 +394,10 @@ function bind(c,a,req,token){
 }
 function newToken(a){const t=crypto.randomBytes(32).toString('hex');db.tokens[sha(t)]={k:a.key,exp:Date.now()+LIM.tokenDays*864e5};
   const now=Date.now();for(const h in db.tokens)if(db.tokens[h].exp<now)delete db.tokens[h];touch();return t}
+function signGate(c,m,a,fail){const sg=sigOf(c,m);
+  if(!isStaffAcct(a)){if((a.dev&&devBlocked(a.dev))||sg.ids.some(devBlocked)){fail('This device is blocked from Excalibur.');return true}
+    if(!(a.ban>Date.now())){const ev=evade(sg,a.key);if(ev&&ev.by&&!a.flagged){flagAlt(a,ev);evNote(ev,a.name,'sign-in')}}}
+  noteSig(a,sg);return false}
 async function authMsg(c,m){
   const fail=e=>c.send({t:'auth.err',req:m.req,err:e});
   if(m.t==='auth.logout'){const a=c.acct;if(a){for(const h in db.tokens)if(db.tokens[h].k===a.key&&m.token&&h===sha(String(m.token)))delete db.tokens[h];touch()}unbind(c);return c.send({t:'auth.out'})}
@@ -364,7 +405,7 @@ async function authMsg(c,m){
     if(!tokenOk(c.ip))return fail('Too many attempts. Wait a minute.');
     const r=db.tokens[sha(String(m.token||''))];if(!r||r.exp<Date.now())return fail('Please sign in again.');
     const a=db.accounts[r.k];if(!a)return fail('Please sign in again.');
-    if(a.dev&&db.devBan[a.dev]&&!isStaffAcct(a))return fail('This device is blocked from Excalibur.');
+    if(signGate(c,m,a,fail))return;
     if(maintOn()&&!isStaffAcct(a))return fail('MAINT');
     return bind(c,a,m.req,null);
   }
@@ -377,17 +418,18 @@ async function authMsg(c,m){
     if(db.accounts[key(u)])return fail('That username is taken.');
     if(Object.keys(db.accounts).length>=LIM.accounts)return fail('Sign ups are closed right now.');
     if(maintOn())return fail('MAINT');
-    const dev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';
-    if(dev&&db.devBan[dev])return fail('This device is blocked from Excalibur.');
-    if(dev){const prior=(db.devices[dev]||[]).filter(k=>db.accounts[k]);const allow=1+((db.devGrant&&db.devGrant[dev])|0);
-      if(prior.length>=allow)return fail('DEVICE_LIMIT');}
+    const sg=sigOf(c,m);if(!sg.ids.length)return fail('Reload the page and try again.');const dev=sg.ids[0];
+    {const ev=evade(sg,null);if(ev&&ev.kind!=='network'){evNote(ev,u,'sign-up');return fail(ev.kind==='device'?'This device is blocked from Excalibur.':'DEVICE_HOLD')}}
+    {const prior=new Set();let grant=0;for(const id of sg.ids){for(const k of db.devices[id]||[])if(db.accounts[k])prior.add(k);grant=Math.max(grant,(db.devGrant[id]|0))}
+      if(prior.size>=1+grant)return fail('DEVICE_LIMIT')}
     const salt=crypto.randomBytes(16),hash=await pwHash(p,salt);
     if(db.accounts[key(u)])return fail('That username is taken.');
     const a={name:u,key:key(u),salt:salt.toString('hex'),hash:hash.toString('hex'),created:Date.now(),coins:100,xp:0,owned:cosList(null),eq:eqObj(null),
       friends:{},ledger:[],gift:{d:'',n:0},lastSync:Date.now(),fails:0,lock:0,muted:0,email:'',emailVerified:false,ban:0,
       titles:[],title:'',chest:{day:'',taps:0,rarity:0,done:false},ref:{code:newRefCode(),by:'',n:0},dev,fbAt:0,liked:[],streak:{day:'',n:0},quests:{day:'',prog:{},claimed:{}}};
     db.refcodes[a.ref.code]=a.key;
-    if(dev){(db.devices[dev]=db.devices[dev]||[]).push(a.key);}
+    for(const id of sg.ids){const l=listOf(db.devices,id);if(!l.includes(a.key))l.push(a.key)}noteSig(a,sg);
+    {const ev=evade(sg,a.key);if(ev&&ev.kind==='network'){flagAlt(a,ev);evNote(ev,u,'sign-in')}}
     const rc=typeof m.ref==='string'?m.ref.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10):'';
     if(rc&&db.refcodes[rc]){const inviter=db.accounts[db.refcodes[rc]];
       if(inviter&&inviter.key!==a.key){
@@ -399,7 +441,7 @@ async function authMsg(c,m){
     {const lname=u.toLowerCase(),Sx=db.site||{};
       const bw=(Array.isArray(Sx.banWords)?Sx.banWords:[]).find(w=>w&&lname.includes(String(w).toLowerCase()));
       const fw=(Array.isArray(Sx.flagWords)?Sx.flagWords:[]).find(w=>w&&lname.includes(String(w).toLowerCase()));
-      if(bw){applyBan(a,PERM,'Ban evasion',Sx.banWordReason||BANWORD_REASON);if(dev)db.devBan[dev]=true;audit('auto device-ban (name match)',a.name,bw)}
+      if(bw){applyBan(a,PERM,'Ban evasion',Sx.banWordReason||BANWORD_REASON);for(const id of sg.ids)db.devBan[id]=true;audit('auto device-ban (name match)',a.name,bw)}
       else if(fw){a.flagged={why:'Username contains "'+fw+'" — suspected alt of a banned user.',at:Date.now()};audit('auto-flag (name match)',a.name,fw)}}
     db.accounts[a.key]=a;touch();return bind(c,a,m.req,newToken(a));
   }
@@ -411,9 +453,9 @@ async function authMsg(c,m){
       if(isStaffAcct(a)){const prev=curActor;curActor='security';audit('wrong password on staff account',a.name,'from '+c.ip+(lf.until>Date.now()?' (locked 15 min for that address)':''));curActor=prev;staffAlert('Someone typed a wrong password for the staff account '+a.name+'.')}
       return fail('Wrong username or password.')}
     loginFails.delete(lk);
-    if(a.dev&&db.devBan[a.dev]&&!isStaffAcct(a))return fail('This device is blocked from Excalibur.');
+    if(signGate(c,m,a,fail))return;
     if(maintOn()&&!isStaffAcct(a))return fail('MAINT');
-    const ldev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';if(ldev&&!a.dev)a.dev=ldev;
+    if(c.sig&&c.sig.ids[0]&&!a.dev)a.dev=c.sig.ids[0];
     a.fails=0;return bind(c,a,m.req,newToken(a));
   }
 }
@@ -805,7 +847,7 @@ let curActor='';
 function audit(action,target,detail){db.audit.push({t:Date.now(),a:action,x:String(target||''),d:String(detail||''),by:curActor});if(db.audit.length>300)db.audit.splice(0,db.audit.length-300);touch()}
 const pushTo=(a,o)=>{for(const c of allOf(a.key))c.send(o)};
 const ipbanList=()=>Object.entries(db.ipbans).map(([ip,v])=>({ip,until:v===true?0:v,perm:v===true})).slice(0,300);
-const devbanList=()=>Object.keys(db.devBan).map(dev=>({dev,accts:(db.devices[dev]||[]).map(k=>(db.accounts[k]||{}).name).filter(Boolean)})).slice(0,300);
+const devbanList=()=>Object.keys(db.devBan).filter(devBlocked).map(dev=>({dev,accts:[...new Set([...(db.devices[dev]||[]),...(db.devSeen[dev]||[])])].map(k=>(db.accounts[k]||{}).name).filter(Boolean)})).slice(0,300);
 const parties=new Map();
 function pcode(){let s;do{s=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[crypto.randomInt(31)]).join('')}while(parties.has(s));return s}
 const partyView=pa=>({code:pa.code,tag:sha('pt:'+pa.code).slice(0,8),open:!!pa.open,leader:pa.leader,members:[...pa.members].map(([id,mm])=>({id,name:mm.name}))});
@@ -906,12 +948,20 @@ function adminMsg(c,m){
       if(m.list||!ip)return ok({ipbans:ipbanList()});
       const mins=int(m.mins,0,525600,0);db.ipbans[ip]=mins>0?Date.now()+mins*60000:true;
       for(const x of[...conns.values()])if(x.ip===ip)x.kill(1008,'blocked');audit('ip ban',ip,mins>0?mins+' min':'permanent');touch();return ok({ipbans:ipbanList()})}
-    case'admin.devban':{if(ownerOnly())return;if(m.list)return ok({devbans:devbanList()});let dev=String(m.dev||'').replace(/[^a-z0-9]/gi,'').slice(0,64),nm='';
-      if(!dev&&m.name){const a=acct();if(!a)return no('No account with that name.');dev=a.dev||'';nm=a.name;if(!dev)return no(a.name+' has no device on record yet.')}
-      if(!dev)return ok({devbans:devbanList()});
-      if(m.remove){delete db.devBan[dev];audit('device unban',nm||dev,'')}
-      else{db.devBan[dev]=true;for(const k of db.devices[dev]||[]){const oc=online.get(k);if(oc){oc.send({t:'kicked',reason:'This device is blocked.'});oc.kill(1000,'device blocked')}}audit('device ban',nm||dev,'')}
-      touch();return ok({devbans:devbanList()})}
+    case'admin.devban':{if(ownerOnly())return;if(m.list)return ok({devbans:devbanList()});let devs=[cleanDev(m.dev)].filter(Boolean),nm='';
+      if(!devs.length&&m.name){const a=acct();if(!a)return no('No account with that name.');for(const x of allOf(a.key))if(x.sig)noteSig(a,x.sig);devs=[...new Set([...(a.devs||[]),a.dev].filter(Boolean))];nm=a.name;if(!devs.length)return no(a.name+' has no device on record yet.')}
+      if(!devs.length)return ok({devbans:devbanList()});
+      if(m.remove){for(const d of devs)delete db.devBan[d];audit('device unban',nm||devs[0],devs.length+' device'+(devs.length===1?'':'s'))}
+      else{const set=new Set(devs);for(const d of devs)db.devBan[d]=true;
+        for(const x of conns.values()){if(!x.acct||isStaffAcct(x.acct))continue;if((x.sig&&x.sig.ids.some(id=>set.has(id)))||(db.devices[devs[0]]||[]).includes(x.acct.key)){x.send({t:'kicked',reason:'This device is blocked.'});x.kill(1000,'device blocked')}}
+        audit('device ban',nm||devs[0],devs.length+' device'+(devs.length===1?'':'s'))}
+      touch();return ok({devbans:devbanList(),n:devs.length})}
+    case'admin.links':{const a=acct();if(!a)return no('No account with that name.');for(const x of allOf(a.key))if(x.sig)noteSig(a,x.sig);return ok({links:linksOf(a)})}
+    case'admin.banlinked':{const a=acct();if(!a)return no('No account with that name.');if(!(a.ban>Date.now()))return no('Ban '+a.name+' first, then their linked accounts can get the same ban.');
+      const who=m.who?key(String(m.who)):'';let n=0;
+      for(const l of linksOf(a)){const b=db.accounts[key(l.name)];if(!b||l.ban||l.staff||!notOwner(b))continue;if(who?b.key!==who:l.how==='network')continue;if(b.key===OWNER_KEY||(lvl<2&&b.admin))continue;
+        applyBan(b,a.ban,'Ban evasion','This account belongs to '+a.name+', who is banned.');b.flagged=null;n++;audit('ban linked account',b.name,'linked to '+a.name+' ('+l.how+')')}
+      touch();return ok({n,links:linksOf(a)})}
     case'admin.reports':return ok({reports:db.reports.filter(r=>m.all||r.open).slice(-100).reverse()});
     case'admin.resolve':{const r=db.reports.find(x=>x.id===m.id);if(!r)return no('That report is gone.');const a0=db.accounts[r.tk],a=a0&&notOwner(a0)&&!(lvl<2&&a0.admin)?a0:null;
       if(m.action==='mute'&&a){a.muted=Date.now()+60*60000;const oc=online.get(a.key);if(oc)oc.muteUntil=a.muted}
@@ -1187,7 +1237,7 @@ const server=http.createServer((req,res)=>{
   if(p==='/'||p==='/index.html'){
     const tries=[path.join(PUB,'index.html'),path.join(__dirname,'index.html'),path.join(__dirname,'ExcaliburV2.html')];
     const next=i=>{if(i>=tries.length){res.writeHead(500,{'Content-Type':'text/plain'});return res.end('The game file was not found. Put index.html inside a folder named public next to server.js (or next to server.js itself).')}
-      fs.readFile(tries[i],(e,d)=>{if(e)return next(i+1);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d)})};
+      fs.readFile(tries[i],(e,d)=>{if(e)return next(i+1);if(!devCk(cookieOf(req,'xd'))){const id=crypto.randomBytes(12).toString('hex'),sec=req.socket.encrypted||/https/i.test(String(req.headers['x-forwarded-proto']||''));res.setHeader('Set-Cookie','xd='+id+'.'+devMac(id)+'; Path=/; Max-Age=315360000; HttpOnly; SameSite=Lax'+(sec?'; Secure':''))}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d)})};
     next(0);return;
   }
   res.writeHead(404,{'Content-Type':'text/plain'});res.end('not found');
@@ -1204,7 +1254,7 @@ server.on('upgrade',(req,socket)=>{
   const accept=crypto.createHash('sha1').update(k+GUID).digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
   socket.setNoDelay(true);
-  const c=new Conn(socket,ip);c.since=Date.now();c.dev=/Mobi|Android|iPhone|iPad|iPod/i.test(String(req.headers['user-agent']||''))?'phone':'computer';conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
+  const c=new Conn(socket,ip);c.ck=devCk(cookieOf(req,'xd'));c.since=Date.now();c.dev=/Mobi|Android|iPhone|iPad|iPod/i.test(String(req.headers['user-agent']||''))?'phone':'computer';conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
   if((METERED_KEY||CF_TOKEN)&&Date.now()-iceCache.at>12*3600e3)refreshIce();
   c.send({t:'welcome',id:c.id,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay},ccu:ccuNow()});
   eventInvite(c);if(FX)FX.onConnect(c);ccuBump();
@@ -1213,6 +1263,6 @@ server.on('upgrade',(req,socket)=>{
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
 process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));
-loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
+loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush,sigOf,evade})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
 const stop=()=>{for(const c of conns.values())c.kill(1001,'restarting');dirty=true;Promise.race([flush(),new Promise(r=>setTimeout(r,2500))]).then(()=>process.exit(0))};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);

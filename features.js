@@ -487,9 +487,9 @@ module.exports=function(X){
       case'adm.usermusic':{const url=m.url?clean(m.url,300):null;if(url&&!SOUND_URL.test(url))return reply(false,'That is not an uploaded sound.');const k=m.gid?String(m.gid):((acctByName(m.name)||{}).key);const x=targetOf(k);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.music',url,name:clean(m.title,80)});return reply(true)}
       case'adm.fakeban':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.ban',on:!!m.on,reason:clean(m.reason,200)});return reply(true)}
       case'adm.freeze':{const x=tgtOf(m);if(!x)return reply(false,(m.name||'They')+' is offline.');x.send({t:'spy.freeze',on:!!m.on});return reply(true)}
-      case'adm.appeals':return reply(true,'',{list:db.appeals.filter(x=>x.status==='open').map(x=>({id:x.id,name:x.name,why:x.why,at:x.at,accts:(db.devices[x.dev]||[]).map(nameOf)}))});
+      case'adm.appeals':return reply(true,'',{list:db.appeals.filter(x=>x.status==='open').map(x=>({id:x.id,name:x.name,why:x.why,at:x.at,accts:[...new Set((x.ids||[x.dev]).flatMap(id=>[...(db.devices[id]||[]),...(db.devSeen[id]||[])]))].map(nameOf),hold:x.hold?nameOf(x.hold):'',holdHow:x.holdHow||''}))});
       case'adm.appeal':{const x=db.appeals.find(y=>y.id===String(m.id));if(!x)return reply(false,'That request is gone.');
-        if(m.ok){db.devGrant[x.dev]=(db.devGrant[x.dev]|0)+1;x.status='done';audit('account request approved',x.name||'(no name)','')}else{x.status='denied';audit('account request denied',x.name||'(no name)','')}
+        if(m.ok){for(const id of x.ids||[x.dev]){db.devGrant[id]=(db.devGrant[id]|0)+1;if(x.hold)db.devOk[id]=true}x.status='done';audit('account request approved',x.name||'(no name)','')}else{x.status='denied';audit('account request denied',x.name||'(no name)','')}
         touch();return reply(true,'',{id:x.id})}
       case'adm.feedback':return reply(true,'',{list:db.feedback.slice(-120).reverse().map(x=>({id:x.id,name:x.name,platform:x.platform,rating:x.rating,improve:x.improve,add:x.add,at:x.at}))});
       case'adm.fbclear':{if(ownerOnly())return;db.feedback=[];touch();return reply(true)}
@@ -715,10 +715,11 @@ module.exports=function(X){
       db.feedback.push({id:rid(5),name:a.name,platform:plat,rating,improve,add,at:t2});if(db.feedback.length>1000)db.feedback.shift();
       a.fbAt=t2;X.addCoins(a,300,'Feedback reward');touch();X.walletPush(c,a);return reply(true,'',{coins:a.coins})}
     if(t==='fb.skip'){if(a){a.fbAt=now()-20*864e5;touch()}return reply(true)}
-    if(t==='areq.send'){const dev=typeof m.dev==='string'?m.dev.replace(/[^a-z0-9]/gi,'').slice(0,64):'';const want=clean(m.name,16),why=filter(m.why,400);
+    if(t==='areq.send'){const sg=X.sigOf(c,m),dev=sg.ids[0]||'';const want=clean(m.name,16),why=filter(m.why,400);
       if(!dev)return reply(false,'We could not read your device id. Try reloading the page.');
-      if(db.appeals.some(x=>x.dev===dev&&x.status==='open'))return reply(false,'You already sent a request. An admin will review it soon.');
-      db.appeals.push({id:rid(5),dev,name:want,why,at:now(),status:'open'});if(db.appeals.length>500)db.appeals.shift();touch();
+      if(db.appeals.some(x=>x.status==='open'&&(x.ids||[x.dev]).some(id=>sg.ids.includes(id))))return reply(false,'You already sent a request. An admin will review it soon.');
+      const ev=X.evade(sg,null);if(ev&&ev.kind==='device')return reply(false,'This device is blocked from Excalibur.');
+      db.appeals.push({id:rid(5),dev,ids:sg.ids,hold:ev&&ev.by?ev.by.key:'',holdHow:ev?ev.kind:'',name:want,why,at:now(),status:'open'});if(db.appeals.length>500)db.appeals.shift();touch();
       return reply(true,'',{sent:true})}
     if(t==='gm.get'){const ids=(Array.isArray(m.ids)?m.ids:[]).slice(0,300).map(x=>String(x).toLowerCase().slice(0,48));
       const likes={},plays={},P=S.plays||{},L=S.likes||{};for(const id of ids){if(L[id])likes[id]=L[id];if(P[id])plays[id]=P[id]}
