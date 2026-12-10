@@ -5355,7 +5355,7 @@ REC.start=o=>{if(REC.on)return;const mime=REC.mime();if(!mime)return toast('Reco
       try{AUD.ui2('trophy')}catch(e){}POST.open({clip:item})};
     mr.onstop=finish;mr.onerror=()=>{try{if(mr.state!=='inactive')mr.stop()}catch(e){}setTimeout(finish,800)};
     try{vtrack.addEventListener('ended',()=>REC.stop())}catch(e){}
-    mr.start(1000);REC.on={mr,finish};toast('Recording… tap stop when you are done');if(o.onChange)o.onChange()};
+    mr.start(1000);REC.on={mr,finish,o};toast('Recording… tap stop when you are done');if(o.onChange)o.onChange()};
   if(atracks.length){let acx=null;try{acx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){acx=null}
     if(acx){const withAudio=()=>{try{const dest=acx.createMediaStreamDestination();const osc=acx.createOscillator(),g=acx.createGain();g.gain.value=0.00004;osc.frequency.value=30;osc.connect(g).connect(dest);osc.start();
         for(const t of atracks){try{acx.createMediaStreamSource(new MediaStream([t])).connect(dest)}catch(e){}}begin(new MediaStream([vtrack,dest.stream.getAudioTracks()[0]]),acx)}catch(e){try{acx.close()}catch(_){}begin(new MediaStream([vtrack]),null)}};
@@ -5408,18 +5408,26 @@ const PLAY=(()=>{
 
   async function findInner(f){for(let i=0;i<25;i++){try{const fr=f.contentDocument&&f.contentDocument.querySelector('iframe');if(fr&&fr.contentWindow)return fr.contentWindow}catch(e){}await sleep(300)}return null}
   async function bridgeCapture(H){const inner=H.innerWin;if(!inner)return null;const cv=document.createElement('canvas');cv.width=1280;cv.height=720;const g=cv.getContext('2d');let got=false;
-    H.onBridge=e=>{if(e.source!==inner)return;const d=e.data;if(!d||!d.xbf)return;got=true;if(cv.width!==d.w||cv.height!==d.h){cv.width=d.w;cv.height=d.h}try{g.drawImage(d.xbf,0,0)}catch(_){}try{d.xbf.close()}catch(_){}};
+    H.onBridge=e=>{if(e.source!==inner)return;const d=e.data;if(!d||!d.xbf)return;got=true;if(cv.width!==d.w||cv.height!==d.h){cv.width=d.w;cv.height=d.h}try{g.drawImage(d.xbf,0,0)}catch(_){}setTimeout(()=>{try{d.xbf.close()}catch(_){}},0)};
     addEventListener('message',H.onBridge);inner.postMessage({xb:'start',fps:30},'*');for(let i=0;i<30&&!got;i++)await sleep(200);
     if(!got){removeEventListener('message',H.onBridge);H.onBridge=null;inner.postMessage({xb:'stop'},'*');return null}
     H.mode='bridge';H.bcv=cv;const s=cv.captureStream(30);try{s.getVideoTracks()[0].contentHint='motion'}catch(e){}return s}
+  function compositeStream(H){const cv=document.createElement('canvas'),g=cv.getContext('2d',{alpha:false});let last=0,raf=0,rw=null;
+    const fit=c=>{const sc=Math.min(1,1280/Math.max(1,c.width),720/Math.max(1,c.height));const w=Math.max(2,Math.round(c.width*sc))&~1,h=Math.max(2,Math.round(c.height*sc))&~1;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}};
+    const draw=()=>{const c=H.canvas;if(!c||!c.width||!c.height)return;fit(c);try{g.drawImage(c,0,0,cv.width,cv.height)}catch(e){}last=performance.now()};
+    const tick=()=>{raf=0;if(H.compStop)return;if(performance.now()-last>=31)draw();arm()};
+    const arm=()=>{const w=H.win&&!H.win.closed?H.win:window;try{rw=w;raf=w.requestAnimationFrame(tick)}catch(e){rw=window;raf=requestAnimationFrame(tick)}};
+    H.compIv=setInterval(()=>{if(performance.now()-last>120)draw()},100);arm();if(H.canvas)fit(H.canvas);draw();H.comp=cv;
+    H.compClose=()=>{H.compStop=true;clearInterval(H.compIv);try{if(raf&&rw)rw.cancelAnimationFrame(raf)}catch(e){}};
+    const st=cv.captureStream(30);try{st.getVideoTracks()[0].contentHint='motion'}catch(e){}return st}
   async function capture(H){const f=H.frame;
     if(isWeb(f)){H.innerWin=await findInner(f);const s=await bridgeCapture(H);if(s)return s}
-    else for(let i=0;i<20;i++){const hit=findCanvas(f);if(hit&&hit.canvas.captureStream){try{const s=hit.canvas.captureStream(60);if(s.getVideoTracks().length){H.mode='canvas';H.canvas=hit.canvas;H.win=hit.win;try{s.getVideoTracks()[0].contentHint='motion'}catch(e){}return s}}catch(e){}}if(i===0)toast('Getting the game ready…');await sleep(400)}
+    else for(let i=0;i<20;i++){const hit=findCanvas(f);if(hit&&hit.canvas&&hit.canvas.width){try{H.mode='canvas';H.canvas=hit.canvas;H.win=hit.win;const s=compositeStream(H);if(s.getVideoTracks().length)return s}catch(e){}}if(i===0)toast('Getting the game ready…');await sleep(400)}
     if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('This game is not drawn on a canvas, so phones and tablets cannot stream it. Go live with it from a computer instead.');
     const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:60,width:{ideal:1920},height:{ideal:1080}},audio:true,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'});
     const tr=s.getVideoTracks()[0];try{tr.contentHint='motion'}catch(e){}try{if(window.CropTarget&&tr.cropTo)await tr.cropTo(await CropTarget.fromElement(f))}catch(e){}
     H.mode='tab';H.canvas=null;H.win=isWeb(f)?null:gameWin(f);tr.onended=()=>{if(P.host===H){toast('Streaming stopped');P.stopHost()}};return s}
-  const srcSize=H=>{if(H.mode==='bridge'&&H.bcv)return{el:H.bcv,w:H.bcv.width,h:H.bcv.height};if(H.mode==='canvas'&&H.canvas)return{el:H.canvas,w:H.canvas.width,h:H.canvas.height};const v=H.tabVid;return v&&v.videoWidth?{el:v,w:v.videoWidth,h:v.videoHeight}:null};
+  const srcSize=H=>{if(H.mode==='bridge'&&H.bcv)return{el:H.bcv,w:H.bcv.width,h:H.bcv.height};if(H.mode==='canvas'&&H.comp)return{el:H.comp,w:H.comp.width,h:H.comp.height};if(H.mode==='canvas'&&H.canvas)return{el:H.canvas,w:H.canvas.width,h:H.canvas.height};const v=H.tabVid;return v&&v.videoWidth?{el:v,w:v.videoWidth,h:v.videoHeight}:null};
 
   function audioInit(H){try{H.ac=new(window.AudioContext||window.webkitAudioContext)();if(H.ac.state==='suspended')H.ac.resume().catch(()=>{})}catch(e){H.ac=null;return}
     H.rec=H.ac.createMediaStreamDestination();H.inputs=new Map();
@@ -5457,11 +5465,10 @@ const PLAY=(()=>{
     if(!r.ok){stream.getTracks().forEach(t=>t.stop());return toast(r.err)}
     H.code=r.code;P.host=H;audioInit(H);talkLoop(H);buildHost(H);if(mic)P.hostMic();
     H.fxBox=el('div','plfxbox');w.el.append(H.fxBox);
-    H.watch=setInterval(()=>{if(H.mode==='canvas'&&(!H.canvas||!H.canvas.isConnected)){const hit=findCanvas(H.frame);if(hit&&hit.canvas!==H.canvas){try{const s=hit.canvas.captureStream(60),tr=s.getVideoTracks()[0];H.canvas=hit.canvas;H.win=hit.win;
-      for(const p of H.peers.values())if(p.vs)p.vs.replaceTrack(tr).catch(()=>{});H.vtrack=tr}catch(e){}}}},2000);
+    H.watch=setInterval(()=>{if(H.mode==='canvas'&&(!H.canvas||!H.canvas.isConnected)){const hit=findCanvas(H.frame);if(hit&&hit.canvas!==H.canvas){H.canvas=hit.canvas;H.win=hit.win}}},2000);
     const tb=w.el.querySelector('.wtog');if(tb){tb.classList.add('live');tb.innerHTML=ic('users')+' Playing · '+H.code}
     try{AUD.ui2('enter')}catch(e){}}
-  P.stopHost=()=>{const H=P.host;if(!H)return;P.host=null;if(REC.on&&REC.on.o.host)REC.stop();NET.sendRaw({t:'pl.leave'});clearInterval(H.watch);clearInterval(H.talkIv);
+  P.stopHost=()=>{const H=P.host;if(!H)return;P.host=null;if(REC.on&&REC.on.o&&REC.on.o.host===H)REC.stop();try{H.compClose&&H.compClose()}catch(e){}NET.sendRaw({t:'pl.leave'});clearInterval(H.watch);clearInterval(H.talkIv);
     for(const p of H.peers.values()){releaseAll(H,p.id);try{p.pc.close()}catch(e){}}H.peers.clear();
     if(H.innerWin)try{H.innerWin.postMessage({xb:'stop'},'*')}catch(e){}if(H.onBridge)removeEventListener('message',H.onBridge);
     try{H.stream.getTracks().forEach(t=>t.stop())}catch(e){}if(H.mic)H.mic.getTracks().forEach(t=>t.stop());try{H.ac&&H.ac.close()}catch(e){}if(H.panel)H.panel.remove();if(H.fxBox)H.fxBox.remove();
@@ -5541,7 +5548,7 @@ const PLAY=(()=>{
     if(!s)return;
     const tools=el('div','pltools');const tb=(t,on,fn,title)=>{const x=el('button',on?'on':'',t);if(title)x.title=title;x.onclick=fn;tools.append(x);return x};
     tb(H.mic?'🎙 Mic on':'🎙 Mic off',!!H.mic,P.hostMic);tb(s.priv?'🔒 Unlisted':'🌍 Public',!s.priv,()=>NET.sendRaw({t:'pl.priv',v:!s.priv}),'Who can find this stream');
-    tb(REC.on?'■ Stop recording':'● Record',!!REC.on,()=>REC.toggle({video:()=>H.stream,audio:()=>H.rec&&H.rec.stream,size:()=>srcSize(H),title:s.title,game:H.g.name,onChange:()=>drawHost(H)}));
+    tb(REC.on?'■ Stop recording':'● Record',!!REC.on,()=>REC.toggle({host:H,video:()=>H.stream,audio:()=>H.rec&&H.rec.stream,size:()=>srcSize(H),title:s.title,game:H.g.name,onChange:()=>drawHost(H)}));
     tb(s.allCtl?'🎮 Everyone controls':'🎮 Only picked people',s.allCtl,()=>NET.sendRaw({t:'pl.allctl',v:!s.allCtl}),'Let every viewer play');
     tb('✏️ Title',false,()=>{const t=prompt('Stream title',s.title);if(t)NET.sendRaw({t:'pl.title',title:t})});b.append(tools);
     b.append(el('div','plnote',(H.mode==='canvas'||H.mode==='bridge'?'Streaming the game picture at full quality.':'Streaming this tab, cropped to the game.')+' Keep this tab open and in front.'));
@@ -6123,9 +6130,9 @@ const SPY=(()=>{
   function sameDoc(f){try{return f.contentDocument&&f.contentDocument.querySelector?f.contentDocument:null}catch(e){return null}}
   function findCanvasIn(doc){let best=null,a=0;try{doc.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(),x=r.width*r.height;if(x>a){a=x;best=c}})}catch(e){}return best}
   function innerWin(f){let w=null;try{w=f.contentWindow}catch(e){}try{const inner=f.contentDocument&&f.contentDocument.querySelector('iframe');if(inner&&inner.contentWindow)w=inner.contentWindow}catch(e){}return w}
-  function startBridge(){const f=curFrame();if(f&&isWeb(f)){const w=innerWin(f);if(w){S.innerWin=w;S.bcv=document.createElement('canvas');S.onBridge=e=>{if(e.source!==S.innerWin)return;const d=e.data;if(!d||!d.xbf)return;if(S.bcv.width!==d.w){S.bcv.width=d.w;S.bcv.height=d.h}try{S.bcv.getContext('2d').drawImage(d.xbf,0,0)}catch(_){}try{d.xbf.close()}catch(_){}};addEventListener('message',S.onBridge);S.bridgeOn=true;try{w.postMessage({xb:'start',fps:12},'*')}catch(e){}}}}
+  function startBridge(){const f=curFrame();if(f&&isWeb(f)){const w=innerWin(f);if(w){S.innerWin=w;S.bcv=document.createElement('canvas');S.onBridge=e=>{if(e.source!==S.innerWin)return;const d=e.data;if(!d||!d.xbf)return;if(S.bcv.width!==d.w){S.bcv.width=d.w;S.bcv.height=d.h}try{S.bcv.getContext('2d').drawImage(d.xbf,0,0);S.bgot=Date.now()}catch(_){}setTimeout(()=>{try{d.xbf.close()}catch(_){}},0)};addEventListener('message',S.onBridge);S.bridgeOn=true;S.bgot=0;try{w.postMessage({xb:'start',fps:12},'*')}catch(e){}}}}
   function stopBridge(){if(S.onBridge){removeEventListener('message',S.onBridge);S.onBridge=null}if(S.bridgeOn&&S.innerWin){try{S.innerWin.postMessage({xb:'stop'},'*')}catch(e){}}S.bridgeOn=false;S.innerWin=null;S.bcv=null}
-  function gameCanvas(){const fr=curFrame();if(!fr)return null;const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width)return cv}else if(!S.bridgeOn)startBridge();return S.bcv&&S.bcv.width?S.bcv:null}
+  function gameCanvas(){const fr=curFrame();if(!fr)return null;const doc=sameDoc(fr);if(doc){const cv=findCanvasIn(doc);if(cv&&cv.width)return cv;if(!isWeb(fr))return null}if(!S.bridgeOn)startBridge();return S.bcv&&S.bgot?S.bcv:null}
   let h2c=null;function loadH2C(){if(window.html2canvas)return Promise.resolve(window.html2canvas);if(h2c)return h2c;h2c=new Promise(res=>{const sc=document.createElement('script');sc.src='/vendor/html2canvas.min.js';sc.onload=()=>res(window.html2canvas||null);sc.onerror=()=>{h2c=null;res(null)};document.head.append(sc)});return h2c}
   async function pageShot(){if(S.shooting||!S.target)return;S.shooting=true;try{const H=await loadH2C();if(!H||!S.target)return;const sc=Math.min(1,1280/Math.max(1,innerWidth));
       const cv=await H(document.body,{scale:sc,useCORS:true,logging:false,backgroundColor:'#0a0a0b',x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,ignoreElements:e=>!!(e.classList&&(e.classList.contains('vfab')||e.classList.contains('toast')))});
@@ -6269,7 +6276,7 @@ const SPY=(()=>{
   }};
   S.inject=inject;S.gameWin=curGameWin;S.fakeBan=fakeBan;
   S.look=async maxW=>{maxW=maxW||900;const toJ=cv=>{try{const sc=Math.min(1,maxW/cv.width),o=document.createElement('canvas');o.width=Math.max(1,Math.round(cv.width*sc));o.height=Math.max(1,Math.round(cv.height*sc));o.getContext('2d').drawImage(cv,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.62)}catch(e){return null}};
-    if(curGameWin()){const g=gameCanvas();if(g){const u=toJ(g);if(u&&u.length>4000)return{url:u,kind:'game'}}}
+    if(curGameWin()){let g=gameCanvas();if(!g&&S.bridgeOn){for(let i=0;i<20&&!g;i++){await new Promise(z=>setTimeout(z,100));g=S.bcv&&S.bgot?S.bcv:null}}if(g){const u=toJ(g);if(u&&u.length>4000){if(!S.target){clearTimeout(S.lookOff);S.lookOff=setTimeout(()=>{let h=null;try{h=PLAY.host}catch(e){}if(!S.target&&!h)stopBridge()},8000)}return{url:u,kind:'game'}}}}
     try{const H=await loadH2C();if(!H)return null;const cv=await H(document.body,{scale:Math.min(1,maxW/Math.max(1,innerWidth)),useCORS:true,logging:false,backgroundColor:'#0b0820',x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,ignoreElements:e=>!!(e.classList&&(e.classList.contains('vfab')||e.classList.contains('toast')))});const u=cv&&toJ(cv);return u?{url:u,kind:'page'}:null}catch(e){return null}};
   return S})();
 
