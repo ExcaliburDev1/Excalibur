@@ -3117,7 +3117,7 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
   async call(msgs,model,img){const cfg=this.cfg;if(!cfg||!cfg.url)throw new Error('no config');let wait=4000;
     for(let i=0;i<4;i++){if(this.stop)throw new Error('stopped');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
       try{const body={model:model||cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname};
-        const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
+        const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json',...(cfg.proxy?{'X-Token':ACC.token||'','X-AI-Ticket':this.ticket||''}:{})},body:JSON.stringify(body),signal:ac.signal});
         if(r.status===400&&img){msgs=msgs.map(m=>Array.isArray(m.content)?{...m,content:m.content.filter(x=>x.type==='text').map(x=>x.text).join('\n')+'\n(The screenshot could not be sent.)'}:m);img=null;continue}
         if(r.status===429||r.status>=500){await new Promise(z=>setTimeout(z,wait));wait+=4000;continue}
         if(!r.ok)throw new Error('AI '+r.status);const ct=r.headers.get('content-type')||'';
@@ -3138,7 +3138,7 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
   async task(q,ui){const stage=ui.stage||(()=>{}),t0=Date.now();this.stop=false;
     if(VERITY_MAD){await new Promise(z=>setTimeout(z,700));this.playSong('verity.mp3');return{ok:true,text:VERANG.line(),acts:[],think:'',secs:1,notes:[]}}
     if(!this.cfg)await this.state();if(!this.cfg)return{err:'Please wait a minute before sending more messages.'};const eff=this.effort(),cost=this.cost(eff);let ticket='';
-    if(cost){stage('Paying '+cost+' coins');const p=await XMOD.req({t:'ai.pay',effort:eff});if(!p||!p.ok)return{err:(p&&p.err)||'Could not start that.'};ticket=p.ticket}
+    this.ticket='';if(cost){stage('Paying '+cost+' coins');const p=await XMOD.req({t:'ai.pay',effort:eff});if(!p||!p.ok)return{err:(p&&p.err)||'Could not start that.'};ticket=p.ticket;this.ticket=ticket}
     const eyes=this.eyes||/\b(look at|see|screen|what('?s| is) on|play (this|the|it|for me)|this game|beat (this|the) level|help me (beat|win|play))\b/i.test(q);
     const grab=async(img)=>{const s={text:this.inGame()?'Page: '+view+'. The user is playing '+this.inGame()+'.':this.scan(),img:null};if(img){stage('Looking at your screen');s.img=await this.look()}return s};
     let scr=await grab(eyes),r=null,notes=[],think=[],looked=!!(scr.img),steps=0,playGoal='';const max={low:4,medium:6,high:10,extra:16}[eff];
@@ -6821,7 +6821,7 @@ const STUDIO=(()=>{
   async function askCode(q,code){const C=await cfg();const V=VERITY.cfg||await VERITY.state();const hist=S.hist.slice(-6);
     const direct=async()=>{if(!C||!V||!V.url)throw new Error('no');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),40000);
       try{const msgs=[{role:'system',content:C.sys},...hist.map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,4000)})),{role:'user',content:'My current game code:\n```js\n'+code.slice(0,14000)+'\n```\n\n'+q}];
-        const r=await fetch(V.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:V.model||'openai',messages:msgs,private:true,referrer:location.hostname}),signal:ac.signal});if(!r.ok)throw new Error('AI '+r.status);
+        const r=await fetch(V.url,{method:'POST',headers:{'content-type':'application/json',...(V.proxy?{'X-Token':ACC.token||''}:{})},body:JSON.stringify({model:V.model||'openai',messages:msgs,private:true,referrer:location.hostname}),signal:ac.signal});if(!r.ok)throw new Error('AI '+r.status);
         const ct=r.headers.get('content-type')||'';if(/json/.test(ct)){const j=await r.json();const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(typeof c!=='string')throw new Error('bad');return c}return await r.text()}finally{clearTimeout(tm)}};
     const server=async()=>{const r=await RQ({t:'st.ai',q,code:code.slice(0,14000),hist},50000);if(r.ok)return r.text;if(r.code==='fast')await new Promise(z=>setTimeout(z,4600));throw new Error(r.err||'busy')};
     const end=Date.now()+45000;let i=0;while(Date.now()<end){try{const t=await(i%2?server():direct());if(t&&t.trim())return t.trim()}catch(e){}i++;await new Promise(z=>setTimeout(z,i<2?800:3000))}return''}
