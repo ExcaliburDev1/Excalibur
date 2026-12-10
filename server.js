@@ -450,7 +450,7 @@ async function authMsg(c,m){
     const lk=a.key+'|'+c.ip,lf=loginFails.get(lk)||{n:0,until:0};if(lf.until>Date.now())return fail('Too many wrong passwords. Try again in a few minutes.');
     if(typeof a.salt!=='string'||typeof a.hash!=='string')return fail('Wrong username or password.');
     const h=await pwHash(p,Buffer.from(a.salt,'hex')),good=crypto.timingSafeEqual(h,Buffer.from(a.hash,'hex'));
-    if(!good){lf.n++;if(lf.n>=5){lf.until=Date.now()+15*60000;lf.n=0}loginFails.set(lk,lf);
+    if(!good){lf.n++;lf.at=Date.now();if(lf.n>=5){lf.until=Date.now()+15*60000;lf.n=0}loginFails.set(lk,lf);
       if(isStaffAcct(a)){const prev=curActor;curActor='security';audit('wrong password on staff account',a.name,'from '+c.ip+(lf.until>Date.now()?' (locked 15 min for that address)':''));curActor=prev;staffAlert('Someone typed a wrong password for the staff account '+a.name+'.')}
       return fail('Wrong username or password.')}
     loginFails.delete(lk);
@@ -1263,6 +1263,7 @@ server.on('upgrade',(req,socket)=>{
 });
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
+setInterval(()=>{const now=Date.now();for(const M of[acLast,acSusp])for(const[k,t]of M)if(now-t>3600e3)M.delete(k);for(const[k,t]of evAlerted)if(now-t>600e3)evAlerted.delete(k);while(clipMem.size>12)clipMem.delete(clipMem.keys().next().value);for(const[k,v]of loginFails)if(v&&v.until<now&&now-(v.at||0)>3600e3)loginFails.delete(k);for(const[k,v]of gframeCache)if(now-v.at>3600e3)gframeCache.delete(k)},300000).unref();
 process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));process.on('uncaughtException',e=>console.error('uncaught:',e&&e.stack||e));
 function nullProto(){const fix=o=>{if(o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype)Object.setPrototypeOf(o,null)};for(const k of Object.keys(db)){fix(db[k]);if(k==='studio'&&db[k])for(const j of Object.keys(db[k]))fix(db[k][j])}}
 loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush,sigOf,evade});nullProto()}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
