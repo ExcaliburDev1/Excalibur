@@ -37,7 +37,7 @@ async function refreshIce(){
 const GUID='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const KINDS={hub:{label:'Main Hub',max:16},casino:{label:'Casino',max:12},parkour:{label:'Parkour',max:8},tournament:{label:'Tournament',max:8},ctf:{label:'Capture the Flag',max:16},royale:{label:'Battle Royale',max:50},bedwars:{label:'Bed Wars',max:8},racing:{label:'Kart Racing',max:8},gungame:{label:'Gun Game',max:16},hideseek:{label:'Hide and Seek',max:16},event:{label:'Wheel of Fortune',max:40}};
 const GCH=['general','lfg','casino'];
-const LIM={maxPayload:131072,rpcMax:24000,perIp:+process.env.PER_IP||60,global:400,msgPerSec:80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
+const LIM={maxPayload:131072,rpcMax:24000,perIp:+process.env.PER_IP||60,global:400,msgPerSec:+process.env.MSG_PER_SEC||80,chatPerSec:1,chatBurst:3,strikes:60,banMs:10*60*1000,
   accounts:5000,authPerMin:+process.env.AUTH_PER_MIN||30,giftMax:5000,giftDay:5000,tokenDays:30,startCoinsMax:20000};
 const BAD=['fuck','shit','bitch','asshole','cunt','nigg','fag'];
 const RESERVED=new Set(['admin','administrator','moderator','mod','system','server','excalibur','support','staff','guest','null','undefined']);
@@ -235,7 +235,7 @@ class Conn{
     if(this.tok<1){if(++this.strikes>LIM.strikes)this.kill(1008,'slow down');return}
     this.tok--;let m;try{m=JSON.parse(t)}catch(e){return}
     if(!m||typeof m!=='object'||typeof m.t!=='string')return;
-    Promise.resolve().then(()=>handle(this,m)).catch(e=>console.error('handler error:',e&&e.message));
+    Promise.resolve().then(()=>handle(this,m)).catch(e=>console.error('handler error:',String(m&&m.t).slice(0,30),e&&e.stack&&e.stack.split('\n').slice(0,3).join(' | ')));
   }
 }
 
@@ -413,7 +413,7 @@ async function authMsg(c,m){
   if(!authOk(c.ip))return fail('Too many attempts. Wait a minute.');
   if(m.t==='auth.register'){
     if(!validName(u))return fail('Usernames are 3 to 16 letters, numbers or underscores.');
-    if(/^(verity|ai)$/i.test(u))return fail('That username is taken.');
+    if(/^(verity|ai|__proto__|constructor|prototype)$/i.test(u))return fail('That username is taken.');
     if(p.length<8||p.length>72)return fail('Passwords need 8 to 72 characters.');
     if(db.accounts[key(u)])return fail('That username is taken.');
     if(Object.keys(db.accounts).length>=LIM.accounts)return fail('Sign ups are closed right now.');
@@ -448,6 +448,7 @@ async function authMsg(c,m){
   if(m.t==='auth.login'){
     const a=u.includes('@')?db.accounts[emailIndex.get(key(u))]:db.accounts[key(u)];if(!a)return fail('Wrong username or password.');
     const lk=a.key+'|'+c.ip,lf=loginFails.get(lk)||{n:0,until:0};if(lf.until>Date.now())return fail('Too many wrong passwords. Try again in a few minutes.');
+    if(typeof a.salt!=='string'||typeof a.hash!=='string')return fail('Wrong username or password.');
     const h=await pwHash(p,Buffer.from(a.salt,'hex')),good=crypto.timingSafeEqual(h,Buffer.from(a.hash,'hex'));
     if(!good){lf.n++;if(lf.n>=5){lf.until=Date.now()+15*60000;lf.n=0}loginFails.set(lk,lf);
       if(isStaffAcct(a)){const prev=curActor;curActor='security';audit('wrong password on staff account',a.name,'from '+c.ip+(lf.until>Date.now()?' (locked 15 min for that address)':''));curActor=prev;staffAlert('Someone typed a wrong password for the staff account '+a.name+'.')}
@@ -1262,7 +1263,8 @@ server.on('upgrade',(req,socket)=>{
 });
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
-process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));
-loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush,sigOf,evade})}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
+process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));process.on('uncaughtException',e=>console.error('uncaught:',e&&e.stack||e));
+function nullProto(){const fix=o=>{if(o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype)Object.setPrototypeOf(o,null)};for(const k of Object.keys(db)){fix(db[k]);if(k==='studio'&&db[k])for(const j of Object.keys(db[k]))fix(db[k][j])}}
+loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush,sigOf,evade});nullProto()}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
 const stop=()=>{for(const c of conns.values())c.kill(1001,'restarting');dirty=true;Promise.race([flush(),new Promise(r=>setTimeout(r,2500))]).then(()=>process.exit(0))};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);

@@ -721,7 +721,8 @@ button.verthought{cursor:pointer;text-decoration:underline dotted}
 .vfbub .verbub{background:none;padding:0 18px 0 0}.vfbub .vercol{gap:4px}
 .vfx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mist);font:700 18px var(--ui);cursor:pointer}
 .vfask{display:flex;gap:6px;width:min(340px,86vw)}.vfask input{flex:1;min-width:0;height:42px;border-radius:12px;background:#18181b;color:var(--frost);border:1px solid var(--hair2);padding:0 12px;font:500 15px var(--ui)}
-@media (max-width:820px){.vfab{bottom:calc(76px + env(safe-area-inset-bottom));right:12px}body.in-game .vfab{bottom:12px}.vfball{width:48px;height:48px}}
+@media (max-width:820px){.vfab{bottom:calc(76px + env(safe-area-inset-bottom));right:10px}body.in-game .vfab{bottom:12px}.vfball{width:40px;height:40px;opacity:.92}}
+@media (max-width:820px){.xmain{padding-bottom:140px}}
 html.vg1 body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:99990;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%);transition:background 3s}
 html.vg3 body::after{background:rgba(0,0,0,.72)}
 html.vg3 .vfab{z-index:99995}
@@ -1220,6 +1221,7 @@ body.x-place .xmain{padding:0!important;overflow:hidden}
 .plc .zoom button{width:40px;height:40px;border-radius:12px;background:rgba(10,10,11,.88);border:1px solid var(--hair2);color:var(--frost);font:800 18px var(--ui);cursor:pointer}
 .plc .dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;width:min(760px,calc(100% - 24px));background:rgba(10,10,11,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--hair2);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .plc .pal{display:grid;grid-template-columns:repeat(16,1fr);gap:6px}
+@media (max-width:820px){.plc .dock{bottom:calc(74px + env(safe-area-inset-bottom));padding:10px}.plc .pal{grid-template-columns:repeat(12,1fr);gap:4px;max-height:118px;overflow-y:auto;overscroll-behavior:contain}.plc .pal2{max-height:40px;overflow-y:auto}.plc .hud{display:none}}
 .plc .pal button{aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,255,255,.18);cursor:pointer;padding:0;transition:transform .12s var(--spring)}
 .plc .pal button.on{transform:scale(1.18);outline:3px solid #fff;outline-offset:1px;z-index:1}
 .plc .act{display:flex;align-items:center;gap:10px}
@@ -1996,6 +1998,7 @@ function go(v){const pv=view;stopTimer();view=v;const t=tabOf(v);try{if(NET.onli
   document.querySelectorAll('.xtab,.xdock button[data-v]').forEach(b=>{const on=b.dataset.v===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.xmore').forEach(b=>b.classList.toggle('on',['place','web','rewards','settings','ai','create'].includes(t)));
   document.querySelectorAll('.xmenu').forEach(m=>m.remove());
+  setTimeout(()=>{try{VFAB.paint()}catch(e){}},0);
   const m=$('#view');render();m.scrollTop=0;m.classList.remove('vin');void m.offsetWidth;m.classList.add('vin')}
 setTimeout(()=>{try{REW.badge();dailyState()}catch(e){}},0);
 $('#q').oninput=()=>{if(view!=='library')go('library');else render()};
@@ -3106,7 +3109,7 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
     if(!it)return false;this.stopSong();const a=new Audio(it.url);a.volume=.8;this.song=a;a.play().catch(()=>{});return it.name},
   stopSong(){if(this.song){try{this.song.pause()}catch(e){}this.song=null}},
   findGame(n){const q=String(n||'').toLowerCase().trim();if(!q)return null;return GAMES.find(x=>x.name.toLowerCase()===q)||GAMES.find(x=>x.name.toLowerCase().startsWith(q))||GAMES.find(x=>x.name.toLowerCase().includes(q))||null},
-  local(q){const out=[],P=['home','library','watch','social','friends','chat','canvas','web','rewards','settings','account','verity','studio','create','market','marketplace','images'],PM={home:'games',social:'friends',canvas:'place',verity:'ai',studio:'create',market:'create:market',marketplace:'create:market',images:'create:images'};
+  local(q){const out=[],P=['home','library','watch','social','friends','chat','canvas','web','rewards','settings','account','verity','studio','create','market','marketplace'],PM={home:'games',social:'friends',canvas:'place',verity:'ai',studio:'create',market:'create:market',marketplace:'create:market'};
     const one=c=>{c=c.trim().replace(/^(?:please|pls|can you|could you|now|and|also)\s+/i,'').replace(/[.!?]+$/,'');let m;if(!c)return null;
       if((m=/^(?:stop|pause)\s+(?:the\s+)?(?:music|song)/i.exec(c)))return{k:'stop_music',v:''};
       if((m=/^(?:play|put on)\s+(?:the\s+|some\s+)?(?:song|music|track)\s+(.+)$/i.exec(c)))return{k:'play_music',v:m[1]};
@@ -3117,7 +3120,6 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
       if((m=/^redeem\s+(?:the\s+)?(?:code\s+)?([A-Za-z0-9]{3,20})$/i.exec(c)))return{k:'redeem',v:m[1]};
       if((m=/^search(?:\s+for)?\s+(.+)$/i.exec(c)))return{k:'search',v:m[1]};
       if((m=/^(?:favorite|favourite|fav)\s+(.+)$/i.exec(c)))return{k:'favorite',v:m[1]};
-      if((m=/^(?:make|draw|generate|create|paint)\s+(?:me\s+)?(?:an?\s+)?(?:ai\s+)?(?:image|picture|pic|drawing|art|artwork)\s+(?:of\s+)?(.{3,})$/i.exec(c)))return{k:'make_image',v:m[1]};
       if((m=/^wait\s+(\d+)/i.exec(c)))return{k:'wait',v:m[1]};
       if((m=/^scroll\s+(up|down)/i.exec(c)))return{k:'scroll',v:m[1].toLowerCase()};
       if((m=/^(?:press|hold|tap)\s+(left|right|up|down|space|enter|[a-z])(?:\s+(?:key|arrow))?(?:\s+for\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|seconds)?)?$/i.exec(c))){const K={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',space:'Space',enter:'Enter'};const k=K[m[1].toLowerCase()]||m[1];const n=m[2]?(+m[2])*(/^ms$/i.test(m[3]||'')?1:1000):250;return{k:'key',v:k+':'+Math.round(n)}}
@@ -3134,8 +3136,7 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
     for(const a of (acts||[]).slice(0,12)){const v=a.v||'';try{
       if(a.k==='open_game'){const g=this.findGame(v);if(!g){notes.push('I could not find a game called '+v+'.');continue}openGame(g);notes.push('Started '+g.name+'.');await sl(1500)}
       else if(a.k==='exit_game'){const w=SPY.gameWin();if(w){exitGame(w);notes.push('Closed the game.')}}
-      else if(a.k==='make_image'){const w=SPY.gameWin();if(w)exitGame(w);STUDIO.imageDialog(v);notes.push('Here is the image maker. Check the description, then confirm to spend 100 coins.')}
-      else if(a.k==='go'&&/^create(:(market|images|community|make))?$|^(studio|market)$/i.test(v)){const w=SPY.gameWin();if(w)exitGame(w);const sub=(/:(\w+)$/.exec(v)||[])[1]||(/^market$/i.test(v)?'market':'');if(sub)STUDIO.tab=sub;go('create');notes.push('Opened Studio'+(sub?' › '+sub[0].toUpperCase()+sub.slice(1):'')+'.');await sl(400)}
+      else if(a.k==='go'&&/^create(:(market|community|make))?$|^(studio|market)$/i.test(v)){const w=SPY.gameWin();if(w)exitGame(w);const sub=(/:(\w+)$/.exec(v)||[])[1]||(/^market$/i.test(v)?'market':'');if(sub)STUDIO.tab=sub;go('create');notes.push('Opened Studio'+(sub?' › '+sub[0].toUpperCase()+sub.slice(1):'')+'.');await sl(400)}
       else if(a.k==='go'){const pg=v.toLowerCase();if(['games','library','watch','friends','chat','place','web','ai','rewards','settings','account'].includes(pg)){const w=SPY.gameWin();if(w)exitGame(w);go(pg);notes.push('Opened '+({games:'Home',friends:'Social',place:'Canvas',ai:'Verity'}[pg]||pg[0].toUpperCase()+pg.slice(1))+'.');await sl(400)}}
       else if(a.k==='search'){const w=SPY.gameWin();if(w)exitGame(w);const q=$('#q');if(q)q.value=v;go('library');notes.push('Searched for '+v+'.');await sl(400)}
       else if(a.k==='favorite'){const g=this.findGame(v);if(g){if(!FAV.has(g.id))FAV.toggle(g.id);notes.push('Added '+g.name+' to favourites.')}}
@@ -3182,7 +3183,7 @@ function renderVerity(v){
   clr.onclick=()=>{VERITY.hist.length=0;VERITY.save();draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
 const VFAB={el:null,
   on(){return store.get('verityFab',true)},
-  paint(){if(ACC.name&&VERITY.cfgUser!==ACC.name&&!VERITY.stating){VERITY.stating=1;VERITY.cfgUser=ACC.name;VERITY.cfg=null;VERITY.state().finally(()=>{VERITY.stating=0})}if(!ACC.name&&VERITY.cfgUser){VERITY.cfgUser='';VERITY.cfg=null;if(VERITY_MAD){VERITY_MAD=false;VERANG.set(false)}}if(!this.el)return;this.el.hidden=!this.on()||view==='ai'||(view==='create'&&!!document.querySelector('.stlay'))||!!document.querySelector('.spyv');const f=this.el.querySelector('.vfball');if(f)f.innerHTML=VERITY_MAD?VERITY_ANGRY:VERITY_SVG},
+  paint(){if(ACC.name&&VERITY.cfgUser!==ACC.name&&!VERITY.stating){VERITY.stating=1;VERITY.cfgUser=ACC.name;VERITY.cfg=null;VERITY.state().finally(()=>{VERITY.stating=0})}if(!ACC.name&&VERITY.cfgUser){VERITY.cfgUser='';VERITY.cfg=null;if(VERITY_MAD){VERITY_MAD=false;VERANG.set(false)}}if(!this.el)return;this.el.hidden=!this.on()||view==='ai'||(innerWidth<=820&&['place','friends','chat'].includes(view))||(view==='create'&&!!document.querySelector('.stlay'))||!!document.querySelector('.spyv');const f=this.el.querySelector('.vfball');if(f)f.innerHTML=VERITY_MAD?VERITY_ANGRY:VERITY_SVG},
   init(){if(this.el)return;const d=el('div','vfab');d.innerHTML='<div class="vfbub" hidden></div><form class="vfask" hidden><input maxlength="600" placeholder="Ask Verity…" aria-label="Ask Verity"><button class="btn gold" type="submit">Ask</button></form><button class="vfball" type="button" aria-label="Ask Verity"></button>';
     document.body.append(d);this.el=d;const ball=d.querySelector('.vfball'),bub=d.querySelector('.vfbub'),form=d.querySelector('.vfask'),inp=form.querySelector('input');
     const say=(node)=>{bub.innerHTML='';const x=el('button','vfx','×');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>{bub.hidden=true};bub.append(x,node);bub.hidden=false};
@@ -4246,7 +4247,7 @@ function renderAccount(v){
       go2.onclick=submit;p.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
       p.append(err,go2);
       if(mode==='in'){const fg=el('button','btn alt','Forgot password?');fg.style.cssText='margin-top:12px;margin-left:8px';fg.onclick=()=>{mode='reset';step=1;draw()};p.append(fg)}
-      p.append(el('p','note',mode==='up'?'New accounts start fresh with 100 coins; coins you have as a guest stay with the guest. Your coins, level and items are kept on the server. To keep games fair, if something looks like cheating, the server may save a 30-second replay of the game room for moderators to review. Usernames are 3 to 16 letters, numbers or underscores; passwords need at least 8 characters.':'Signing in loads your saved coins, level and cosmetics from the server.'));
+      p.append(el('p','note',mode==='up'?'New accounts start fresh with 100 coins; coins you have as a guest stay with the guest. Your coins, level and items are kept on the server. To keep games fair, if something looks like cheating, the server may save a 30-second replay of the game room for moderators to review. Usernames are 3 to 16 letters, numbers or underscores; passwords need at least 8 characters.':'Signing in loads your saved coins, level, favourites and friends.'));
     }
     blockedBox(p);v.append(p);
     for(const[lab,val,foc]of kept){const i=lab&&[...p.querySelectorAll('input')].find(x=>x.getAttribute('aria-label')===lab&&!x.value&&!x.readOnly);if(i&&val){i.value=val;if(foc)i.focus()}}
@@ -4327,7 +4328,7 @@ function renderAdmin(v){
     const look=async()=>{
       who=nm.value.trim();out.innerHTML='';if(!who)return;const r=await call('lookup',{name:who});if(!r.ok)return;const u=r.u,c=el('div');c.style.marginTop='12px';
       c.append(el('h3','',u.name+(u.owner?'  (owner)':u.admin?'  (admin)':'')+'   ·   '+(u.online?'online':'offline')));
-      const info=el('p','note');info.textContent=u.coins.toLocaleString()+' coins   ·   '+u.xp.toLocaleString()+' xp   ·   '+u.owned+' cosmetics   ·   '+u.friends+' friends   ·   joined '+new Date(u.created).toLocaleDateString()+(u.email?'   ·   email '+u.email+(u.verified?' (verified)':''):'');c.append(info);
+      const info=el('p','note');info.textContent=u.coins.toLocaleString()+' coins   ·   '+u.xp.toLocaleString()+' xp   ·   '+u.friends+' friends   ·   joined '+new Date(u.created).toLocaleDateString()+(u.email?'   ·   email '+u.email+(u.verified?' (verified)':''):'');c.append(info);
       if(u.ban){const x=el('p','note');x.style.color='#ffb3b3';x.textContent=(u.perm?'Banned permanently':'Banned until '+when(u.ban))+'   ·   '+(u.banCat||'Other')+'   ·   '+(u.banReason||'');c.append(x)}
       if(u.muted){const x=el('p','note');x.style.color='#ffd28a';x.textContent='Muted until '+when(u.muted);c.append(x)}
       const r1=el('div','row'),am=inp('Amount','140px','number');am.value=1000;
@@ -6634,10 +6635,10 @@ const STUDIO=(()=>{
     if(f.size>(kind==='sound'?3*1048576:1536*1024)){toast(kind==='sound'?'Sounds must be under 3 MB.':'Images must be under 1.5 MB.');return null}
     toast('Uploading…');const r=await upload('/api/asset?kind='+kind+'&name='+encodeURIComponent(f.name.slice(0,60)),f);if(!r.ok){toast(r.err||'Upload failed.');return null}toast('Uploaded');await loadAssets();return r}
 
-  function render(v){v.classList.add('stpage');const head=T('div','sthead');head.append(T('h1','','Studio'),T('p','sub','Make your own games, trade scripts and art in the Market, and create images with AI.'));
-    const sg=T('div','seg');sg.setAttribute('role','tablist');[['make','Make'],['community','Community'],['market','Market'],['images','Images']].forEach(([k,t])=>{const b=T('button',S.tab===k?'on':'',t);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(S.tab===k));b.onclick=()=>{if(S.tab===k)return;flush();S.tab=k;go('create')};sg.append(b)});
+  function render(v){v.classList.add('stpage');const head=T('div','sthead');head.append(T('h1','','Studio'),T('p','sub','Make your own games and trade scripts, sprites and sounds in the Market.'));
+    const sg=T('div','seg');sg.setAttribute('role','tablist');[['make','Make'],['community','Community'],['market','Market']].forEach(([k,t])=>{const b=T('button',S.tab===k?'on':'',t);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(S.tab===k));b.onclick=()=>{if(S.tab===k)return;flush();S.tab=k;go('create')};sg.append(b)});
     head.append(sg);v.append(head);const body=T('div','stbody');v.append(body);v.classList.toggle('stedit',S.tab==='make'&&!!S.cur&&!!ACC.name);stopLoop=()=>{flush();v.classList.remove('stpage','stedit');try{VFAB.paint()}catch(e){}};
-    ({make:renderMake,community:renderCommunity,market:renderMarket,images:renderImages})[S.tab](body)}
+    if(S.tab==='images')S.tab='make';({make:renderMake,community:renderCommunity,market:renderMarket})[S.tab](body)}
 
   async function renderMake(v){if(!ACC.name)return needSign(v);if(S.cur)return renderEditor(v);
     const top=T('div','strow');top.append(T('h2','','Your games'),B('New game','gold',()=>newGame()));v.append(top);const list=T('div','stgrid');v.append(list);list.append(T('p','note','Loading…'));
@@ -6699,7 +6700,7 @@ const STUDIO=(()=>{
       const cv=T('div','stcovpick');let pick=g.thumb||'';const drawCov=async()=>{cv.textContent='';const A=S.assets||await loadAssets();const imgs=[...(A?A.images:[]).map(x=>x.url),...(A?A.uploads.filter(x=>x.kind==='image').map(x=>x.url):[]),...(A?A.owned.filter(x=>x.url&&x.kind!=='sound').map(x=>x.url):[])];
         const none=T('button','stcpi'+(pick?'':' on'),'None');none.type='button';none.onclick=()=>{pick='';drawCov()};cv.append(none);
         for(const u of[...new Set(imgs)].slice(0,40)){const x=T('button','stcpi'+(pick===u?' on':''));x.type='button';x.setAttribute('aria-label','Use this image as the cover');const i=T('img');i.src=u;i.alt='';x.append(i);x.onclick=()=>{pick=u;drawCov()};cv.append(x)}
-        if(!imgs.length)cv.append(T('span','note','Make an image in the Images tab or upload one in Assets to use it as a cover.'))};drawCov();
+        if(!imgs.length)cv.append(T('span','note','Upload an image in Assets to use it as a cover.'))};drawCov();
       b.append(T('label','stlbl','Name'),nm2,T('label','stlbl','Description'),ds,T('label','stlbl','Cover image'),cv);
       const row=T('div','row');row.append(B('Save','gold',()=>{g.name=nm2.value.trim()||'Untitled game';g.desc=ds.value;g.thumb=pick;nm.value=g.name;S.dirty=true;save(true);close()}),B('Cancel','alt',close));
       const danger=T('div','stdanger');danger.append(B(g.live?'Take it out of Community':'','alt',async()=>{const r=await RQ({t:'st.unpublish',id:g.id});if(r.ok){g.live=false;g.status='draft';paintStatus();toast('Removed from Community.');close()}}),B('Delete game','alt',async()=>{if(!confirm('Delete '+g.name+' for good?'))return;const r=await RQ({t:'st.del',id:g.id});if(r.ok){close();S.cur=null;go('create');toast('Deleted.')}}));
@@ -6707,13 +6708,13 @@ const STUDIO=(()=>{
     function drawSide(){spane.textContent='';({verity:sideVerity,assets:sideAssets,guide:sideGuide})[S.side](spane)}
     function sideGuide(p){const d=T('div','stguide');for(const[k,t]of GUIDE){const r=T('div','stgr'),c=T('code','',k);c.tabIndex=0;c.title='Insert into your code';c.onclick=()=>{if(phone){S.pane='code';showPane()}ed.put(k.replace(/\(.*\)$/,'(').replace(/\.\.\.$/,''))};r.append(c,T('span','',t));d.append(r)}p.append(d)}
     async function sideAssets(p){const box=T('div','stassets');p.append(box);const draw=async()=>{box.textContent='';const A=S.assets||await loadAssets();if(!A){box.append(T('p','note','Sign in to use assets.'));return}
-        const acts=T('div','row');acts.append(B('Upload image','alt',async()=>{if(await uploadAsset('image'))draw()}),B('Upload sound','alt',async()=>{if(await uploadAsset('sound'))draw()}),B('Make AI image','alt',()=>imageDialog('',()=>{loadAssets().then(draw)})));box.append(acts);
+        const acts=T('div','row');acts.append(B('Upload image','alt',async()=>{if(await uploadAsset('image'))draw()}),B('Upload sound','alt',async()=>{if(await uploadAsset('sound'))draw()}));box.append(acts);
         const ins=(u,kind)=>{if(phone){S.pane='code';showPane()}ed.put(kind==='sound'?"EX.sound('"+u+"');":"EX.sprite('"+u+"', 100, 100, 64, 64);");toast('Added to your code')};
         const grid=(title,items)=>{if(!items.length)return;box.append(T('h4','',title));const g2=T('div','stagrid');for(const it of items){const t=T('button','stat');t.type='button';t.title=it.kind==='script'?'Insert this script':'Insert into your code';
             if(it.kind==='sound'){t.append(T('span','stsnd','♪'),T('small','',it.name||'Sound'))}else if(it.kind==='script'){t.append(T('span','stscr','{ }'),T('small','',it.name))}else{const i=T('img');i.src=it.url;i.alt='';i.loading='lazy';t.append(i)}
             t.onclick=()=>{if(it.kind==='script'){if(phone){S.pane='code';showPane()}ed.put('\n'+it.code+'\n');toast('Script added')}else ins(it.url,it.kind)};g2.append(t)}box.append(g2)};
-        grid('AI images',A.images.map(x=>({url:x.url,kind:'image'})));grid('Uploads',A.uploads.map(x=>({url:x.url,kind:x.kind,name:x.name})));grid('From the Market',A.owned.map(x=>({url:x.url,kind:x.kind,name:x.name,code:x.code})));
-        if(!A.images.length&&!A.uploads.length&&!A.owned.length)box.append(T('p','note','Upload images and sounds, make AI images, or buy things in the Market. Tap one to add it to your code.'))};draw()}
+        grid('Your images',A.images.map(x=>({url:x.url,kind:'image'})));grid('Uploads',A.uploads.map(x=>({url:x.url,kind:x.kind,name:x.name})));grid('From the Market',A.owned.map(x=>({url:x.url,kind:x.kind,name:x.name,code:x.code})));
+        if(!A.images.length&&!A.uploads.length&&!A.owned.length)box.append(T('p','note','Upload images and sounds, or buy things in the Market. Tap one to add it to your code.'))};draw()}
     function sideVerity(p){const box=T('div','stai'),list=T('div','staimsgs'),form=T('form','staiask'),inp=T('input','num');inp.placeholder='Ask Verity to add or fix something';inp.maxLength=800;inp.setAttribute('aria-label','Ask Verity about your code');
       const send=B('Send','gold');send.type='submit';form.append(inp,send);box.append(list,form);p.append(box);
       const bub=(who,text)=>{const m=T('div','staim '+who);if(who==='me')m.textContent=text;else{const r=VMD.render(text);m.append(r);r.querySelectorAll('.vcode').forEach(vc=>{const code=(vc.querySelector('code')||{}).textContent||'';const full=/function\s+(update|draw)\b/.test(code);const u=T('button','stuse',full?'Use this code':'Add to my code');u.type='button';const cpb=vc.querySelector('.vch button');
@@ -6780,7 +6781,7 @@ const STUDIO=(()=>{
         const want=kind==='sound'?'sound':'image';const opts=[...(want==='image'&&A?A.images.map(x=>({url:x.url,name:x.prompt})):[]),...(A?A.uploads.filter(x=>x.kind===want).map(x=>({url:x.url,name:x.name})):[])];
         const pick=T('div','stcovpick');for(const o of opts.slice(0,40)){const x=T('button','stcpi'+(url===o.url?' on':''));x.type='button';x.title=o.name||'';if(want==='sound')x.append(T('span','stsnd','♪'),T('small','',(o.name||'Sound').slice(0,14)));else{const i=T('img');i.src=o.url;i.alt='';x.append(i)}x.onclick=()=>{url=o.url;drawBody()};pick.append(x)}
         const up=B(want==='sound'?'Upload a sound':'Upload an image','alt',async()=>{const r=await uploadAsset(want);if(r){url=r.url;const N=S.assets;if(N){A.uploads=N.uploads;A.images=N.images}drawBody()}});
-        body.append(T('label','stlbl',want==='sound'?'Sound':'Image'),pick,up);if(!opts.length)body.append(T('p','note',want==='image'?'Upload an image or make one in the Images tab first.':'Upload a sound first.'))};
+        body.append(T('label','stlbl',want==='sound'?'Sound':'Image'),pick,up);if(!opts.length)body.append(T('p','note',want==='image'?'Upload an image first.':'Upload a sound first.'))};
       for(const k of Object.keys(KONE)){const x=T('button','',KONE[k]);x.type='button';x.dataset.k=k;x.onclick=()=>{if(kind!==k){kind=k;if(!(k==='sound')!==!/\.(mp3|ogg|wav|m4a|oga|aac)$/.test(url))url='';drawBody()}};sg.append(x)}
       b.append(sg,body,T('label','stlbl','Name'),nm,T('label','stlbl','Description'),ds,T('label','stlbl','Price in coins (0 makes it free)'),pr);
       const lvl=(ACC.info&&ACC.info.lvl)||0;const err=T('p','rmsg');const row=T('div','row');
@@ -6816,9 +6817,9 @@ const STUDIO=(()=>{
   function msg(m){if(m.t==='img.job')onJob(m)}
   return{render,msg,imageDialog,playOverlay,mountFrame,get tab(){return S.tab},set tab(x){S.tab=x}}})();
 function xAdminStudio(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});const T=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  const pg=box('Games waiting for review'),pi=box('Market listings waiting for review'),pm=box('AI images');body.append(pg,pi,pm);
+  const pg=box('Games waiting for review'),pi=box('Market listings waiting for review');body.append(pg,pi);
   pg.append(T('p','note','Test each game before approving. Approved games show up in Studio › Community.'));pi.append(T('p','note','Check images, sounds and scripts. Sellers keep 90%, the site keeps 10%.'));
-  const gl=T('div'),il=T('div'),ml=T('div','stgal');pg.append(gl);pi.append(il);pm.append(T('p','note','The newest images players made. Delete anything that should not be on the site.'),ml);
+  const gl=T('div'),il=T('div');pg.append(gl);pi.append(il);
   const why=()=>{const r=prompt('Why is it not approved? The maker will see this.','');return r===null?null:r};
   async function load(){const r=await A('st.review');gl.textContent='';il.textContent='';if(!r.ok)return;
     if(!r.games.length)gl.append(T('p','note','Nothing waiting.'));
@@ -6830,8 +6831,7 @@ function xAdminStudio(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).
       if(it.url&&it.kind!=='sound'){const i=T('img','stadmthumb');i.src=it.url;i.alt='';row.append(i)}if(it.kind==='sound'){const au=T('audio');au.controls=true;au.src=it.url;gr.append(au)}
       if(it.code){const d=T('details'),s=T('summary','','Show script'),pre=T('pre','stadmcode'),code=T('code');code.append(VMD.hl(it.code,'js'));pre.append(code);d.append(s,pre);gr.append(d)}
       row.append(gr,btn('Approve','gold',()=>A('st.decide',{kind:'item',id:it.id,ok:true}).then(x=>{if(x.ok){toast('Approved');load()}})),btn('Reject','alt',()=>{const n=why();if(n!==null)A('st.decide',{kind:'item',id:it.id,ok:false,note:n}).then(x=>{if(x.ok){toast('Rejected');load()}})}));il.append(row)}
-    const m=await A('img.all');ml.textContent='';if(!m.ok)return;if(!m.images.length)ml.append(T('p','note','No images yet.'));
-    for(const im of m.images){const f=T('figure','stfig'),i=T('img');i.src=im.url;i.alt=im.prompt;i.loading='lazy';f.append(i,T('figcaption','',im.by+': '+im.prompt));const acts=T('div','stfacts');acts.append(btn('Delete','alt',()=>{if(confirm('Delete this image for everyone?'))A('img.del',{id:im.id}).then(x=>{if(x.ok)f.remove()})}));f.append(acts);ml.append(f)}}
+  }
   pg.querySelector('.note').after(btn('Refresh','alt',load));load()}
 
 setUser();drawLv();setCoins(coins);xFrame();go('games');xIntro();INTEG.start();CLOAK.apply();libLoad();

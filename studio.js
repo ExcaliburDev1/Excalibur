@@ -122,7 +122,8 @@ module.exports=function(K){
       case'mk.del':{if(need())return;const it=ST.items[String(m.id)];if(!it||(it.owner!==a.key&&lvl<1))return reply(false,'That is not yours.');it.status='removed';if(it.owner!==a.key)audit('studio: removed listing',nameOf(it.owner),it.name);touch();return reply(true)}
       case'mk.updel':{if(need())return;const u=ST.ups[String(m.id)];if(!u||u.owner!==a.key)return reply(false,'That is not yours.');u.hidden=true;touch();return reply(true)}
 
-      case'img.make':{if(need())return;let p=filter(m.prompt,300).replace(/\*+/g,'').trim();const style=clean(m.style,40);
+      case'img.make':return reply(false,'Image making is turned off.');
+      case'img.makex':{if(need())return;let p=filter(m.prompt,300).replace(/\*+/g,'').trim();const style=clean(m.style,40);
         if(p.length<3)return reply(false,'Describe the image you want.');if(NSFW.test(p+' '+style)||/\*{3,}/.test(filter(m.prompt,300)))return reply(false,'Pick something else to draw. Images need to be okay for everyone.');
         if(imgQ.some(j=>j.owner===a.key))return reply(false,'Your last image is still being made. Wait for it to finish.');if(imgQ.length>=25)return reply(false,'Lots of people are making images right now. Try again in a few minutes.');
         if(a.coins<IMG_COST)return reply(false,'You need '+IMG_COST+' coins to make an image.');
