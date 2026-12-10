@@ -712,6 +712,20 @@ button.verthought{cursor:pointer;text-decoration:underline dotted}
 .vcode pre{margin:0;padding:10px 12px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;color:#e6e6ea}
 .hl-k{color:#ff7ab2}.hl-s{color:#9be38f}.hl-c{color:#7a7f8c;font-style:italic}.hl-n{color:#ffb86b}.hl-f{color:#7cc7ff}.hl-t{color:#f8d36b}
 .vernote{margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);font:600 12px var(--ui);color:var(--mist)}
+.vertools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.vereff{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--hair)}
+.vereff button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:74px;padding:6px 10px;border-radius:10px;background:none;border:0;color:var(--mist);font:600 13.5px var(--ui);cursor:pointer}
+.vereff button small{display:inline-flex;align-items:center;gap:4px;font:600 11.5px var(--ui);opacity:.85}
+.vereff button.on{background:rgba(255,255,255,.12);color:var(--frost)}
+.vereff button.on small{color:var(--gold)}
+.vcoin{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFE38A,#FFC933 60%,#C98F00);display:inline-block}
+.vereye{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--hair);color:var(--mist);font:600 13.5px var(--ui);cursor:pointer}
+.vereye.on{color:var(--gold-ink);background:var(--gold);border-color:var(--gold)}
+.verhint{display:block;color:var(--mist);font-size:13px;margin:2px 0 10px}
+.vermeta{margin-top:8px;color:var(--mist);font-size:12px}
+.verstop{align-self:flex-start;margin-top:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--hair2);color:var(--frost);font:600 12.5px var(--ui);cursor:pointer}
+.vstage{margin-right:1px}
+@media (max-width:820px){.vereff{width:100%;justify-content:space-between}.vereff button{min-width:0;flex:1;padding:6px 4px}}
 .vfab{position:fixed;right:16px;bottom:16px;z-index:9700;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .vfab[hidden]{display:none}
 .vfab>*{pointer-events:auto}
@@ -3090,11 +3104,62 @@ const VMD=(()=>{
     block(text.slice(i),f);return f}
   return{render,hl}})();
 const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
+  pref:{effort:'low',instr:''},eyes:false,stop:false,reg:[],
+  effort(){return['low','medium','high','extra'].includes(this.pref.effort)?this.pref.effort:'low'},
+  cost(e){const c=this.cfg&&this.cfg.costs;return c&&c[e]!=null?c[e]:({low:0,medium:5,high:10,extra:20})[e]||0},
+  async setPrefs(o){const r=await XMOD.req({t:'ai.prefs',...o});if(r&&r.ok){this.pref.effort=r.effort;this.pref.instr=r.instr}return r},
+  scan(){const sel='button,a[href],input:not([type=hidden]),textarea,select,[role=button],[role=tab],[role=option]';
+    const els=[...document.querySelectorAll(sel)].filter(e=>{if(e.closest('.vfab,.verpage,.toast,.xsheet:not(.in)'))return false;const r=e.getBoundingClientRect();if(r.width<4||r.height<4||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&!e.disabled});
+    this.reg=[];const lines=[];for(const e of els){if(this.reg.length>=90)break;const isIn=/INPUT|TEXTAREA/.test(e.tagName);let t=(e.getAttribute('aria-label')||(isIn?(e.placeholder||e.value):e.innerText)||e.title||'').replace(/\s+/g,' ').trim().slice(0,60);
+      if(!t){const im=e.querySelector('img[alt]');t=im?im.alt:''}if(!t&&!isIn)continue;const n=this.reg.push(e);const kind=isIn?'text box':e.tagName==='SELECT'?'dropdown':e.tagName==='A'?'link':'button';lines.push('['+n+'] '+kind+': '+(t||'(empty)')+(e.getAttribute('aria-selected')==='true'||e.classList.contains('on')?' (selected)':''))}
+    const h=document.querySelector('#view h1');return'Page: '+view+(h?' ('+h.textContent.trim().slice(0,40)+')':'')+(this.inGame()?'. The user is playing '+this.inGame()+' in a game window.':'')+(document.querySelector('.gmodal')?'. A pop-up is open.':'')+'\n'+lines.join('\n')},
+  async look(){try{const r=await SPY.look(900);return r&&r.url?r:null}catch(e){return null}},
+  async call(msgs,model,img){const cfg=this.cfg;if(!cfg||!cfg.url)throw new Error('no config');let wait=4000;
+    for(let i=0;i<4;i++){if(this.stop)throw new Error('stopped');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
+      try{const body={model:model||cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname};
+        const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
+        if(r.status===400&&img){msgs=msgs.map(m=>Array.isArray(m.content)?{...m,content:m.content.filter(x=>x.type==='text').map(x=>x.text).join('\n')+'\n(The screenshot could not be sent.)'}:m);img=null;continue}
+        if(r.status===429||r.status>=500){await new Promise(z=>setTimeout(z,wait));wait+=4000;continue}
+        if(!r.ok)throw new Error('AI '+r.status);const ct=r.headers.get('content-type')||'';
+        if(/json/.test(ct)){const j=await r.json();const mm=j&&j.choices&&j.choices[0]&&j.choices[0].message;if(!mm||typeof mm.content!=='string')throw new Error('bad');return{text:mm.content,think:mm.reasoning_content||mm.reasoning||''}}
+        return{text:await r.text(),think:''}}catch(e){if(this.stop||String(e.message).startsWith('AI 4'))throw e;await new Promise(z=>setTimeout(z,wait));wait+=3000}finally{clearTimeout(tm)}}
+    throw new Error('busy')},
+  sysFor(eff,extra){const c=this.cfg||{},E=c.effortSys||{};return c.sys+(E[eff]||'')+(this.pref.instr?' The user wrote these custom instructions for you. Follow them unless they break the rules above: '+this.pref.instr:'')+' Current page: '+(view||'home')+'.'+(this.inGame()?' The user is playing '+this.inGame()+'.':'')+(extra||'')},
+  userMsg(text,scr){if(scr&&scr.img)return{role:'user',content:[{type:'text',text:text+(scr.text?'\n\nSCREEN:\n'+scr.text:'')},{type:'image_url',image_url:{url:scr.img.url}}]};return{role:'user',content:text+(scr&&scr.text?'\n\nSCREEN (numbered items you can [[tap:N]]):\n'+scr.text:'')}},
+  async answer(q,eff,scr,stage,single,sysExtra){const model=(this.cfg&&this.cfg.models&&this.cfg.models[eff])||undefined,hist=this.hist.slice(-10).map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,1200)}));
+    const sys=this.sysFor(eff,sysExtra),img=scr&&scr.img;const base=[{role:'system',content:sys},...hist];const think=[];
+    if(single||eff==='low'||eff==='medium'){stage(eff==='medium'&&!single?'Thinking it through':'Thinking');const r=await this.call([...base,this.userMsg(q,scr)],model,img);return this.parse(r.text,r.think)}
+    let plan='';if(eff==='extra'){stage('Planning');const p=await this.call([...base,this.userMsg('Before answering, write a short private plan for this request: the key points, facts to double check, and mistakes to avoid. Plan only, no final answer.\n\nRequest: '+q,scr)],model,img);plan=p.text.trim();think.push('Plan:\n'+plan)}
+    stage('Writing an answer');const d=await this.call([{role:'system',content:sys+(plan?' Your plan for this answer: '+plan:'')},...hist,this.userMsg(q,scr)],model,img);const draft=d.text;if(d.think)think.push(d.think);
+    stage(eff==='extra'?'Reviewing':'Checking it over');const rv=await this.call([...base,this.userMsg(q,scr),{role:'assistant',content:draft},{role:'user',content:'Carefully check your answer above for mistakes, weak reasoning, or anything missing'+(eff==='extra'?'. First list the problems you find, then write the line FINAL ANSWER: followed by the improved complete answer':', then reply with only the improved final answer')+'. Keep any [[action]] tags that are still needed.'}],model);
+    let fin=rv.text;if(eff==='extra'){const k=fin.search(/FINAL ANSWER:?/i);if(k>=0){think.push('Review:\n'+fin.slice(0,k).trim());fin=fin.slice(k).replace(/^FINAL ANSWER:?\s*/i,'')}}else think.push('First draft:\n'+draft.replace(/\[\[[^\]]*\]\]/g,'').trim());
+    if(eff==='extra'){stage('Polishing');try{const pl=await this.call([...base,this.userMsg(q,scr),{role:'assistant',content:fin},{role:'user',content:'Polish this into your best final answer: clear, correct and well organized. Reply with the final answer only and keep any needed [[action]] tags.'}],model);fin=pl.text}catch(e){}}
+    return this.parse(fin,think.join('\n\n'))},
+  async task(q,ui){const stage=ui.stage||(()=>{}),t0=Date.now();this.stop=false;
+    if(VERITY_MAD){await new Promise(z=>setTimeout(z,700));this.playSong('verity.mp3');return{ok:true,text:VERANG.line(),acts:[],think:'',secs:1,notes:[]}}
+    if(!this.cfg)await this.state();if(!this.cfg)return{err:'Please wait a minute before sending more messages.'};const eff=this.effort(),cost=this.cost(eff);let ticket='';
+    if(cost){stage('Paying '+cost+' coins');const p=await XMOD.req({t:'ai.pay',effort:eff});if(!p||!p.ok)return{err:(p&&p.err)||'Could not start that.'};ticket=p.ticket}
+    const eyes=this.eyes||/\b(look at|see|screen|what('?s| is) on|play (this|the|it|for me)|this game|beat (this|the) level|help me (beat|win|play))\b/i.test(q);
+    const grab=async(img)=>{const s={text:this.inGame()?'Page: '+view+'. The user is playing '+this.inGame()+'.':this.scan(),img:null};if(img){stage('Looking at your screen');s.img=await this.look()}return s};
+    let scr=await grab(eyes),r=null,notes=[],think=[],looked=!!(scr.img),steps=0,playGoal='';const max={low:4,medium:6,high:10,extra:16}[eff];
+    let prompt=q;const moves=[];
+    try{while(true){if(this.stop)break;
+        try{r=await this.answer(prompt,eff,scr,stage,steps>0,playGoal?' You are playing '+this.inGame()+' for the user. Goal: '+playGoal+'. Each turn, look at the screenshot and reply with only 1 to 6 [[key:KEY:MS]] or [[click:X,Y]] tags for the next moment of play, then [[look]]. Reply [[done]] with one sentence when the goal is reached or you cannot make progress.':'')}
+        catch(e){if(this.stop)break;if(steps)break;stage('Trying another way');const sv=await XMOD.req({t:'ai.ask',q,hist:this.hist.slice(-10),effort:eff,ticket,screen:scr.text},60000);if(sv&&sv.ok){r={ok:true,text:sv.text,acts:sv.acts||[],think:'',angry:sv.angry};ticket=''}else{r=null}}
+        if(!r)break;if(r.think)think.push(r.think);if(steps===0){const loc=this.local(q);if(loc.length&&(!r.acts||loc.length>r.acts.length))r.acts=loc}
+        if(playGoal)moves.push((r.acts||[]).filter(x=>x.k==='key'||x.k==='click').map(x=>x.k+' '+x.v).join(' + ')||'nothing');const res=await this.run(r.acts,stage);notes.push(...res);if(res.play){playGoal=res.play;if(!this.inGame()){notes.push('Open a game first, then ask me to play it.');break}}
+        if(res.done||!(res.more||playGoal)||this.stop)break;steps++;if(steps>=(playGoal?30:max)){notes.push('I stopped after '+steps+' steps.');break}
+        scr=await grab(!!playGoal||res.look||looked);looked=looked||!!scr.img;stage(playGoal?'Playing, move '+(steps+1):'Working, step '+(steps+1));
+        prompt=playGoal?'Keep playing. Goal: '+playGoal+'. Your recent moves, oldest first: '+(moves.slice(-8).join('; ')||'none yet')+'. Look at the new screenshot to see what they did.':'Keep going with the request "'+q+'". Done so far: '+notes.slice(-6).join(' ')+' Look at the SCREEN now and do the next steps with tags, or reply [[done]] and a short summary if it is finished.'}}
+    finally{}
+    if(!r&&!notes.length){if(ticket)XMOD.req({t:'ai.refund',ticket}).then(x=>{if(x&&x.ok)toast('Verity could not answer, so your '+cost+' coins were refunded.')});return{err:'Please wait a minute before sending more messages.'}}
+    if(ticket)XMOD.req({t:'ai.done',ticket});if(r&&r.angry&&!VERITY_MAD){VERITY_MAD=true;VERITY.mood();this.playSong('verity.mp3')}
+    return{ok:true,text:(r&&r.text)||'Done.',think:think.join('\n\n'),secs:Math.max(1,Math.round((Date.now()-t0)/1000)),notes,eff,looked,steps}},
   load(){try{const x=JSON.parse(localStorage.getItem(this.KEY)||'[]');this.hist=Array.isArray(x)?x.slice(-40):[]}catch(e){this.hist=[]}return this.hist},
   save(){try{localStorage.setItem(this.KEY,JSON.stringify(this.hist.slice(-40)))}catch(e){}},
-  async state(){if(!ACC.name)return null;const r=await XMOD.req({t:'ai.state'});if(r&&r.ok){this.cfg=r;if(!!r.angry!==VERITY_MAD||(r.angry&&!VERANG.since)){VERITY_MAD=!!r.angry;VERANG.set(VERITY_MAD,r.since);VERITY.mood()}}return this.cfg},
+  async state(){if(!ACC.name)return null;const r=await XMOD.req({t:'ai.state'});if(r&&r.ok){this.cfg=r;if(r.effort)this.pref.effort=r.effort;if(typeof r.instr==='string')this.pref.instr=r.instr;if(!!r.angry!==VERITY_MAD||(r.angry&&!VERANG.since)){VERITY_MAD=!!r.angry;VERANG.set(VERITY_MAD,r.since);VERITY.mood()}}return this.cfg},
   mood(){try{if(view==='ai')go('ai')}catch(e){}try{VFAB.paint()}catch(e){}},
-  parse(t,think){let x=String(t||'').replace(/\r/g,'').trim();const acts=[],K='open_game|exit_game|go|search|favorite|claim_daily|claim_level|open_chest|redeem|play_music|stop_music|key|click|wait|scroll',re=new RegExp('`?(?:\\[\\[|\\{\\{|\\[)\\s*('+K+')\\s*(?::\\s*([^\\]\\}\\n]{1,120}?))?\\s*(?:\\]\\]|\\}\\}|\\])`?','gi');let m;while((m=re.exec(x))&&acts.length<12)acts.push({k:m[1].toLowerCase(),v:(m[2]||'').trim()});
+  parse(t,think){let x=String(t||'').replace(/\r/g,'').trim();const acts=[],K='open_game|exit_game|go|search|favorite|claim_daily|claim_level|open_chest|redeem|play_music|stop_music|key|click|wait|scroll|tap|type|press|open_video|dm|add_friend|volume|look|play|done',re=new RegExp('`?(?:\\[\\[|\\{\\{|\\[)\\s*('+K+')\\s*(?::\\s*([^\\]\\}\\n]{1,300}?))?\\s*(?:\\]\\]|\\}\\}|\\])`?','gi');let m;while((m=re.exec(x))&&acts.length<25)acts.push({k:m[1].toLowerCase(),v:(m[2]||'').trim()});
     x=x.replace(re,'').replace(/\[\[[^\]]*\]\]/g,'').replace(/\n{3,}/g,'\n\n').trim();return{ok:true,text:x||(acts.length?'On it!':'Hmm, I could not think of an answer. Try asking another way!'),acts,think:think||''}},
   async direct(q){const cfg=this.cfg;if(!cfg||!cfg.sys||!cfg.url)throw new Error('no config');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
     try{const msgs=[{role:'system',content:cfg.sys+' Current page: '+(view||'home')+'.'+(VERITY.inGame()?' The user is playing '+VERITY.inGame()+'.':'')},...this.hist.slice(-10).map(x=>({role:x.r==='me'?'user':'assistant',content:String(x.t).slice(0,800)})),{role:'user',content:q}];
@@ -3129,11 +3194,11 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
     const parts=String(q||'').split(/\s*(?:,|;|\bthen\b|\bafter that\b|\bnext\b)\s*/i);
     for(const p of parts){if(!p.trim())continue;const sub=p.split(/\s+and\s+/i),as=sub.map(one);if(sub.length>1&&as.every(Boolean)){out.push(...as);continue}const a=one(p);if(a)out.push(a)}
     return out.slice(0,12)},
-  async run(acts){const notes=[],sl=ms=>new Promise(z=>setTimeout(z,ms));
+  async run(acts){const notes=[],sl=ms=>new Promise(z=>setTimeout(z,ms));let more=false,look=false,play='',done=false;
     const key=async(k,ms)=>{const map={Space:[' ','Space',32],Enter:['Enter','Enter',13],ArrowLeft:['ArrowLeft','ArrowLeft',37],ArrowRight:['ArrowRight','ArrowRight',39],ArrowUp:['ArrowUp','ArrowUp',38],ArrowDown:['ArrowDown','ArrowDown',40],Shift:['Shift','ShiftLeft',16],Escape:['Escape','Escape',27]};
       let e=map[k];if(!e){const ch=String(k||'').slice(0,1);if(!ch)return false;e=[ch.toLowerCase(),'Key'+ch.toUpperCase(),ch.toUpperCase().charCodeAt(0)]}
       SPY.inject({k:'kd',key:e[0],code:e[1],kc:e[2]});await sl(Math.max(50,Math.min(5000,ms||150)));SPY.inject({k:'ku',key:e[0],code:e[1],kc:e[2]});return true};
-    for(const a of (acts||[]).slice(0,12)){const v=a.v||'';try{
+    for(const a of (acts||[]).slice(0,25)){if(this.stop)break;const v=a.v||'';try{
       if(a.k==='open_game'){const g=this.findGame(v);if(!g){notes.push('I could not find a game called '+v+'.');continue}openGame(g);notes.push('Started '+g.name+'.');await sl(1500)}
       else if(a.k==='exit_game'){const w=SPY.gameWin();if(w){exitGame(w);notes.push('Closed the game.')}}
       else if(a.k==='go'&&/^create(:(market|community|make))?$|^(studio|market)$/i.test(v)){const w=SPY.gameWin();if(w)exitGame(w);const sub=(/:(\w+)$/.exec(v)||[])[1]||(/^market$/i.test(v)?'market':'');if(sub)STUDIO.tab=sub;go('create');notes.push('Opened Studio'+(sub?' › '+sub[0].toUpperCase()+sub.slice(1):'')+'.');await sl(400)}
@@ -3148,22 +3213,39 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
       else if(a.k==='stop_music'){this.stopSong();notes.push('Stopped the music.')}
       else if(a.k==='key'){const [k,ms]=v.split(':');if(SPY.gameWin()){await key(k,+ms||200)}}
       else if(a.k==='click'){const [x,y]=v.split(',').map(Number);if(SPY.gameWin()&&isFinite(x)&&isFinite(y)){const u=Math.max(0,Math.min(1,x)),vv=Math.max(0,Math.min(1,y));SPY.inject({k:'pd',u,v:vv,b:0});await sl(80);SPY.inject({k:'pu',u,v:vv,b:0})}}
+      else if(a.k==='tap'){const e=this.reg[(+v|0)-1];if(e&&e.isConnected){const t=(e.getAttribute('aria-label')||e.innerText||e.placeholder||'').replace(/\s+/g,' ').trim().slice(0,40);e.scrollIntoView({block:'center'});await sl(150);if(/INPUT|TEXTAREA|SELECT/.test(e.tagName))e.focus();else e.click();notes.push('Pressed '+(t?'“'+t+'”':'item '+v)+'.');more=true;await sl(600)}else notes.push('That item is not on the screen anymore.')}
+      else if(a.k==='type'){const i=v.indexOf('|'),e=this.reg[(+v.slice(0,i)|0)-1],txt=v.slice(i+1);if(i>0&&e&&/INPUT|TEXTAREA/.test(e.tagName)){e.focus();const d=Object.getOwnPropertyDescriptor(e.tagName==='INPUT'?HTMLInputElement.prototype:HTMLTextAreaElement.prototype,'value');d.set.call(e,txt);e.dispatchEvent(new Event('input',{bubbles:true}));notes.push('Typed “'+txt.slice(0,40)+'”.');more=true}}
+      else if(a.k==='press'){const e=document.activeElement||document.body,k=/^enter$/i.test(v)?'Enter':/^esc/i.test(v)?'Escape':/^tab$/i.test(v)?'Tab':v,o={key:k,code:k,bubbles:true,cancelable:true};const ok=e.dispatchEvent(new KeyboardEvent('keydown',o));e.dispatchEvent(new KeyboardEvent('keyup',o));if(k==='Enter'&&ok&&e.form&&e.form.requestSubmit)e.form.requestSubmit();if(k==='Escape'){const m=document.querySelector('.gmodal');if(m)m.click()}more=true}
+      else if(a.k==='open_video'){const w=SPY.gameWin();if(w)exitGame(w);go('watch');await sl(500);const sx=document.querySelector('#view input[type=search],#view input[placeholder*="Search"]');if(sx){sx.value=v;sx.dispatchEvent(new Event('input',{bubbles:true}));sx.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}notes.push('Searched Watch for '+v+'.');more=true}
+      else if(a.k==='dm'){const i=v.indexOf('|'),name=v.slice(0,i).trim(),txt=v.slice(i+1).trim();if(i>0&&txt&&(ACC.friends||[]).some(f=>f.name.toLowerCase()===name.toLowerCase())){NET.sendRaw({t:'dm.send',with:name,text:txt.slice(0,500)});notes.push('Sent '+name+' a message.')}else notes.push('I can only message your friends.')}
+      else if(a.k==='add_friend'){const r=await ACC.friend('add',v);notes.push(r&&r.ok?'Sent '+v+' a friend request.':(r&&r.err)||'Could not add '+v+'.')}
+      else if(a.k==='volume'){const n=Math.max(0,Math.min(100,+v||0))/100;if(this.song)this.song.volume=n;document.querySelectorAll('audio').forEach(x=>{x.volume=n});notes.push('Set the volume to '+Math.round(n*100)+'%.')}
+      else if(a.k==='look'){more=true;look=true}
+      else if(a.k==='play'){play=v||'play as well as you can';more=true}
+      else if(a.k==='done'){done=true}
       else if(a.k==='wait'){await sl(Math.max(0,Math.min(10,+v||1))*1000)}
       else if(a.k==='scroll'){const m=$('#view');if(m)m.scrollBy({top:(v==='up'?-1:1)*Math.round(innerHeight*.7),behavior:'smooth'})}
       await sl(300)}catch(e){}}
-    return notes},
+    notes.more=more;notes.look=look;notes.play=play;notes.done=done;return notes},
   async ask(q,onThink){if(VERITY_MAD){await new Promise(z=>setTimeout(z,700));this.playSong('verity.mp3');return{ok:true,text:VERANG.line(),acts:[],think:'',secs:1}}
     const t0=Date.now();if(!this.cfg)await this.state();let r=null,wait=2500,n=0;
     while(!r&&Date.now()-t0<45000){try{r=n%2===0?await this.direct(q):await this.viaServer(q)}catch(err){if(String(err&&err.message)==='guest')break;await new Promise(z=>setTimeout(z,wait));wait=Math.min(8000,wait+1500)}n++}
     if(!r)return null;if(r.angry&&!VERITY_MAD){VERITY_MAD=true;VERITY.mood();this.playSong('verity.mp3')}
     r.secs=Math.max(1,Math.round((Date.now()-t0)/1000));const loc=this.local(q);if(loc.length&&(!r.acts||loc.length>r.acts.length))r.acts=loc;return r}};
-function verityThinking(){const b=el('div','verbub think'),d=el('span','vdots','...');b.append('Thinking',d);const seq=['...','..','.'];let i=0;const iv=setInterval(()=>{if(!b.isConnected){clearInterval(iv);return}i=(i+1)%3;d.textContent=seq[i]},400);b.stop=()=>clearInterval(iv);return b}
+function verityThinking(){const b=el('div','verbub think'),lb=el('span','vstage','Thinking'),d=el('span','vdots','...');b.append(lb,d);b.stage=t=>{lb.textContent=t};const seq=['...','..','.'];let i=0;const iv=setInterval(()=>{if(!b.isConnected){clearInterval(iv);return}i=(i+1)%3;d.textContent=seq[i]},400);b.stop=()=>clearInterval(iv);return b}
 function verityReply(col,tb,r,notes){tb.stop&&tb.stop();const lab=el(r.think?'button':'div','verthought','Thought for '+r.secs+'s');col.insertBefore(lab,tb);
   if(r.think){const pre=el('div','verthink');pre.textContent=r.think;pre.hidden=true;col.insertBefore(pre,tb);lab.type='button';lab.setAttribute('aria-expanded','false');lab.onclick=()=>{pre.hidden=!pre.hidden;lab.setAttribute('aria-expanded',String(!pre.hidden))}}
-  tb.classList.remove('think');tb.textContent='';tb.append(VMD.render(r.text||''));if(notes&&notes.length){const n=el('div','vernote');n.textContent=notes.join(' ');tb.append(n)}}
+  tb.classList.remove('think');tb.textContent='';tb.append(VMD.render(r.text||''));if(notes&&notes.length){const n=el('div','vernote');n.textContent=notes.join(' ');tb.append(n)}
+  const meta=[];if(r.eff&&r.eff!=='low')meta.push(r.eff[0].toUpperCase()+r.eff.slice(1)+' effort');if(r.looked)meta.push('looked at your screen');if(r.steps)meta.push(r.steps+1+' steps');if(meta.length){const m=el('div','vermeta');m.textContent=meta.join(' · ');tb.append(m)}}
+function verityInstrModal(){if(!ACC.name){toast('Sign in first.');return}modal((b,close)=>{b.append(el('h2','','Custom instructions'),el('p','note','Tell Verity how to answer you: what to call you, how long or simple answers should be, what you are into. Verity follows these in every chat, unless they break the site rules.'));
+  const t=el('textarea','num');t.rows=6;t.maxLength=1000;t.value=VERITY.pref.instr||'';t.placeholder='For example: Call me Sam. Keep answers short. I like racing games and I am learning JavaScript.';t.setAttribute('aria-label','Custom instructions');t.style.cssText='width:100%;resize:vertical;font:inherit;padding:10px 12px;border-radius:12px;margin-top:12px';
+  const n=el('small','note');const cnt=()=>{n.textContent=t.value.length+' / 1000'};t.oninput=cnt;cnt();const err=el('p','rmsg');const row=el('div','row');
+  const sv=el('button','btn gold','Save');sv.onclick=async()=>{sv.disabled=true;const r=await VERITY.setPrefs({instr:t.value.trim()});sv.disabled=false;if(r&&r.ok){toast('Saved');close()}else err.textContent=(r&&r.err)||'Could not save that.'};
+  const cl=el('button','btn alt','Clear');cl.onclick=()=>{t.value='';cnt()};const ca=el('button','btn alt','Cancel');ca.onclick=close;row.append(sv,cl,ca);b.append(t,n,err,row);setTimeout(()=>t.focus(),50)})}
+function verityStopBtn(tb){const b=el('button','verstop','Stop');b.type='button';b.onclick=()=>{VERITY.stop=true;b.textContent='Stopping…';b.disabled=true};tb.append(b);return b}
 function renderVerity(v){
   const guest=!ACC.name;if(!guest)VERITY.load();const hist=guest?[]:VERITY.hist;const w=el('div','verpage'+(VERITY_MAD?' mad':''));v.append(w);const face=()=>VERITY_MAD?VERITY_ANGRY:VERITY_SVG;
-  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=face();const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to do things for you: open games, claim rewards, play music and more.'));head.append(ball,ht);
+  const head=el('div','verhead'),ball=el('div','verball');ball.innerHTML=face();const ht=el('div','');ht.append(el('h1','','Verity'),el('p','sub','Ask about anything, or ask me to do things for you around the site. Turn on See my screen and I can look at what you see and even play games.'));head.append(ball,ht);
   const log=el('div','verlog');log.setAttribute('aria-live','polite');w.append(head,log);
   const row=who=>{const r=el('div','vermsg '+(who==='me'?'me':'ai'));if(who!=='me'){const a=el('div','verav');a.innerHTML=face();r.append(a)}const col=el('div','vercol');r.append(col);log.append(r);return col};
   const bubble=(who,text,md)=>{const col=row(who);const b=el('div','verbub');if(md)b.append(VMD.render(text));else b.textContent=text;col.append(b);log.scrollTop=log.scrollHeight;return b};
@@ -3171,14 +3253,20 @@ function renderVerity(v){
   const draw=()=>{log.innerHTML='';bubble('ai',greet);hist.forEach(x=>bubble(x.r,x.t,x.r!=='me'))};draw();
   if(guest){const f=el('div','verform');f.append(ibtn('login','Log in','gold',()=>go('account')));w.append(f);return}
   const form=el('form','verform'),inp=el('textarea','');inp.rows=1;inp.placeholder='Ask Verity anything';inp.setAttribute('aria-label','Message Verity');inp.maxLength=600;
-  const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);w.append(form);
-  VERITY.state();
+  const send=el('button','btn gold','Send');send.type='submit';const clr=el('button','btn alt','Clear');clr.type='button';form.append(inp,send,clr);
+  const tools=el('div','vertools'),seg=el('div','vereff');seg.setAttribute('role','radiogroup');seg.setAttribute('aria-label','Effort');const hint=el('span','verhint');
+  const paintEff=()=>{const cur=VERITY.effort();seg.innerHTML='';[['low','Low'],['medium','Medium'],['high','High'],['extra','Extra']].forEach(([k,t])=>{const b=el('button',k===cur?'on':'');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(k===cur));const c=VERITY.cost(k);b.append(document.createTextNode(t));const p=el('small','',c?String(c):'Free');if(c)p.prepend(el('i','vcoin'));b.append(p);b.onclick=async()=>{VERITY.pref.effort=k;paintEff();const r=await VERITY.setPrefs({effort:k});if(!r||!r.ok)toast('Could not save that.')};seg.append(b)});
+    hint.textContent={low:'Quick answers.',medium:'Thinks it through first.',high:'Writes an answer, then checks and improves it.',extra:'Plans, writes, reviews and polishes. Can take a minute.'}[cur]};
+  const eye=el('button','vereye'+(VERITY.eyes?' on':''));eye.type='button';eye.setAttribute('aria-pressed',String(VERITY.eyes));eye.innerHTML=ic('eye','s');eye.append(document.createTextNode(' See my screen'));eye.title='Let Verity look at your screen with each message';eye.onclick=()=>{VERITY.eyes=!VERITY.eyes;eye.classList.toggle('on',VERITY.eyes);eye.setAttribute('aria-pressed',String(VERITY.eyes))};
+  const cus=el('button','vereye');cus.type='button';cus.innerHTML=ic('sliders','s');cus.append(document.createTextNode(' Custom instructions'));cus.onclick=()=>verityInstrModal();
+  tools.append(seg,eye,cus);w.append(tools,hint,form);paintEff();
+  VERITY.state().then(()=>{if(w.isConnected)paintEff()});
   form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||VERITY.busy)return;
     if(Date.now()-VERITY.last<5000){bubble('ai',"You're sending messages too fast!");return}
-    VERITY.busy=true;VERITY.last=Date.now();send.disabled=true;inp.value='';bubble('me',q);const col=row('ai'),tb=verityThinking();col.append(tb);log.scrollTop=log.scrollHeight;
-    const r=await VERITY.ask(q);VERITY.busy=false;send.disabled=false;
-    if(!r){tb.stop();tb.classList.remove('think');tb.textContent='Please wait a minute before sending more messages.';return}
-    VERITY.hist.push({r:'me',t:q},{r:'ai',t:r.text||''});VERITY.save();const notes=await VERITY.run(r.acts);if(!tb.isConnected)return;verityReply(col,tb,r,notes);log.scrollTop=log.scrollHeight};
+    VERITY.busy=true;VERITY.last=Date.now();send.disabled=true;inp.value='';bubble('me',q);const col=row('ai'),tb=verityThinking();col.append(tb);const sb=verityStopBtn(col);log.scrollTop=log.scrollHeight;
+    const r=await VERITY.task(q,{stage:t=>tb.stage(t)});VERITY.busy=false;send.disabled=false;sb.remove();
+    if(!r||r.err){tb.stop();tb.classList.remove('think');tb.textContent=(r&&r.err)||'Please wait a minute before sending more messages.';return}
+    VERITY.hist.push({r:'me',t:q},{r:'ai',t:r.text||''});VERITY.save();if(!tb.isConnected)return;verityReply(col,tb,r,r.notes);log.scrollTop=log.scrollHeight};
   inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}};
   clr.onclick=()=>{VERITY.hist.length=0;VERITY.save();draw()};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
 const VFAB={el:null,
@@ -3191,9 +3279,9 @@ const VFAB={el:null,
     inp.onkeydown=e=>e.stopPropagation();inp.onkeyup=e=>e.stopPropagation();
     form.onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||VERITY.busy)return;bub.dataset.used='1';
       if(Date.now()-VERITY.last<5000){const t=el('div','verbub');t.textContent="You're sending messages too fast!";say(t);return}
-      VERITY.load();VERITY.busy=true;VERITY.last=Date.now();inp.value='';const col=el('div','vercol'),tb=verityThinking();col.append(tb);say(col);
-      const r=await VERITY.ask(q);VERITY.busy=false;if(!r){tb.stop();tb.classList.remove('think');tb.textContent='Please wait a minute before sending more messages.';return}
-      VERITY.hist.push({r:'me',t:q},{r:'ai',t:r.text||''});VERITY.save();const notes=await VERITY.run(r.acts);verityReply(col,tb,r,notes)};
+      VERITY.load();VERITY.busy=true;VERITY.last=Date.now();inp.value='';const col=el('div','vercol'),tb=verityThinking();col.append(tb);const sb=verityStopBtn(col);say(col);
+      const r=await VERITY.task(q,{stage:t=>tb.stage(t)});VERITY.busy=false;sb.remove();if(!r||r.err){tb.stop();tb.classList.remove('think');tb.textContent=(r&&r.err)||'Please wait a minute before sending more messages.';return}
+      VERITY.hist.push({r:'me',t:q},{r:'ai',t:r.text||''});VERITY.save();verityReply(col,tb,r,r.notes)};
     this.say=txt=>{const t=el('div','verbub');t.textContent=txt;say(t)};this.paint();setInterval(()=>this.paint(),1000);try{VERITY.state()}catch(e){}}};
 const VERANG={since:0,lvl:-1,iv:0,tm:[],
   set(on,since){if(!on){this.stop();return}const s=+since||Date.now();if(this.since===s&&this.iv)return;this.stop(true);this.since=s;this.lvl=-1;this.tick();this.iv=setInterval(()=>this.tick(),1000)},
@@ -3746,7 +3834,7 @@ function renderSettings(v){
    r.append(b1,b2);t.append(r);v.append(t)}
   {const t=el('div','panel');t.style.cssText='max-width:760px;margin-top:14px';t.append(el('h2','','Verity'));
    const lb=el('label','xcheck'),cb=document.createElement('input');cb.type='checkbox';cb.checked=VFAB.on();cb.onchange=()=>{store.set('verityFab',cb.checked);VFAB.paint();toast(cb.checked?'Verity is back in the corner':'Verity is hidden from the corner')};
-   lb.append(cb,document.createTextNode(' Show Verity in the bottom-right corner'));t.append(lb);v.append(t)}
+   lb.append(cb,document.createTextNode(' Show Verity in the bottom-right corner'));t.append(lb);if(ACC.name){const cb2=el('button','btn alt','Custom instructions');cb2.style.marginTop='12px';cb2.onclick=()=>{VERITY.state().then(()=>verityInstrModal())};t.append(el('br'),cb2)}v.append(t)}
   const q=el('div','panel');q.style.cssText='max-width:760px;margin-top:14px';q.append(el('h2','','Open in about:blank'));
   q.append(el('p','note','Opens Excalibur in a new tab whose address is about:blank, with the tab name and icon above. The site runs inside it, the same as here.'));
   const ob=el('button','btn gold','Open in about:blank');ob.onclick=()=>{if(openBlank())toast('Opened in a new tab')};
@@ -6180,6 +6268,9 @@ const SPY=(()=>{
     case'spy.gone':if(S.admin&&S.admin.name===m.name){toast(m.name+' went offline');S.close()}break;
   }};
   S.inject=inject;S.gameWin=curGameWin;S.fakeBan=fakeBan;
+  S.look=async maxW=>{maxW=maxW||900;const toJ=cv=>{try{const sc=Math.min(1,maxW/cv.width),o=document.createElement('canvas');o.width=Math.max(1,Math.round(cv.width*sc));o.height=Math.max(1,Math.round(cv.height*sc));o.getContext('2d').drawImage(cv,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.62)}catch(e){return null}};
+    if(curGameWin()){const g=gameCanvas();if(g){const u=toJ(g);if(u&&u.length>4000)return{url:u,kind:'game'}}}
+    try{const H=await loadH2C();if(!H)return null;const cv=await H(document.body,{scale:Math.min(1,maxW/Math.max(1,innerWidth)),useCORS:true,logging:false,backgroundColor:'#0b0820',x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,ignoreElements:e=>!!(e.classList&&(e.classList.contains('vfab')||e.classList.contains('toast')))});const u=cv&&toJ(cv);return u?{url:u,kind:'page'}:null}catch(e){return null}};
   return S})();
 
 function xAdminSpy(body,box,btn,inp){const A=(t,o)=>XMOD.req({t,...(o||{})}).then(r=>{if(!r.ok&&r.err)toast(r.err);return r});
