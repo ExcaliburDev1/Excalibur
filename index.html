@@ -3114,10 +3114,10 @@ const VERITY={hist:[],cfg:null,busy:false,last:0,song:null,KEY:'verity_chat',
       if(!t){const im=e.querySelector('img[alt]');t=im?im.alt:''}if(!t&&!isIn)continue;const n=this.reg.push(e);const kind=isIn?'text box':e.tagName==='SELECT'?'dropdown':e.tagName==='A'?'link':'button';lines.push('['+n+'] '+kind+': '+(t||'(empty)')+(e.getAttribute('aria-selected')==='true'||e.classList.contains('on')?' (selected)':''))}
     const h=document.querySelector('#view h1');return'Page: '+view+(h?' ('+h.textContent.trim().slice(0,40)+')':'')+(this.inGame()?'. The user is playing '+this.inGame()+' in a game window.':'')+(document.querySelector('.gmodal')?'. A pop-up is open.':'')+'\n'+lines.join('\n')},
   async look(){try{const r=await SPY.look(900);return r&&r.url?r:null}catch(e){return null}},
-  async call(msgs,model,img){const cfg=this.cfg;if(!cfg||!cfg.url)throw new Error('no config');let wait=4000;
+  async call(msgs,model,img){const cfg=this.cfg;if(!cfg||!cfg.url)throw new Error('no config');let wait=4000;const free=!cfg.proxy||!this.ticket,url=free?(cfg.freeUrl||cfg.url):cfg.url;if(free)model=cfg.model||'openai';
     for(let i=0;i<4;i++){if(this.stop)throw new Error('stopped');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
       try{const body={model:model||cfg.model||'openai',messages:msgs,private:true,referrer:location.hostname};
-        const r=await fetch(cfg.url,{method:'POST',headers:{'content-type':'application/json',...(cfg.proxy?{'X-Token':ACC.token||'','X-AI-Ticket':this.ticket||''}:{})},body:JSON.stringify(body),signal:ac.signal});
+        const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...(!free?{'X-Token':ACC.token||'','X-AI-Ticket':this.ticket||''}:{})},body:JSON.stringify(body),signal:ac.signal});
         if(r.status===400&&img){msgs=msgs.map(m=>Array.isArray(m.content)?{...m,content:m.content.filter(x=>x.type==='text').map(x=>x.text).join('\n')+'\n(The screenshot could not be sent.)'}:m);img=null;continue}
         if(r.status===429||r.status>=500){await new Promise(z=>setTimeout(z,wait));wait+=4000;continue}
         if(!r.ok)throw new Error('AI '+r.status);const ct=r.headers.get('content-type')||'';
