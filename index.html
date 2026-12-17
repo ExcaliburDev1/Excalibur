@@ -1633,6 +1633,7 @@ body.xmaint-on{overflow:hidden}
 
 .spymusic{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2100;border:0;border-radius:999px;padding:10px 18px;background:#F5B700;color:#111;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 
+.xorig{position:absolute;left:6px;top:6px;z-index:2;padding:2px 8px;border-radius:999px;background:#f2b134;color:#1d1a10;font:800 11px/1.4 system-ui;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -1673,7 +1674,7 @@ body.xmaint-on{overflow:hidden}
 
 <script>
 const GAMES=[
-  {id:'wild',name:'Wildstead',builtin:'wild',cat:'Original',hue:150,thumb:'wild/cover.png',tags:['multiplayer','survival'],nw:true,desc:'One island shared by everyone on Excalibur. Gather, craft, build a base, lock it with a tool cupboard and raid other players.'}
+  {id:'wild',name:'Survival',builtin:'wild',cat:'Original',orig:true,hue:150,thumb:'wild/cover.png',tags:['multiplayer','survival'],nw:true,desc:'An Excalibur Original. A huge shared island with camps, watch towers, a military base and the Fortress. Blow it open to reach the Ember. Make private islands with friends.'}
 ];
 
 const WALLET_KEYS=new Set(['coins','xp','owned','eq','streak','lvclaim','wadv']),WMEM={acct:false,m:{}};
@@ -1976,7 +1977,7 @@ function ic(n,cls){const P=ICONS[n]||ICONS.info;let body='',fill=false;
 function ibtn(icon,text,cls,fn){const b=el('button','btn'+(cls?' '+cls:''));b.innerHTML=ic(icon)+(text?'<span></span>':'');if(text)b.querySelector('span').textContent=text;else b.setAttribute('aria-label',icon);if(fn)b.onclick=fn;return b}
 
 const XFACTS={
-  wild:[['users','Everyone on one island'],['grid','Survival · build · raid']],
+  wild:[['star','Excalibur Original'],['users','Public servers and private islands']],
   lobby:[['users','Up to 16 players'],['map','Walk around, chat, find a game']],
   tournament:[['users','8 players'],['trophy','Knockout bracket']],
   race:[['users','Up to 8 players'],['flame','Three laps, three tracks']],
@@ -2108,6 +2109,7 @@ function homeList(){const orig=GAMES.filter(g=>!g.soon&&!g.lib&&g.builtin!=='eve
 function xShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function gShelfCard(g){
   const c=el('button','shelfcard');const a=el('div','sart');a.style.background=`linear-gradient(140deg,hsl(${g.hue||220} 60% 34%),hsl(${(g.hue||220)+30} 70% 16%))`;
+  if(g.orig){const ob=el('span','xorig');ob.textContent='Original';a.style.position='relative';a.append(ob)}
   if(g.thumb){const im=document.createElement('img');im.loading='lazy';im.decoding='async';im.alt='';im.src=g.thumb;im.onerror=()=>im.remove();a.append(im)}
   else{const ph=el('div','ph');ph.textContent=XSHORT[g.id]||g.name;a.append(ph);XART.want(g,u=>{if(u){a.style.background='';a.style.backgroundImage='url("'+u+'")';a.style.backgroundSize='cover';a.style.backgroundPosition='center';ph.remove()}})}
   if(g.nw)a.append(el('span','nbadge','NEW'));
@@ -2137,6 +2139,7 @@ function renderHome(v){
     if(g.thumb){const ig=document.createElement('img');ig.loading='lazy';ig.decoding='async';ig.alt='';ig.src=g.thumb;ig.onerror=()=>ig.remove();im.append(ig)}
     else{const ph=el('div','ph');ph.textContent=XSHORT[g.id]||g.name;im.append(ph);
       XART.want(g,u=>{if(u){im.style.background='';im.style.backgroundImage='url("'+u+'")';im.style.backgroundSize='cover';im.style.backgroundPosition='center';ph.remove()}});}
+    if(g.orig){const ob=el('span','xorig');ob.textContent='Original';im.style.position='relative';im.append(ob)}
     t.onclick=()=>{if(XV.sel===i)xPlay(g);else xSelect(i)};
     t.onfocus=()=>{if(XV.sel!==i)xSelect(i,true)};
     row.append(t)});
@@ -3169,9 +3172,9 @@ function arenaGame(){return()=>{}}
 function parkourGame(){return()=>{}}
 function casinoGame(){return()=>{}}
 function wildGame(box,w){w.el.classList.add('playing');REW.bump('play');let stop=null,dead=false;
-  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=1';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
-  box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Wildstead…</div>';
-  load('gen.js').then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Wildstead could not load. Check your connection and reopen it.</div>'});
+  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=2';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+  box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Survival…</div>';
+  load('gen.js').then(()=>load('art.js')).then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Survival could not load. Check your connection and reopen it.</div>'});
   return()=>{dead=true;if(stop)stop()}}
 function chessGame(){return()=>{}}
 
