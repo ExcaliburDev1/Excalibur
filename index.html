@@ -3172,7 +3172,7 @@ function arenaGame(){return()=>{}}
 function parkourGame(){return()=>{}}
 function casinoGame(){return()=>{}}
 function wildGame(box,w){w.el.classList.add('playing');REW.bump('play');let stop=null,dead=false;
-  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=2';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=3';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
   box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Survival…</div>';
   load('gen.js').then(()=>load('art.js')).then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Survival could not load. Check your connection and reopen it.</div>'});
   return()=>{dead=true;if(stop)stop()}}
