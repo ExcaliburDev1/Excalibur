@@ -1,6 +1,6 @@
 'use strict';
 const G=require('./wild/gen.js');
-const {T,ITEMS,RECIPES,NODES,MOBS,MOBCH,VEH,CROPS,TRADES,SIZES,PIECES,TIERS}=G;
+const {T,ITEMS,RECIPES,NODES,MOBS,MOBCH,VEH,CROPS,TRADES,SIZES,PIECES,TIERS,GOALS}=G;
 const INV=33,ARM=30,TICK=50,VIEW=1300,REACH=125,TC_R=10;
 const LOOT={
   b:[['scrap',2,6,1],['metal',5,15,.4],['cloth',3,8,.3],['pammo',2,6,.15],['fuel',2,6,.2],['rope',1,1,.08],['tarp',1,1,.05],['gears',1,1,.06],['springs',1,1,.04],['pipes',1,1,.06],['sewkit',1,1,.05],['choc',1,1,.06],['beans',1,1,.05],['bandage',1,2,.1],['seed_corn',1,2,.05],['seed_pumpkin',1,2,.04],['water',1,1,.08],['crude',1,3,.12]],
@@ -12,6 +12,10 @@ const LOOT={
   vc:[['scrap',15,35,1],['voidstone',30,80,.6],['voidshard',3,10,.6],['chorus',2,5,.5],['pearl',1,2,.25],['firepot',1,1,.2],['medkit',1,1,.2],['bridge',4,12,.4]],
   vr:[['scrap',40,90,1],['voidshard',10,25,.8],['voidbar',4,10,.5],['pearl',2,4,.5],['vcell',2,6,.3],['vhelm',1,1,.08],['vlegs',1,1,.08],['vblade',1,1,.05],['vbow',1,1,.05],['scale',1,2,.15]],
   vL:[['scrap',200,400,1],['wings',1,1,.35],['voidbar',15,30,.8],['scale',2,5,.6],['rift',1,1,.12],['vplate',1,1,.2],['dhelm',1,1,.08],['pearl',4,8,.6]],
+  pirate:[['scrap',1500,2500,1],['scrap',800,1500,1],['copter',1,1,.55],['hqm',60,140,1],['gcoin',8,20,1],['rocket',2,5,.6],['c4',1,3,.4],['ar',1,1,.35],['rammo',60,120,.7],['medkit',2,4,.8],['flintlock',1,1,.4],['cutlass',1,1,.4],['tricorn',1,1,.3],['rum',2,5,.8],['tmap',1,1,.4],['skey',1,1,.12],['boat',1,1,.3],['pearl',2,4,.4]],
+  treasure:[['scrap',900,1800,1],['gcoin',15,40,1],['hqm',40,100,1],['rocket',1,3,.5],['c4',1,2,.3],['bolt',1,1,.3],['lmg',1,1,.15],['copter',1,1,.2],['medkit',2,3,.7],['tricorn',1,1,.25],['pearl',1,3,.3],['skey',1,1,.04]],
+  bottle:[['tmap',1,1,.3],['scrap',15,60,.8],['gcoin',1,3,.5],['rope',1,2,.4],['cloth',4,10,.4],['rum',1,1,.3]],
+  rainbow:[['gstaff',1,1,1],['copter',1,1,1],['copter',1,1,1],['buggy',1,1,1],['bike',1,1,1],['boat',1,1,1],['lboat',1,1,1],['scrap',5000,5000,1],['scrap',5000,5000,1],['scrap',3000,5000,1],['hqm',200,200,1],['hqm',150,200,1],['rscale',20,30,1],['voidbar',100,200,1],['wings',1,1,1],['rift',1,1,1],['vcell',20,40,1],['pearl',8,8,1],['rocket',10,20,1],['c4',4,8,1],['gcoin',100,200,1],['medkit',5,5,1],['rhelm',1,1,.5],['prism',1,1,.5]],
   eL:[['scrap',150,300,1],['core',2,4,.8],['soul',4,8,.8],['inferno',1,1,.15],['magma',1,1,.15],['glaive',1,1,.12],['obplate',1,1,.2],['obhelm',1,1,.2],['embercrown',1,1,.15],['emberbomb',1,2,.2]]
 };
 const DROPS={chicken:[['meat',1,1,1],['bone',1,3,1],['fat',1,2,.5]],boar:[['meat',4,6,1],['fat',4,7,1],['leather',3,5,1],['bone',4,7,1]],wolf:[['meat',2,4,1],['leather',2,4,1],['bone',3,6,1],['fat',1,3,1]],
@@ -25,21 +29,22 @@ const DROPS={chicken:[['meat',1,1,1],['bone',1,3,1],['fat',1,2,.5]],boar:[['meat
   imp:[['petals',1,3,.6],['scrap',4,10,1],['sulcrystal',2,5,.3],['ember_ore',3,8,.3]],wraith:[['soul',1,2,.7],['scrap',6,14,1],['obsidian',5,12,.3]],
   golem:[['core',2,3,1],['ember',10,20,1],['soul',3,5,1],['obsidian',50,100,1],['scrap',60,120,1]],crawler:[['bone',3,6,1],['emberfruit',1,1,.2],['scrap',3,8,.6],['fat',2,4,.5]],
   hound:[['leather',2,4,1],['bone',3,5,1],['fat',2,4,.8],['meat',2,3,1]],
+  rainbow:[['rscale',20,30,1]],prism:[['rscale',2,4,1],['voidshard',4,8,1]],pirate:[['scrap',80,160,1],['gcoin',2,6,1],['pammo',10,30,.8],['flintlock',1,1,.2],['cutlass',1,1,.2],['tricorn',1,1,.15],['rum',1,2,.6],['tmap',1,1,.15]],
   dragon:[['scale',12,18,1],['egg',1,1,1],['voidbar',30,50,1],['scrap',600,900,1],['wings',1,1,.5]],crystal:[['voidshard',3,6,1]],walker:[['pearl',1,2,.7],['voidshard',2,5,.6],['scrap',8,16,1]],
   watcher:[['voidshard',3,8,1],['scrap',10,20,1],['voidbar',1,3,.3]],sentinel:[['voidbar',3,8,.8],['scrap',25,50,1],['vcell',1,3,.3],['pearl',1,2,.3]],phantom:[['voidshard',1,4,.8],['cloth',4,10,.5],['scrap',5,12,1]],
   warden:[['ekey',1,1,1],['core',4,6,1],['soul',10,16,1],['scrap',400,700,1],['obplate',1,1,.4],['inferno',1,1,.3]],iguard:[['scrap',15,30,1],['eround',6,14,.5],['ember',3,8,.5],['firepot',1,1,.2]],warlock:[['soul',1,2,.6],['eround',5,10,.4],['scrap',15,30,1],['flamebow',1,1,.03],['firepot',1,1,.3]]};
 const KITS={none:[],basic:[['rock',1],['torch',1],['bandage',1]],tools:[['rock',1],['torch',1],['hatchet',1],['pick',1],['bow',1],['arrow',20],['bandage',3],['cooked',5]],
   pvp:[['revolver',1],['pammo',40],['machete',1],['bandage',4],['syringe',3],['hood',1],['shirt',1],['pants',1]],
   builder:[['hatchet',1],['pick',1],['wood',2000],['stone',1000],['tc',1],['bench1',1],['wall',10],['door',2],['fire',1]]};
-const PROJ={arrow:900,bullet:1700,snipe:3200,mrocket:650,fireball:720,tbullet:1900,vbreath:760,orb:520,vbolt:1500};
-const DEF={name:'Island',desc:'',privacy:'public',max:40,pvp:true,gather:1,craft:1,loot:1,mobs:1,mobCount:1,animals:1,day:960,hunger:1,keepInv:false,kit:'basic',portal:1000,portal2:2500,size:'huge',build:true,creative:false,motd:'',buildLimit:4000};
-const NUM={max:[2,80],gather:[.25,10],craft:[.25,10],loot:[.25,5],mobs:[.25,3],mobCount:[0,3],animals:[0,3],day:[120,3600],hunger:[0,3],portal:[0,5000],portal2:[0,10000],buildLimit:[100,8000]};
+const PROJ={arrow:900,bullet:1700,snipe:3200,mrocket:650,fireball:720,tbullet:1900,vbreath:760,orb:520,vbolt:1500,rbreath:900,star:1500};
+const DEF={name:'Island',desc:'',privacy:'public',max:40,pvp:true,gather:1,craft:1,loot:1,mobs:1,mobCount:1,animals:1,day:960,hunger:1,keepInv:false,kit:'basic',portal:1000,portal2:2500,size:'huge',build:true,creative:false,motd:'',buildLimit:4000,ship:true,shipEvery:30,wipeDays:0};
+const NUM={max:[2,80],gather:[.25,10],craft:[.25,10],loot:[.25,5],mobs:[.25,3],mobCount:[0,3],animals:[0,3],day:[120,3600],hunger:[0,3],portal:[0,5000],portal2:[0,10000],buildLimit:[100,8000],shipEvery:[5,240],wipeDays:[0,90]};
 const rnd=Math.random,now=()=>Date.now(),clampN=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
 function cleanSet(o,base,staff,clean){o=o&&typeof o==='object'?o:{};const s=Object.assign({},DEF,base||{});
   if(o.name!=null)s.name=clean(o.name,32)||'Island';if(o.desc!=null)s.desc=clean(o.desc,120);if(o.motd!=null)s.motd=clean(o.motd,140);
   if(['public','friends','invite'].includes(o.privacy))s.privacy=o.privacy;if(s.privacy==='public'&&!staff)s.privacy='friends';
   for(const k in NUM)if(o[k]!=null)s[k]=clampN(o[k],NUM[k][0],NUM[k][1],s[k]);s.max=Math.round(s.max);s.day=Math.round(s.day);s.portal=Math.round(s.portal);s.portal2=Math.round(s.portal2);s.buildLimit=Math.round(s.buildLimit);
-  for(const k of['pvp','keepInv','build','creative'])if(o[k]!=null)s[k]=!!o[k];
+  for(const k of['pvp','keepInv','build','creative','ship'])if(o[k]!=null)s[k]=!!o[k];s.wipeDays=Math.round(s.wipeDays);s.shipEvery=Math.round(s.shipEvery);
   if(KITS[o.kit])s.kit=o.kit;if(SIZES[o.size])s.size=o.size;return s}
 
 module.exports=function(X){
@@ -48,17 +53,24 @@ module.exports=function(X){
   if(!root.worlds||typeof root.worlds!=='object')root.worlds={};root.worlds=Object.assign(Object.create(null),root.worlds);
   const code6=()=>Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'X');
   function newRec(id,owner,ownerName,official,set){return{id,owner,ownerName,official,set,seed:(rnd()*1e9)|0,created:now(),seen:now(),st:[],pl:{},veh:[],bans:[],admins:[],invite:[],code:code6(),toff:0}}
-  if(!root.worlds.main)root.worlds.main=newRec('main','','Excalibur',true,cleanSet({name:'Main Island',desc:'The official island. Everyone plays here.',privacy:'public',max:60},null,true,clean));
+  if(!root.worlds.main)root.worlds.main=newRec('main','','Excalibur',true,cleanSet({name:'Main Island',desc:'The official island. Everyone plays here.',privacy:'public',max:60,wipeDays:15},null,true,clean));
+  if(root.worlds.main.set.wipeDays==null)root.worlds.main.set.wipeDays=15;
   for(const id in root.worlds){const w=root.worlds[id];if(!w||!w.set){delete root.worlds[id];continue}if(!w.official&&now()-(w.seen||0)>45*864e5)delete root.worlds[id];
-    for(const k of['bans','admins','invite','st','veh'])if(!Array.isArray(w[k]))w[k]=[];if(!w.pl||typeof w.pl!=='object')w.pl={};w.pl=Object.assign(Object.create(null),w.pl)}
+    for(const k of['bans','admins','invite','st','veh'])if(!Array.isArray(w[k]))w[k]=[];if(!w.teams||typeof w.teams!=='object')w.teams={};if(!w.lb||typeof w.lb!=='object')w.lb={};if(!w.pl||typeof w.pl!=='object')w.pl={};w.pl=Object.assign(Object.create(null),w.pl)}
   const live=new Map(),who=new Map();
   const staffy=a=>!!(a&&staffOf(a));
   const friendsOf=k=>{const a=db.accounts&&db.accounts[k];if(!a||!a.friends)return[];return Object.keys(a.friends).filter(f=>a.friends[f]==='friend')};
 
   function makeInst(rec){
-    const I={rec,id:rec.id,P:new Map(),dims:[],dirty:false,empty:now()};
+    if(!rec.teams)rec.teams={};if(!rec.lb)rec.lb={};
+    const I={rec,id:rec.id,P:new Map(),dims:[],dirty:false,empty:now(),ship:null,shipNext:0};
+    const tk=new Map();const reTeams=()=>{tk.clear();for(const id in rec.teams){const tm=rec.teams[id];if(!tm||!Array.isArray(tm.members)||!tm.members.length){delete rec.teams[id];continue}for(const k of tm.members)tk.set(k,id)}};reTeams();
+    const teamOf=k=>tk.get(k)||null;const mates=(a,b)=>!!(a&&b&&a!==b&&teamOf(a)&&teamOf(a)===teamOf(b));
+    const LB=k=>rec.lb[k]||(rec.lb[k]={n:k,k:0,d:0,r:0});
     const set=()=>rec.set;
-    const N0=SIZES[rec.set.size]||1280,NS=[N0,Math.round(N0*.6/16)*16,Math.round(N0*.8/16)*16];
+    {const wd=rec.set.wipeDays|0;if(wd&&!rec.wipeAt)rec.wipeAt=now()+wd*864e5;if(!wd)rec.wipeAt=0;if(rec.wipeAt&&now()>=rec.wipeAt){rec.seed=(rnd()*1e9)|0;rec.st=[];rec.pl=Object.create(null);rec.veh=[];rec.wipeAt=now()+wd*864e5;rec.wwarn=0}}
+    I.shipNext=now()+(rec.set.shipEvery||30)*60e3;
+    const N0=SIZES[rec.set.size]||1280,NS=[N0,Math.round(N0*.6/16)*16,Math.round(N0*.8/16)*16,64];
     let eid=1;
     function makeDim(d,N){
       const g=G.World(rec.seed,d,N);
@@ -70,19 +82,20 @@ module.exports=function(X){
       D.nodeAt=(tx,ty)=>{if(tx<0||ty<0||tx>=N||ty>=N)return null;const n=g.nodes[idx(tx,ty)];if(!n)return null;const st=D.nodeSt.get(n.id);return st&&st.dead?null:n};
       D.stSolid=(tx,ty)=>{const s=D.grid.get(idx(tx,ty));return!!(s&&ITEMS[s.k].solid&&!(ITEMS[s.k].door&&s.open))};
       D.pSolid=(tx,ty)=>{if(tx<0||ty<0||tx>=N||ty>=N)return true;if(d===1&&g.tiles[idx(tx,ty)]===0)return true;return g.blocks(tx,ty)||D.stSolid(tx,ty)};
-      D.floorAt=(tx,ty)=>{const s=D.grid.get(idx(tx,ty));return!!(s&&(s.k==='floor'||s.k==='sfloor'||s.k==='bridge'||s.k==='p_floor'||s.k==='rug'))};
+      D.floorAt=(tx,ty)=>D.grid.has(idx(tx,ty));
+      if(d===3){D.pSolid=(tx,ty)=>{if(tx<0||ty<0||tx>=N||ty>=N)return true;if(g.tiles[idx(tx,ty)]===0)return true;return g.blocks(tx,ty)||D.stSolid(tx,ty)}}
       if(d===2){D.pSolid=(tx,ty)=>{if(tx<0||ty<0||tx>=N||ty>=N)return true;if(g.tiles[idx(tx,ty)]===0&&!D.floorAt(tx,ty))return true;return g.blocks(tx,ty)||D.stSolid(tx,ty)}}
       D.wSolid=(tx,ty)=>{if(tx<0||ty<0||tx>=N||ty>=N)return true;return g.blocks(tx,ty)||D.stSolid(tx,ty)};
       D.stBlock=(tx,ty)=>{const s=D.grid.get(idx(tx,ty));if(!s)return false;const it=ITEMS[s.k];return!!(it.solid&&!it.shoot&&!(it.door&&s.open))};
       D.mSolid=(tx,ty)=>D.pSolid(tx,ty)||g.tile(tx,ty)<2;
       D.fSolid=(tx,ty)=>{if(tx<0||ty<0||tx>=N||ty>=N)return true;return g.blocks(tx,ty)||D.stSolid(tx,ty)};
-      D.fortMon=g.mons.find(m=>m.type==='fortress'||m.type==='efort')||null;D.lockMons=g.mons.filter(m=>m.lock);D.dragonSlot=D.slots.find(s=>s.c==='D')||null;
+      D.fortMon=g.mons.find(m=>m.type==='fortress'||m.type==='efort')||null;D.lockMons=g.mons.filter(m=>m.lock);D.dragonSlot=D.slots.find(s=>s.c==='D')||null;D.rdSlot=D.slots.find(s=>s.c==='6')||null;
       D.zs=[];D.xs=[];for(const[i,pr]of g.props){if(pr==='Z')D.zs.push([i%N,Math.floor(i/N)]);if(pr==='X')D.xs.push([i%N,Math.floor(i/N)])}
       for(const r of rec.st){if(!r||!ITEMS[r.k]||(r.d|0)!==d)continue;const s={id:r.id,k:r.k,d,tx:r.tx|0,ty:r.ty|0,g:r.g|0,hp:+r.hp||1,o:String(r.o||''),open:0,items:Array.isArray(r.items)?r.items:null,auth:Array.isArray(r.auth)?r.auth:null,crop:r.crop||null};
         if(D.grid.has(idx(s.tx,s.ty)))continue;D.S.set(s.id,s);D.grid.set(idx(s.tx,s.ty),s);if(isActive(s))D.act.add(s.id)}
       for(const v of rec.veh||[]){if((v.d|0)!==d||!VEH[v.k])continue;D.veh.set(eid,{id:eid++,k:v.k,x:+v.x,y:+v.y,vx:0,vy:0,ang:+v.ang||0,hp:+v.hp||VEH[v.k].hp,o:v.o||'',drv:null,burn:0})}
       return D}
-    const DM=d=>{d=d|0;if(d<0||d>2)d=0;if(!I.dims[d])I.dims[d]=makeDim(d,NS[d]);return I.dims[d]};
+    const DM=d=>{d=d|0;if(d<0||d>3)d=0;if(!I.dims[d])I.dims[d]=makeDim(d,NS[d]);return I.dims[d]};
     const allD=()=>I.dims.filter(Boolean);
     const maxHp=s=>s.k.startsWith('p_')?Math.round(TIERS[s.g||0][2]*ITEMS[s.k].pf):ITEMS[s.k].hp;
     const matOf=s=>s.k.startsWith('p_')?(s.g||0):ITEMS[s.k].mat;
@@ -99,7 +112,7 @@ module.exports=function(X){
       for(let i=0;i<L&&n>0;i++)if(!inv[i]){const k=Math.min(n,st);inv[i]=[id,k];n-=k}return n}
     function giveP(p,id,n){if(!ITEMS[id]||n<=0)return;const left=give(p.inv,id,n,ARM);p.invD=true;if(left>0)dropAt(DM(p.dim),p.x,p.y,[[id,left]])}
     function roll(table,mul){const out=[];for(const[id,a,b,ch]of table||[]){if(rnd()<ch){const n=Math.max(1,Math.round((a+rnd()*(b-a))*(ITEMS[id].st>1?mul:1)));out.push([id,Math.min(n,ITEMS[id].st)])}}return out}
-    function dropAt(D,x,y,items,k,ttl){const e={id:eid++,k:k||1,x,y,items:emptyInv(k===2?INV:k>=3&&k<=5?12:8),exp:now()+(ttl||300e3)};let i=0;for(const it of items){if(it&&i<e.items.length)e.items[i++]=[it[0],it[1]]}if(!i)return null;D.ents.set(e.id,e);return e}
+    function dropAt(D,x,y,items,k,ttl){const e={id:eid++,k:k||1,x,y,items:emptyInv(k===2?INV:k===14?36:k===11?24:k===13?4:(k>=3&&k<=5)||k===12?12:8),exp:now()+(ttl||300e3)};let i=0;for(const it of items){if(it&&i<e.items.length)e.items[i++]=[it[0],it[1]]}if(!i)return null;D.ents.set(e.id,e);return e}
 
     const sendAll=(o,pred)=>{for(const p of I.P.values())if(!pred||pred(p))p.c.send(o)};
     const sendDim=(D,o)=>sendAll(o,p=>p.dim===D.d);
@@ -109,11 +122,12 @@ module.exports=function(X){
     const tileOf=v=>Math.floor(v/T);
     const msgP=(p,text)=>p.c.send({t:'wd.msg',text});
 
-    function canBuild(D,p,tx,ty){if(p.admin&&p.god)return true;for(const s of D.S.values()){if(s.k!=='tc')continue;if(Math.abs(s.tx-tx)<=TC_R&&Math.abs(s.ty-ty)<=TC_R&&!(s.auth||[]).includes(p.key))return false}return true}
-    function authed(D,key,tx,ty,owner){let any=false;for(const t of D.S.values()){if(t.k!=='tc')continue;if(Math.abs(t.tx-tx)<=TC_R&&Math.abs(t.ty-ty)<=TC_R){any=true;if((t.auth||[]).includes(key))return true}}return!any&&owner===key}
+    const onCup=(s,key)=>(s.auth||[]).some(a=>a===key||mates(a,key));
+    function canBuild(D,p,tx,ty){if(p.admin&&p.god)return true;for(const s of D.S.values()){if(s.k!=='tc')continue;if(Math.abs(s.tx-tx)<=TC_R&&Math.abs(s.ty-ty)<=TC_R&&!onCup(s,p.key))return false}return true}
+    function authed(D,key,tx,ty,owner){let any=false;for(const t of D.S.values()){if(t.k!=='tc')continue;if(Math.abs(t.tx-tx)<=TC_R&&Math.abs(t.ty-ty)<=TC_R){any=true;if(onCup(t,key))return true}}return!any&&(owner===key||mates(owner,key))}
 
     function armor(p){let def=0,fire=0;for(let i=ARM;i<INV;i++){const s=p.inv[i];if(s){const it=ITEMS[s[0]];def+=it.def||0;fire+=it.fire||0}}if(p.fireUntil>now())fire+=.7;return[Math.min(.8,def),Math.min(1,fire)]}
-    function savePl(p){if(!p.acct)return;rec.pl[p.key]={x:Math.round(p.x),y:Math.round(p.y),dim:p.dim,hp:p.hp,food:p.food,water:p.water,inv:p.inv,look:p.look,dead:p.dead?1:0,un:p.unlocked?1:0,un2:p.unlocked2?1:0,lk:p.lk&&p.lk.on?p.lk.m.id:undefined,seen:now()};I.dirty=true}
+    function savePl(p){if(!p.acct)return;rec.pl[p.key]={x:Math.round(p.x),y:Math.round(p.y),dim:p.dim,hp:p.hp,food:p.food,water:p.water,inv:p.inv,look:p.look,dead:p.dead?1:0,un:p.unlocked?1:0,un2:p.unlocked2?1:0,gl:p.goals||0,name:p.name,tm:p.tmap||undefined,lk:p.lk&&p.lk.on?p.lk.m.id:undefined,seen:now()};I.dirty=true}
     function persist(){const st=rec.st.filter(r=>r&&!I.dims[r.d|0]);for(const D of allD())for(const s of D.S.values())st.push({id:s.id,k:s.k,d:D.d,tx:s.tx,ty:s.ty,g:s.g||undefined,hp:Math.round(s.hp),o:s.o,items:s.items||undefined,auth:s.auth||undefined,crop:s.crop||undefined});
       rec.st=st;const vs=(rec.veh||[]).filter(v=>!I.dims[v.d|0]);for(const D of allD())for(const v of D.veh.values())vs.push({k:v.k,d:D.d,x:Math.round(v.x),y:Math.round(v.y),ang:+(v.ang||0).toFixed(2),hp:Math.round(v.hp),o:v.o});rec.veh=vs;
       for(const p of I.P.values())savePl(p);rec.seen=now();touch();I.dirty=false}
@@ -123,39 +137,45 @@ module.exports=function(X){
     function fresh(p){const D=DM(0);p.dim=0;const[x,y]=spawnPos(D);p.x=x;p.y=y;p.hp=100;p.food=70;p.water=70;p.dead=false;p.inv=emptyInv();let i=0;for(const[id,n]of KITS[set().kit]||[])if(ITEMS[id])p.inv[i++]=[id,n];p.invD=true}
 
     function initFor(p){const D=DM(p.dim);const mine=[];for(const s of D.S.values())if(s.o===p.key&&(s.k==='tc'||s.k==='bag'||s.k==='bed'))mine.push(s.id);
-      return{dim:D.d,seed:rec.seed,N:D.N,now:now(),toff:rec.toff||0,st:[...D.S.values()].map(sRec),dead:[...D.nodeSt.entries()].filter(e=>e[1].dead).map(e=>e[0]),x:p.x,y:p.y,inv:p.inv,look:p.look,mine,fort:D.fort.state,fsecs:Math.max(0,Math.ceil((D.fort.t-now())/1000)),vopen:D.d===2?voidOpen(D):undefined,lock:p.lk&&p.lk.on?lockRect(p.lk.m):null}}
+      return{dim:D.d,seed:rec.seed,N:D.N,now:now(),toff:rec.toff||0,st:[...D.S.values()].map(sRec),dead:[...D.nodeSt.entries()].filter(e=>e[1].dead).map(e=>e[0]),x:p.x,y:p.y,inv:p.inv,look:p.look,mine,fort:D.fort.state,fsecs:Math.max(0,Math.ceil((D.fort.t-now())/1000)),vopen:D.d===2?voidOpen(D):undefined,lock:p.lk&&p.lk.on?lockRect(p.lk.m):null,goals:p.goals||0,tmap:p.tmap||null,ship:I.ship?{secs:Math.max(0,Math.round((I.ship.until-now())/1000))}:null,wipeAt:rec.wipeAt||0,won3:D.d===3?!!(D.rdSlot&&!D.rdSlot.ref):undefined}}
     function voidOpen(D){const s=D.dragonSlot;return!!(s&&!s.ref&&s.at>now())}
     function lockRect(m){return[(m.x+1)*T+20,(m.y+1)*T+20,(m.x+m.w-1)*T-20,(m.y+m.h-1)*T-20]}
     function unlock(p,why){if(!p.lk)return;const was=p.lk.on;p.lk=null;if(was){p.c.send({t:'wd.lock',r:null});if(why)msgP(p,why)}}
     function join(c,p){
       const sv=p.acct&&rec.pl[p.key];
-      if(sv&&!sv.dead){p.dim=[0,1,2].includes(sv.dim)?sv.dim:0;p.unlocked2=!!sv.un2;p.x=+sv.x||0;p.y=+sv.y||0;p.hp=Math.max(10,Math.min(100,+sv.hp||100));p.food=Math.max(20,+sv.food||50);p.water=Math.max(20,+sv.water||50);p.inv=cleanInv(sv.inv);p.unlocked=!!sv.un;
+      if(sv){p.goals=(sv.gl|0)>>>0;p.tmap=Array.isArray(sv.tm)?[sv.tm[0]|0,sv.tm[1]|0]:null}
+      if(sv&&!sv.dead&&sv.dim===3){fresh(p);p.unlocked=!!sv.un;p.unlocked2=!!sv.un2;p.inv=cleanInv(sv.inv)}
+      else if(sv&&!sv.dead){p.dim=[0,1,2].includes(sv.dim)?sv.dim:0;p.unlocked2=!!sv.un2;p.x=+sv.x||0;p.y=+sv.y||0;p.hp=Math.max(10,Math.min(100,+sv.hp||100));p.food=Math.max(20,+sv.food||50);p.water=Math.max(20,+sv.water||50);p.inv=cleanInv(sv.inv);p.unlocked=!!sv.un;
         const D=DM(p.dim);if(D.pSolid(tileOf(p.x),tileOf(p.y))){const[x,y]=spawnPos(D);p.x=x;p.y=y}
         if(sv.lk!=null){const m=D.g.mons[sv.lk];if(m&&m.lock&&D.g.monAt(tileOf(p.x),tileOf(p.y))===m)p.lk={m,t0:0,on:true}}}
       else{fresh(p);if(sv){p.unlocked=!!sv.un;p.unlocked2=!!sv.un2}}
-      I.P.set(c.id,p);I.empty=0;
+      I.P.set(c.id,p);I.empty=0;if(p.acct){LB(p.key).n=p.name;if(rec.pl[p.key])rec.pl[p.key].name=p.name}
       c.send(Object.assign({t:'wd.init',me:p.id,world:{id:rec.id,name:set().name,motd:set().motd,pvp:set().pvp,day:set().day,portal:set().portal,creative:set().creative,admin:p.admin,official:!!rec.official,code:p.admin?rec.code:undefined}},initFor(p)));
-      p.invD=false;sendAll({t:'wd.chat',sys:1,text:p.name+' washed up on the island.'},q=>q!==p);
+      p.invD=false;sendAll({t:'wd.chat',sys:1,text:p.name+' washed up on the island.'},q=>q!==p);c.send(rosterFor(p));tagsAll();if(teamOf(p.key))teamPush(teamOf(p.key));
       if(set().motd)setTimeout(()=>c.send({t:'wd.chat',sys:1,text:set().motd}),400)}
     function leave(c,silent){const p=I.P.get(c.id);if(!p)return;if(p.veh)dismount(p);savePl(p);I.P.delete(c.id);I.dirty=true;if(!I.P.size)I.empty=now();if(!silent)sendAll({t:'wd.chat',sys:1,text:p.name+' left.'})}
 
-    function toDim(p,d,x,y){const D=DM(d);if(p.veh)dismount(p);unlock(p);p.dim=d;p.open=null;p.seen=new Set();if(x==null){[x,y]=spawnPos(D)}p.x=x;p.y=y;p.c.send(Object.assign({t:'wd.dim'},initFor(p)));p.invD=true;savePl(p)}
+    function toDim(p,d,x,y){const D=DM(d);if(d===1)goal(p,9);if(d===2)goal(p,11);if(d===3)D.used=true;if(p.veh)dismount(p);unlock(p);p.dim=d;p.open=null;p.seen=new Set();if(x==null){[x,y]=spawnPos(D)}p.x=x;p.y=y;p.c.send(Object.assign({t:'wd.dim'},initFor(p)));p.invD=true;savePl(p)}
 
     function bagOf(p){for(const D of allD())for(const s of D.S.values())if((s.k==='bag'||s.k==='bed')&&s.o===p.key)return s;return null}
     function die(p,by){if(p.dead)return;const D=DM(p.dim);if(p.veh)dismount(p);unlock(p);p.dead=true;p.hp=0;p.q=[];p.open=null;p.fishAt=0;
       if(!set().keepInv){const items=p.inv.filter(Boolean);if(items.length)dropAt(D,p.x,p.y,items,2,900e3);p.inv=emptyInv()}p.invD=true;
-      sendAll({t:'wd.kill',a:by||'',v:p.name});fx(D,'die',p.x,p.y);
+      sendAll({t:'wd.kill',a:by||'',v:p.name});fx(D,'die',p.x,p.y);if(p.acct){LB(p.key).n=p.name;LB(p.key).d++;const kp=[...I.P.values()].find(q=>q!==p&&q.name===by);if(kp&&kp.acct){LB(kp.key).n=kp.name;LB(kp.key).k++}}
       const bag=bagOf(p);p.c.send({t:'wd.dead',by:by||'',bag:!!bag,wait:Math.max(0,Math.ceil((p.bagT-now())/1000))});savePl(p)}
     function respawn(p,m){if(!p.dead)return;const bag=bagOf(p),un=p.unlocked,un2=p.unlocked2;const inv=set().keepInv?p.inv:null;fresh(p);if(inv)p.inv=inv;p.unlocked=un;p.unlocked2=un2;
       if(m.bag&&bag&&now()>=p.bagT){const d=allD().find(D=>D.S.get(bag.id)===bag);p.dim=d.d;p.x=bag.tx*T+T/2;p.y=bag.ty*T+T/2+2;p.bagT=now()+ITEMS[bag.k].spawn*1000}
       p.seen=new Set();p.c.send(Object.assign({t:'wd.dim'},initFor(p)));p.c.send({t:'wd.spawned',x:p.x,y:p.y});savePl(p)}
 
-    function pvpOk(D,a,b){if(!set().pvp)return false;if(D.g.safeAt(a.x,a.y)||D.g.safeAt(b.x,b.y))return false;return true}
+    function pvpOk(D,a,b){if(a&&b&&a.key&&b.key&&mates(a.key,b.key))return false;if(!set().pvp)return false;if(D.g.safeAt(a.x,a.y)||D.g.safeAt(b.x,b.y))return false;return true}
     function hurt(p,dmg,by,kind){if(p.dead||dmg<=0||p.god)return;const[def,fire]=armor(p);dmg*=kind==='fire'?(1-fire):(1-def);if(dmg<=0)return;p.hp=Math.max(0,p.hp-dmg);p.hurtT=now();p.c.send({t:'wd.hurt',n:Math.round(dmg)});if(p.hp<=0)die(p,by)}
     function hitPlayer(D,att,q,dmg){if(att&&att!==q&&!pvpOk(D,att,q))return false;hurt(q,dmg,att?att.name:'');fx(D,'blood',q.x,q.y);return true}
 
-    function killMob(D,m,by){D.mobs.delete(m.id);const M=MOBS[m.k];if(m.slot){m.slot.ref=null;m.slot.at=now()+(M.boss?(m.k===30?90*60e3:45*60e3):m.k===31?1e15:m.slot.mon?(m.slot.mon.tier>=3?600e3:m.slot.mon.tier===2?420e3:300e3):300e3)}
+    function killMob(D,m,by){D.mobs.delete(m.id);const M=MOBS[m.k];if(m.slot){m.slot.ref=null;m.slot.at=now()+(m.k===36||m.k===37?1e15:M.boss?(m.k===30?90*60e3:45*60e3):m.k===31?1e15:m.slot.mon?(m.slot.mon.tier>=3?600e3:m.slot.mon.tier===2?420e3:300e3):300e3)}
       if(m.k===30){sendAll({t:'wd.chat',sys:1,text:(by&&by.name?by.name+' and their friends':'Someone')+' slew the Void Dragon! The gateway in the middle of the island is open.'});sendDim(D,{t:'wd.void',open:true});for(const q of I.P.values())if(q.dim===D.d&&q.lk)unlock(q,'The dragon is dead. You are free to leave.')}
+      if(by&&by.c&&m.k===15)goal(by,6);
+      if(m.k===40)for(const q of I.P.values())if(q.dim===D.d&&!q.dead&&near(q,m,1600))goal(q,10);
+      if(m.k===30)for(const q of I.P.values())if(q.dim===D.d&&!q.dead&&near(q,m,2600))goal(q,12);
+      if(m.k===36){sendAll({t:'wd.chat',sys:1,text:(by&&by.name?by.name:'Someone')+' defeated the Rainbow Dragon!'});const e=dropAt(D,m.home.x,m.home.y,roll(LOOT.rainbow,1),14,1e13);if(e)e.rb=1;sendDim(D,{t:'wd.secret',won:true});for(const q of I.P.values())if(q.dim===D.d)fx(D,'rainbow',q.x,q.y)}
       if(m.k===40)sendAll({t:'wd.chat',sys:1,text:(by&&by.name||'Someone')+' defeated the Fortress Warden. The heart of the Ember Fortress is exposed.'});
       const items=roll(DROPS[M.drop],set().loot);if(items.length)dropAt(D,m.x,m.y,items.slice(0,8),1,240e3);fx(D,M.an?'die_an':'die_m',m.x,m.y,{k:m.k});
       if(by&&by.c&&!M.an)msgP(by,'You took out a '+M.n.toLowerCase()+'.')}
@@ -163,12 +183,12 @@ module.exports=function(X){
       if(m.hp<=0)return killMob(D,m,by);
       if(by&&by.c){if(M.beh==='flee'||(M.beh==='neutral'&&m.k===2&&m.hp<M.hp*.3)){m.st='flee';m.tgt=by;m.until=now()+5000}else if(!M.stat){m.st='chase';m.tgt=by;m.until=now()+15000}else{m.tgt=by;m.until=now()+15000}}}
     function hitStruct(D,s,dmg,by,boom){const it=ITEMS[s.k],mt=matOf(s);const mul=boom?[1.2,1,.8,.6,.45,.35][mt]:[1.5,1,.15,.08,.04,.03][mt];s.hp-=dmg*mul;fx(D,'struct',s.tx*T+T/2,s.ty*T+T/2,{m:mt});
-      if(s.hp<=0){D.S.delete(s.id);D.act.delete(s.id);D.grid.delete(D.idx(s.tx,s.ty));if(s.items&&s.items.some(Boolean))dropAt(D,s.tx*T+T/2,s.ty*T+T/2,s.items.filter(Boolean),2,600e3);sendDim(D,{t:'wd.st',del:[s.id]});fx(D,'break',s.tx*T+T/2,s.ty*T+T/2,{m:mt})}
+      if(s.hp<=0){if(by&&by.acct&&s.o&&s.o!==by.key&&!mates(s.o,by.key)&&(s.k.startsWith('p_')||ITEMS[s.k].door||s.k==='wall'||s.k==='tc')){LB(by.key).n=by.name;LB(by.key).r++}D.S.delete(s.id);D.act.delete(s.id);D.grid.delete(D.idx(s.tx,s.ty));if(s.items&&s.items.some(Boolean))dropAt(D,s.tx*T+T/2,s.ty*T+T/2,s.items.filter(Boolean),2,600e3);sendDim(D,{t:'wd.st',del:[s.id]});fx(D,'break',s.tx*T+T/2,s.ty*T+T/2,{m:mt})}
       else sendNear(D,s.tx*T+T/2,s.ty*T+T/2,{t:'wd.st',up:[sRec(s)]},1800);I.dirty=true}
     function hitVeh(D,v,dmg){v.hp-=dmg;fx(D,'struct',v.x,v.y,{m:3});if(v.hp<=0){D.veh.delete(v.id);fx(D,'boom',v.x,v.y,{r:90});for(const p of I.P.values())if(p.veh===v.id){p.veh=null;p.c.send({t:'wd.mount',id:0});hurt(p,25,'')}}}
     function gather(D,p,n,it){const ND=NODES[n.k];const st=D.nodeSt.get(n.id)||{left:ND.amt,dead:0};const g=(it.g&&it.g[ND.cls])||0;
       fx(D,'gather',n.x,n.y,{n:ND.cls,k:n.k});if(!g)return;const amt=Math.min(st.left,Math.max(1,Math.round(g*set().gather)));st.left-=amt;
-      for(const[id,share]of ND.give)giveP(p,id,Math.max(1,Math.round(amt*share)));for(const[id,ch,k]of ND.extra||[])if(rnd()<ch)giveP(p,id,k);
+      for(const[id,share]of ND.give)giveP(p,id,Math.max(1,Math.round(amt*share)));for(const[id,ch,k]of ND.extra||[])if(rnd()<ch)giveP(p,id,k);if(!((p.goals|0)&1)&&count(p.inv,'wood')>=50&&count(p.inv,'stone')>=50)goal(p,0);
       if(st.left<=0){st.dead=now()+ND.resp*1000;sendDim(D,{t:'wd.nd',d:[n.id]})}D.nodeSt.set(n.id,st)}
 
     function explode(D,x,y,boom,by,src){const[pd,sd,r]=boom;fx(D,'boom',x,y,{r});
@@ -182,6 +202,8 @@ module.exports=function(X){
     function shoot(D,o){D.shots.set(eid,Object.assign({id:eid++},o))}
     function attack(p){const D=DM(p.dim),slot=p.inv[p.sel],id=slot?slot[0]:null,it=id?ITEMS[id]:null;const t=now();
       if(!it){p.cd=t+500;return}
+      if(it.k==='gun'&&it.staff){p.cd=t+it.cd*1000;const a=p.aim+(rnd()-.5)*2*it.spread;shoot(D,{k:'star',x:p.x+Math.cos(p.aim)*30,y:p.y-14+Math.sin(p.aim)*30,vx:Math.cos(a)*it.spd,vy:Math.sin(a)*it.spd,left:it.range,by:p,src:'p',dmg:it.dmg,pdmg:it.pdmg});p.stF=(p.stF||0)+1;if(p.stF%3===0)fx(D,'shot',p.x,p.y,{w:'gstaff'});return}
+      if(it.k==='map'){p.cd=t+800;return use(p,p.sel)}
       if(it.k==='gun'){const am=G.gunAmmo(it,a=>count(p.inv,a))||(set().creative?it.ammo[it.ammo.length-1]:null);if(!am){msgP(p,'You need '+(it.ammo||[]).map(a=>ITEMS[a].n.toLowerCase()).join(' or ')+'.');p.cd=t+800;return}
         if(!set().creative)take(p.inv,am,1);p.invD=true;p.cd=t+it.cd*1000;const A=ITEMS[am];
         for(let i=0;i<it.pel;i++){const a=p.aim+(rnd()-.5)*2*(it.spread||0),sp=it.spd*(A.fast||1);
@@ -199,6 +221,7 @@ module.exports=function(X){
       for(const q of I.P.values()){if(q===p||q.dead||q.dim!==p.dim)continue;if((q.x-hx)**2+(q.y-14-hy)**2<(R+18)**2){hitPlayer(D,p,q,dmg);return}}
       for(const m of D.mobs.values()){const M=MOBS[m.k];if((m.x-hx)**2+(m.y-(M.hum?14:0)-hy)**2<(R+M.r)**2){hitMob(D,m,dmg,p);return}}
       for(const v of D.veh.values()){if(v.drv===p)continue;if((v.x-hx)**2+(v.y-hy)**2<(R+VEH[v.k].r)**2){hitVeh(D,v,(it.sd||2)*3);return}}
+      if(it.dig)return dig(D,p,hx,hy);
       for(const e of D.ents.values()){if(e.k===7&&(e.x-hx)**2+(e.y-hy)**2<(R+16)**2){e.hp=(e.hp||30)-dmg;fx(D,'struct',e.x,e.y,{m:3});if(e.hp<=0)breakBarrel(D,e);return}}
       const cx=tileOf(hx),cy=tileOf(hy);let best=null,bd=1e9;
       for(let ty=cy-1;ty<=cy+1;ty++)for(let tx=cx-1;tx<=cx+1;tx++){const n=D.nodeAt(tx,ty);if(!n||!n.r)continue;const d=(n.x-hx)**2+(n.y-hy)**2;if(d<bd&&d<(R+n.r)**2){bd=d;best=n}}
@@ -212,13 +235,19 @@ module.exports=function(X){
       if(!pc)return msgP(p,'Only building plan pieces can be upgraded. This one is at full health.');if((st.g||0)>=4)return msgP(p,'This is already armored.');
       const nt=TIERS[(st.g||0)+1];if(!pay(nt[1],1))return;st.g=(st.g||0)+1;st.hp=maxHp(st);fx(D,'build',st.tx*T+T/2,st.ty*T+T/2,{m:matOf(st)});sendDim(D,{t:'wd.st',up:[sRec(st)]});msgP(p,'Upgraded to '+nt[0].toLowerCase()+' '+ITEMS[st.k].n.toLowerCase()+'.');I.dirty=true}
     function randTp(D,p,r){for(let i=0;i<20;i++){const a=rnd()*6.28,d=60+rnd()*r,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;if(D.pSolid(tileOf(x),tileOf(y)))continue;if(p.lk&&p.lk.on){const R=lockRect(p.lk.m);if(x<R[0]||x>R[2]||y<R[1]||y>R[3])continue}p.x=x;p.y=y;p.c.send({t:'wd.tp',x,y});fx(D,'pearl',x,y);return}}
-    function use(p,i){const s=p.inv[i];if(!s)return;const it=ITEMS[s[0]];if(it.k!=='food'&&it.k!=='med')return;
+    function readMap(p){const D=DM(0);if(!p.tmap){for(let k=0;k<400;k++){const tx=8+((rnd()*(D.N-16))|0),ty=8+((rnd()*(D.N-16))|0);if(D.g.tile(tx,ty)!==2||D.g.monAt(tx,ty)||D.nodeAt(tx,ty)||D.grid.has(D.idx(tx,ty))||D.g.blocks(tx,ty))continue;p.tmap=[tx,ty];break}}
+      if(!p.tmap)return msgP(p,'The map is too faded to read.');p.c.send({t:'wd.tmap',x:p.tmap[0],y:p.tmap[1]});msgP(p,p.dim===0?'The map marks a spot on a beach. Find the red X and dig there with a shovel.':'The map shows the main island.')}
+    function dig(D,p,hx,hy){const tx=tileOf(hx),ty=tileOf(hy+10);fx(D,'dig',hx,hy);const tl=D.g.tile(tx,ty);if(tl<2||tl>=8)return;
+      if(D.d===0&&p.tmap&&Math.hypot(p.tmap[0]-tx,p.tmap[1]-ty)<=1.5){if(count(p.inv,'tmap')<1)return msgP(p,'You need the treasure map to find the exact spot.');take(p.inv,'tmap',1);p.invD=true;const x=p.tmap[0]*T+T/2,y=p.tmap[1]*T+T/2;p.tmap=null;p.c.send({t:'wd.tmap',x:null});
+        const e=dropAt(D,x,y,roll(LOOT.treasure,set().loot),12,1800e3);fx(D,'treasure',x,y);sendAll({t:'wd.chat',sys:1,text:p.name+' dug up a buried treasure!'});return}
+      if(rnd()<.04){giveP(p,rnd()<.2?'gcoin':'scrap',rnd()<.2?1:5+((rnd()*10)|0));msgP(p,'You dug something up.')}}
+    function use(p,i){const s=p.inv[i];if(!s)return;const it=ITEMS[s[0]];if(it.k==='map')return readMap(p);if(it.k!=='food'&&it.k!=='med')return;
       if(it.k==='med'&&it.hp&&p.hp>=100)return;if(it.k==='food'&&p.food>=100&&!(it.water&&p.water<100))return;
       s[1]--;if(!s[1])p.inv[i]=null;p.invD=true;const D=DM(p.dim);
       if(it.food)p.food=Math.min(100,p.food+it.food);if(it.water)p.water=Math.min(100,p.water+it.water);if(it.hp)p.hp=Math.max(1,Math.min(100,p.hp+it.hp));
       if(it.fire)p.fireUntil=Math.max(now(),p.fireUntil||0)+it.fire*1000;if(it.speed)p.speedUntil=now()+it.speed*1000;fx(D,it.k==='med'?'heal':'eat',p.x,p.y);if(it.tp&&!p.veh)randTp(D,p,260)}
 
-    const ETITLE={1:'Dropped items',2:'Bag',3:'Crate',4:'Military crate',5:'Elite crate'};
+    const ETITLE={1:'Dropped items',2:'Bag',3:'Crate',4:'Military crate',5:'Elite crate',11:'Pirate chest',12:'Buried treasure',13:'Message in a bottle',14:'Rainbow chest'};
     function containerOf(p){const o=p.open;if(!o)return null;const D=DM(p.dim);if(o.s){const s=D.S.get(o.s);if(!s||!s.items)return null;if(!near(p,{x:s.tx*T+T/2,y:s.ty*T+T/2},REACH+50))return null;return{items:s.items,title:ITEMS[s.k].n,ref:s,D}}
       const e=D.ents.get(o.e);if(!e||!near(p,e,REACH+50))return null;return{items:e.items,title:ETITLE[e.k]||'Crate',ref:e,D}}
     function pushOpen(ref){for(const q of I.P.values()){const c=containerOf(q);if(c&&c.ref===ref)q.c.send({t:'wd.open',title:c.title,items:c.items})}}
@@ -240,20 +269,21 @@ module.exports=function(X){
           return msgP(p,'Hold seeds in your hand to plant.')}
         if(it.drink){if(t<p.drinkT)return;p.drinkT=t+800;p.water=Math.min(100,p.water+30);fx(D,'drink',p.x,p.y);return}
         if(s.k==='bag'&&s.o!==p.key)return msgP(p,'Someone else\'s sleeping bag.');return}
-      if(m.k==='e'){const e=D.ents.get(+m.id);if(!e||e.k===7||!near(p,e,REACH))return;p.open={e:e.id};p.c.send({t:'wd.open',title:ETITLE[e.k]||'Crate',items:e.items});return}
+      if(m.k==='e'){const e=D.ents.get(+m.id);if(!e||e.k===7||!near(p,e,REACH))return;if(e.k>=3&&e.k<=5)goal(p,4);if(e.k===5)goal(p,7);p.open={e:e.id};p.c.send({t:'wd.open',title:ETITLE[e.k]||'Crate',items:e.items});return}
       if(m.k==='n'){const id=+m.id,tx=id%D.N,ty=Math.floor(id/D.N);const n=D.nodeAt(tx,ty);if(!n||n.r||!near(p,n,REACH))return;const ND=NODES[n.k];
         for(const[iid,a,b]of ND.give)giveP(p,iid,Math.max(1,Math.round((a+((rnd()*((b||a)-a+1))|0))*set().gather)));for(const[iid,ch,k]of ND.extra||[])if(rnd()<ch)giveP(p,iid,k);
         D.nodeSt.set(n.id,{left:0,dead:t+ND.resp*1000});sendDim(D,{t:'wd.nd',d:[n.id]});fx(D,'pick',n.x,n.y);return}
       if(m.k==='p'){const tx=m.tx|0,ty=m.ty|0,pr=D.g.prop(tx,ty);if(!pr||!near(p,{x:tx*T+T/2,y:ty*T+T/2},REACH+20))return;
         if(TRADES[pr]){p.c.send({t:'wd.trade',tx,ty,title:TRADES[pr].n,list:TRADES[pr].list});return}
-        if(pr==='P'){const F=D.fort;if(p.lk)unlock(p,'You reached the heart. You can leave the Fortress now.');
+        if(pr==='J'){if(D.d!==0)return;if(count(p.inv,'skey')<1)return msgP(p,'You need the Secret Key from the Pirate Ship.');take(p.inv,'skey',1);p.invD=true;fx(D,'pearl',p.x,p.y);sendAll({t:'wd.chat',sys:1,text:p.name+' vanished behind the black door.'});toDim(p,3);return}
+        if(pr==='P'){const F=D.fort;if(D.d===0)goal(p,8);if(p.lk)unlock(p,'You reached the heart. You can leave the Fortress now.');
           if(F.state==='sealed'){if(D.d===1){const w=D.slots.find(sl=>sl.c==='A'&&sl.mon===D.fortMon);if(w&&w.ref)return msgP(p,'The Fortress Warden still guards the heart. Defeat it first.')}F.state='breach';F.t=t+10000;F.by=p.name;sendAll({t:'wd.fort',state:'breach',secs:10,by:p.name,dim:D.d});return}
           if(F.state==='breach')return msgP(p,'The Fortress is about to blow. Get clear.');
           if(D.d===0){if(!p.unlocked){const cost=set().portal;if(!set().creative&&count(p.inv,'scrap')<cost)return msgP(p,'The portal needs '+cost+' scrap from you to unlock.');if(!set().creative&&cost)take(p.inv,'scrap',cost);p.unlocked=true;p.invD=true;msgP(p,'Portal unlocked for you. Welcome to the Ember.')}
             sendAll({t:'wd.chat',sys:1,text:p.name+' stepped through the portal to the Ember.'});toDim(p,1);return}
           if(!p.unlocked2){const cost=set().portal2;if(!set().creative){if(count(p.inv,'scrap')<cost||count(p.inv,'ekey')<1)return msgP(p,'The Void portal needs '+cost+' scrap and an Ember key from you.');take(p.inv,'scrap',cost);take(p.inv,'ekey',1)}p.unlocked2=true;p.invD=true;msgP(p,'Void portal unlocked for you. Good luck with the dragon.')}
           sendAll({t:'wd.chat',sys:1,text:p.name+' stepped into the Void.'});toDim(p,2);return}
-        if(pr==='Q'){const F=DM(0).fortMon;let x,y;if(F){x=(F.x+F.w/2)*T;y=(F.y+F.h+2)*T}toDim(p,0,x,y);return}
+        if(pr==='Q'){if(D.d===3&&D.rdSlot&&D.rdSlot.ref)return msgP(p,'The room is sealed. Nothing leaves while the dragon lives.');const F=DM(0).fortMon;let x,y;if(F){x=(F.x+F.w/2)*T;y=(F.y+F.h+2)*T}toDim(p,0,x,y);return}
         if(pr==='X'){if(D.dragonSlot&&D.dragonSlot.ref)return msgP(p,'The gateway is sealed while the dragon lives.');if(!D.zs.length)return;unlock(p);const z=D.zs[(rnd()*D.zs.length)|0];p.x=z[0]*T+T/2;p.y=(z[1]+1)*T+T/2;p.c.send({t:'wd.tp',x:p.x,y:p.y});fx(D,'pearl',p.x,p.y);msgP(p,'The gateway threw you into the outer Void.');return}
         if(pr==='Z'){const x0=D.xs[0];if(!x0)return;if(rnd()<.35&&D.zs.length>1){const z=D.zs[(rnd()*D.zs.length)|0];p.x=z[0]*T+T/2;p.y=(z[1]+1)*T+T/2}else{p.x=x0[0]*T+T/2;p.y=(x0[1]+2)*T+T/2}p.c.send({t:'wd.tp',x:p.x,y:p.y});fx(D,'pearl',p.x,p.y);return}
         return}
@@ -301,14 +331,15 @@ module.exports=function(X){
       if(!set().build&&!p.admin)return no('Building is turned off on this island.');
       const ex=D.grid.get(D.idx(tx,ty));
       if(ex&&ex.k==='p_door'&&it.door){if(!authed(D,p.key,tx,ty,ex.o))return no('You need to be on the tool cupboard here.');D.S.delete(ex.id);D.grid.delete(D.idx(tx,ty));sendDim(D,{t:'wd.st',del:[ex.id]})}
+      if(D.d===3)return no('Nothing can be built in this room.');
       const onVoid=D.d===2&&D.g.tile(tx,ty)===0;
-      if(onVoid){if(info.solid)return no('Only floors and bridges can go over the void.');let nb=false;for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]])if(D.g.land(tx+ax,ty+ay)||D.floorAt(tx+ax,ty+ay))nb=true;if(!nb)return no('Bridges have to connect to land or another bridge.')}
+      if(onVoid){let nb=false;for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]])if(D.g.land(tx+ax,ty+ay)||D.grid.has(D.idx(tx+ax,ty+ay)))nb=true;if(!nb)return no('Blocks over the void have to connect to land or another block.')}
       else if(!D.g.land(tx,ty))return no('You can only build on land.');
       if(!onVoid&&D.g.monAt(tx,ty))return no('You cannot build inside this place.');
       if(D.grid.has(D.idx(tx,ty)))return no('Something is already there.');
       if(D.nodeAt(tx,ty))return no('Clear that spot first.');
       if(!canBuild(D,p,tx,ty))return no('Building blocked. Someone else\'s tool cupboard is nearby.');
-      if(slot[0]==='tc'){for(const s of D.S.values())if(s.k==='tc'&&Math.abs(s.tx-tx)<=TC_R*2&&Math.abs(s.ty-ty)<=TC_R*2&&!(s.auth||[]).includes(p.key))return no('Too close to another base.')}
+      if(slot[0]==='tc'){for(const s of D.S.values())if(s.k==='tc'&&Math.abs(s.tx-tx)<=TC_R*2&&Math.abs(s.ty-ty)<=TC_R*2&&!onCup(s,p.key))return no('Too close to another base.')}
       if(info.solid){for(const q of I.P.values())if(q.dim===D.d&&!q.dead&&Math.abs(q.x-cx)<T/2+16&&Math.abs(q.y-cy)<T/2+16)return no('Someone is standing there.');for(const a of D.mobs.values())if(Math.abs(a.x-cx)<T/2+16&&Math.abs(a.y-cy)<T/2+16)return no('Something is in the way.')}
       let tot=0,mine=0;for(const DD of allD())for(const s of DD.S.values()){tot++;if(s.o===p.key)mine++}
       if(tot>=set().buildLimit)return no('This island has hit its building limit.');if(mine>=Math.min(600,set().buildLimit)&&!p.admin)return no('You have built the most you can.');
@@ -316,11 +347,40 @@ module.exports=function(X){
       if(it.k==='plan'&&!set().creative){if(count(p.inv,'wood')<10)return no('Twig pieces cost 10 wood.');take(p.inv,'wood',10)}
       const s={id:sid++,k:kind,d:D.d,tx,ty,g:0,hp:kind.startsWith('p_')?Math.round(TIERS[0][2]*info.pf):it.hp,o:p.key,open:0,items:it.slots?emptyInv(it.slots):null,auth:kind==='tc'?[p.key]:null,crop:null};
       if(!set().creative&&it.k!=='plan'){slot[1]--;if(!slot[1])p.inv[i]=null}p.invD=true;D.S.set(s.id,s);D.grid.set(D.idx(tx,ty),s);if(isActive(s))D.act.add(s.id);I.dirty=true;
-      sendDim(D,{t:'wd.st',add:[sRec(s)]});if(it.spawn||s.k==='tc')p.c.send({t:'wd.mine',id:s.id});fx(D,'build',cx,cy,{m:matOf(s)})}
+      if(s.k==='tc')goal(p,2);sendDim(D,{t:'wd.st',add:[sRec(s)]});if(it.spawn||s.k==='tc')p.c.send({t:'wd.mine',id:s.id});fx(D,'build',cx,cy,{m:matOf(s)})}
 
     function say(p,m){const t=clean(m.text,140);if(!t||now()<p.chatT)return;p.chatT=now()+900;const a=p.acct;if(a&&a.muted>now())return msgP(p,'You are muted.');
-      const low=t.toLowerCase();if(BAD&&BAD.some(w=>low.includes(w)))return msgP(p,'Keep it friendly.');
-      sendAll({t:'wd.chat',n:p.name,text:t,adm:p.admin?1:0})}
+      const low=t.toLowerCase();if(BAD&&BAD.some(w=>low.includes(w)))return msgP(p,'Keep it friendly.');const tid=teamOf(p.key),cl=tid&&rec.teams[tid].name||'';
+      if(m.team){if(!tid)return msgP(p,'You are not on a team. Open the Team menu to make one.');return sendAll({t:'wd.chat',n:p.name,text:t,team:1,clan:cl},q=>teamOf(q.key)===tid)}
+      sendAll({t:'wd.chat',n:p.name,text:t,adm:p.admin?1:0,clan:cl})}
+    const TEAM_MAX=8;
+    function tagsAll(){const list=[];for(const q of I.P.values()){const tid=teamOf(q.key);list.push([q.id,tid&&rec.teams[tid].name||'',tid||''])}sendAll({t:'wd.tags',list})}
+    function rosterFor(p){const tid=teamOf(p.key);if(!tid)return{t:'wd.team',none:1,inv:p.tinv?{from:p.tinvFrom}:null};const tm=rec.teams[tid];
+      return{t:'wd.team',id:tid,name:tm.name||'',lead:tm.lead,me:p.key,wp:tm.wp||[],m:tm.members.map(k=>{const q=[...I.P.values()].find(x=>x.key===k);const sv=rec.pl[k];return q?{k,n:q.name,id:q.id,x:Math.round(q.x),y:Math.round(q.y),d:q.dim,hp:Math.round(q.hp),dead:q.dead?1:0,on:1}:{k,n:(sv&&sv.name)||k,on:0}})}}
+    function teamPush(tid){for(const q of I.P.values())if(teamOf(q.key)===tid||(!tid&&!teamOf(q.key)))q.c.send(rosterFor(q))}
+    function leaveTeam(key){const tid=teamOf(key);if(!tid)return;const tm=rec.teams[tid];tm.members=tm.members.filter(k=>k!==key);if(!tm.members.length)delete rec.teams[tid];else if(tm.lead===key)tm.lead=tm.members[0];reTeams();I.dirty=true;const q=[...I.P.values()].find(x=>x.key===key);if(q)q.c.send(rosterFor(q));if(rec.teams[tid])teamPush(tid);tagsAll()}
+    function team(p,m){if(!p.acct){if(m.op==='wp'||m.op==='list')return;if(m.op!=='board')return msgP(p,'Sign in to make or join a team.')}const op=String(m.op||'');let tid=teamOf(p.key);const tm=tid&&rec.teams[tid];const isLead=tm&&tm.lead===p.key;
+      const byName=n=>{n=String(n||'').trim().toLowerCase();return[...I.P.values()].find(q=>q.acct&&q.name.toLowerCase()===n&&!q.vanish)};
+      switch(op){
+        case'list':return p.c.send({t:'wd.online',list:[...I.P.values()].filter(q=>q!==p&&q.acct&&!q.vanish).map(q=>({n:q.name,id:q.id,mate:mates(p.key,q.key)?1:0,clan:(teamOf(q.key)&&rec.teams[teamOf(q.key)].name)||''}))});
+        case'invite':{const q=m.id?[...I.P.values()].find(x=>x.id===(m.id|0)):byName(m.name);if(!q||q===p||!q.acct)return msgP(p,'Nobody called '+clean(m.name||'',20)+' is on the island right now.');if(mates(p.key,q.key))return msgP(p,q.name+' is already on your team.');
+          if(!tid){tid='t'+Date.now().toString(36)+((rnd()*1e4)|0);rec.teams[tid]={lead:p.key,name:'',members:[p.key],wp:[]};reTeams();I.dirty=true}else if(!isLead)return msgP(p,'Only the team leader can invite people.');
+          if(rec.teams[tid].members.length>=TEAM_MAX)return msgP(p,'Teams can have up to '+TEAM_MAX+' people.');q.tinv=tid;q.tinvFrom=p.name;q.c.send({t:'wd.tinvite',from:p.name,clan:rec.teams[tid].name||''});msgP(p,'Invite sent to '+q.name+'.');teamPush(tid);return}
+        case'accept':{const it=p.tinv;p.tinv=null;if(!it||!rec.teams[it])return msgP(p,'That invite is gone.');if(rec.teams[it].members.length>=TEAM_MAX)return msgP(p,'That team is full.');if(tid)leaveTeam(p.key);rec.teams[it].members.push(p.key);reTeams();I.dirty=true;
+          for(const q of I.P.values())if(teamOf(q.key)===it&&q!==p)msgP(q,p.name+' joined your team.');msgP(p,'You joined the team.');teamPush(it);tagsAll();return}
+        case'decline':p.tinv=null;p.c.send(rosterFor(p));return;
+        case'leave':if(!tid)return;leaveTeam(p.key);msgP(p,'You left your team.');return;
+        case'kick':case'promote':{if(!isLead)return msgP(p,'Only the team leader can do that.');const k=String(m.k||'');if(!tm.members.includes(k)||k===p.key)return;if(op==='kick'){leaveTeam(k);const q=[...I.P.values()].find(x=>x.key===k);if(q)msgP(q,'You were removed from the team.');msgP(p,'Removed from the team.')}else{tm.lead=k;I.dirty=true;teamPush(tid);msgP(p,'You handed leadership over.')}return}
+        case'name':{if(!isLead)return msgP(p,'Only the team leader can name the clan.');const raw=String(m.name||'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,16);if(raw.length<2)return msgP(p,'Clan names need 2 to 16 letters or numbers.');
+          const low=raw.toLowerCase();if(BAD&&BAD.some(w=>low.includes(w)))return msgP(p,'Pick a different clan name.');if(Object.entries(rec.teams).some(([id,t2])=>id!==tid&&(t2.name||'').toLowerCase()===low))return msgP(p,'Another clan already has that name.');
+          tm.name=raw;I.dirty=true;teamPush(tid);tagsAll();for(const q of I.P.values())if(teamOf(q.key)===tid)msgP(q,'Your clan is now called '+raw+'.');return}
+        case'wp':{const x=clampN(m.x,0,DM(p.dim).N*T,0),y=clampN(m.y,0,DM(p.dim).N*T,0),d=p.dim;if(!tid){tid='t'+Date.now().toString(36)+((rnd()*1e4)|0);rec.teams[tid]={lead:p.key,name:'',members:[p.key],wp:[]};reTeams()}
+          const t2=rec.teams[tid];t2.wp=t2.wp||[];const near2=t2.wp.findIndex(w=>w[2]===d&&Math.hypot(w[0]-x,w[1]-y)<DM(d).N*T*.025);if(near2>=0)t2.wp.splice(near2,1);else{t2.wp.push([Math.round(x),Math.round(y),d,p.name.slice(0,16)]);if(t2.wp.length>8)t2.wp.shift()}I.dirty=true;teamPush(tid);return}
+        case'wpclear':{if(!tid)return;rec.teams[tid].wp=[];I.dirty=true;teamPush(tid);return}
+        case'board':{let bases={};for(const D of allD())for(const st of D.S.values())if(st.o)bases[st.o]=(bases[st.o]||0)+1;const rows=Object.entries(rec.lb).map(([k,e])=>({n:e.n,c:(teamOf(k)&&rec.teams[teamOf(k)].name)||'',k:e.k,d:e.d,r:e.r,b:bases[k]||0}));for(const k in bases)if(!rec.lb[k]&&rec.pl[k])rows.push({n:k,c:(teamOf(k)&&rec.teams[teamOf(k)].name)||'',k:0,d:0,r:0,b:bases[k]});
+          const top=f=>rows.slice().sort((a,b)=>b[f]-a[f]).filter(r=>r[f]>0).slice(0,10);const clans={};for(const r2 of rows){if(!r2.c)continue;const c2=clans[r2.c]||(clans[r2.c]={n:r2.c,k:0,r:0,b:0,m:0});c2.k+=r2.k;c2.r+=r2.r;c2.b+=r2.b;c2.m++}
+          p.c.send({t:'wd.board',kills:top('k'),raids:top('r'),bases:top('b'),clans:Object.values(clans).sort((a,b)=>(b.k+b.r*2+b.b/10)-(a.k+a.r*2+a.b/10)).slice(0,10),last:rec.lastLb||null,wipeAt:rec.wipeAt||0});return}
+      }}
 
     function admin(p,m){if(!p.admin)return msgP(p,'Only island admins can do that.');const op=String(m.op||''),target=()=>{const n=String(m.name||'').toLowerCase();for(const q of I.P.values())if(q.name.toLowerCase()===n)return q;return null};
       const D=DM(p.dim);
@@ -332,7 +392,20 @@ module.exports=function(X){
         case'tp':{const q=target();if(!q)return msgP(p,'Not found.');unlock(p);if(q.dim!==p.dim)toDim(p,q.dim,q.x+30,q.y);else{p.x=q.x+30;p.y=q.y;p.c.send({t:'wd.tp',x:p.x,y:p.y})}return}
         case'bring':{const q=target();if(!q)return msgP(p,'Not found.');unlock(q);if(q.dim!==p.dim)toDim(q,p.dim,p.x+30,p.y);else{q.x=p.x+30;q.y=p.y;q.c.send({t:'wd.tp',x:q.x,y:q.y})}return}
         case'tpxy':{unlock(p);const x=clampN(m.x,0,D.N*T,p.x),y=clampN(m.y,0,D.N*T,p.y);if(p.veh)dismount(p);p.x=x;p.y=y;p.c.send({t:'wd.tp',x,y});return}
-        case'dim':{toDim(p,[0,1,2].includes(m.v)?m.v:0);return}
+        case'dim':{toDim(p,[0,1,2,3].includes(m.v)?m.v:0);return}
+        case'ship':{shipStart();msgP(p,'A pirate ship is on its way.');return}
+        case'shipend':{if(!I.ship)return msgP(p,'There is no pirate ship right now.');shipEnd(false);return}
+        case'rdragon':{const D3=DM(3);const dr=D3.rdSlot&&D3.rdSlot.ref;if(dr){if(p.dim!==3)return msgP(p,'Go to the White Room first.');killMob(D3,dr,p)}else{reset3(D3);msgP(p,'The White Room has been reset.')}return}
+        case'healall':{for(const q of I.P.values())if(!q.dead){q.hp=100;q.food=100;q.water=100}sendAll({t:'wd.chat',sys:1,text:'An admin healed everyone.'});return}
+        case'giveall':{const id=String(m.item||'');if(!ITEMS[id])return msgP(p,'No item called '+id+'.');const n=Math.max(1,Math.min(ITEMS[id].st*2,m.n|0||1));for(const q of I.P.values())if(!q.dead)giveP(q,id,n);sendAll({t:'wd.chat',sys:1,text:'An admin gave everyone '+n+' '+ITEMS[id].n.toLowerCase()+'.'});return}
+        case'spawn':{const q=String(m.mob||'').toLowerCase();const k=Object.keys(MOBS).find(k=>MOBS[k].n.toLowerCase()===q)||Object.keys(MOBS).find(k=>MOBS[k].n.toLowerCase().includes(q));if(!q||!k)return msgP(p,'No enemy called '+q+'.');const M=MOBS[k];if(M.beh==='pirate'&&!I.ship)return msgP(p,'Pirates only live on the pirate ship.');const x=p.x+Math.cos(p.aim)*120,y=p.y+Math.sin(p.aim)*120;
+          D.mobs.set(eid,{id:eid++,k:+k,x,y,hp:M.hp*(M.an?1:set().mobs),home:{x,y},slot:null,st:'idle',tgt:null,cd:0,burst:0,aim:0,mv:false,charge:0,until:0,wt:0,tx:x,ty:y,bite:0,ang:0,an:M.an?1:0,active:true});msgP(p,'Spawned '+M.n.toLowerCase()+'.');return}
+        case'speed':{p.fast=!p.fast;msgP(p,p.fast?'Super speed on.':'Super speed off.');return}
+        case'noclip':{p.noclip=!p.noclip;msgP(p,p.noclip?'Walk through walls on.':'Walk through walls off.');return}
+        case'vanish':{p.vanish=!p.vanish;msgP(p,p.vanish?'You are invisible to other players.':'You are visible again.');return}
+        case'freeze':{const q=target();if(!q)return msgP(p,'Not found.');q.frozen=!q.frozen;msgP(p,q.name+(q.frozen?' is frozen.':' can move again.'));msgP(q,q.frozen?'An admin froze you.':'You can move again.');return}
+        case'clearitems':{let n=0;for(const e of[...D.ents.values()])if((e.k===1||e.k===2)&&near(p,e,2500)){D.ents.delete(e.id);n++}msgP(p,'Removed '+n+' dropped piles.');return}
+        case'wipein':{if(rec.owner!==(p.acct&&p.acct.key)&&!staffy(p.acct))return msgP(p,'Only the owner can change the wipe.');const h=clampN(m.h,0,24*90,0);rec.wipeAt=h?now()+h*3600e3:0;rec.wwarn=0;I.dirty=true;sendAll({t:'wd.wipeat',at:rec.wipeAt});msgP(p,h?'The island will wipe in '+h+' hours.':'Wipe timer turned off.');return}
         case'kick':case'ban':{const q=target();if(!q)return msgP(p,'Not found.');if(q.acct&&(q.acct.key===rec.owner||staffy(q.acct)&&!staffy(p.acct)))return msgP(p,'You cannot remove them.');
           if(op==='ban'&&q.acct&&!rec.bans.includes(q.acct.key))rec.bans.push(q.acct.key);q.c.send({t:'wd.kick',why:op==='ban'?'You were banned from this island.':'You were kicked from this island.'});leave(q.c);who.delete(q.c.id);I.dirty=true;return}
         case'unban':{const k=String(m.name||'').toLowerCase();rec.bans=rec.bans.filter(b=>b!==k);I.dirty=true;msgP(p,'Unbanned '+k+'.');return}
@@ -345,12 +418,13 @@ module.exports=function(X){
         case'players':{p.c.send({t:'wd.players',list:[...I.P.values()].map(q=>({name:q.name,dim:q.dim,hp:Math.round(q.hp),admin:q.admin})),bans:rec.bans,code:rec.code});return}
         case'wipe':{if(rec.owner!==(p.acct&&p.acct.key)&&!staffy(p.acct))return msgP(p,'Only the owner can wipe.');wipe();return}
       }}
-    function wipe(){rec.seed=(rnd()*1e9)|0;rec.st=[];rec.pl=Object.create(null);rec.veh=[];for(const q of[...I.P.values()]){q.c.send({t:'wd.wiped'});who.delete(q.c.id)}I.P.clear();touch();live.delete(rec.id)}
+    function boardTop(){const rows=Object.values(rec.lb);const top=f=>rows.slice().sort((a,b)=>b[f]-a[f]).filter(r=>r[f]>0).slice(0,3).map(r=>({n:r.n,v:r[f]}));return{at:now(),kills:top('k'),raids:top('r')}}
+    function wipe(){try{rec.lastLb=boardTop()}catch(e){}rec.lb={};rec.teams={};rec.st=[];rec.pl=Object.create(null);rec.veh=[];rec.wwarn=0;rec.wipeAt=(set().wipeDays|0)?now()+set().wipeDays*864e5:0;I.ship=null;for(const q of[...I.P.values()]){q.c.send({t:'wd.wiped'});who.delete(q.c.id)}I.P.clear();touch();live.delete(rec.id)}
     I.wipe=wipe;
 
     function spawnSlot(D,sl){const c=sl.c;if(MOBCH[c]){const k=MOBCH[c],M=MOBS[k];
         const m={id:eid++,k,x:sl.x,y:sl.y,hp:M.hp*set().mobs,home:{x:sl.x,y:sl.y},slot:sl,st:'idle',tgt:null,cd:0,burst:0,aim:rnd()*6.28,mv:false,charge:0,until:0,wt:0,tx:sl.x,ty:sl.y,bite:0,ang:0};sl.ref=m;D.mobs.set(m.id,m);
-        if(k===30){for(const s2 of D.slots)if(s2.c==='K'&&!s2.ref)s2.at=0;if(sl.at)sendDim(D,{t:'wd.void',open:false})}return}
+        if(k===30){for(const s2 of D.slots)if(s2.c==='K'&&!s2.ref)s2.at=0;if(sl.at)sendDim(D,{t:'wd.void',open:false})}if(k===36){for(const s2 of D.slots)if(s2.c==='8'&&!s2.ref)s2.at=0}return}
       if(c==='b'){const e={id:eid++,k:7,x:sl.x,y:sl.y,items:[],exp:Infinity,slot:sl,hp:30};sl.ref=e;D.ents.set(e.id,e);return}
       const tier=c==='c'?'c':c==='r'?'r':'L';const key=(['','e','v'][D.d]||'')+tier;let items=roll(LOOT[key],set().loot);if(!items.length)items=[['scrap',10]];
       const e=dropAt(D,sl.x,sl.y,items.slice(0,12),{c:3,r:4,L:5}[tier],1e13);if(e){e.slot=sl;sl.ref=e}}
@@ -365,6 +439,7 @@ module.exports=function(X){
       m.aim=a}
     function mobTick(D,m,dt,t){const M=MOBS[m.k];if(M.beh==='none'||M.beh==='crystal')return;
       if(M.beh==='dragon')return dragonTick(D,m,M,dt,t);
+      if(M.beh==='pirate'){if(!I.ship)return;return pirateTick(D,m,M,dt,t)}
       let tgt=null,td=1e12;if(M.beh!=='flee'&&M.beh!=='neutral'){const ag=(M.aggro||300)*(M.beh==='hunt'&&G.darkness(t+(rec.toff||0),set().day)<.3?.55:1);
         for(const p of I.P.values()){if(p.dim!==D.d||p.dead||p.god)continue;if(D.g.safeAt(p.x,p.y))continue;const d=(p.x-m.x)**2+(p.y-m.y)**2;if(d<ag*ag&&d<td){td=d;tgt=p}}}
       if(m.tgt&&(m.tgt.dead||m.tgt.dim!==D.d||!I.P.has(m.tgt.c.id)||t>m.until))m.tgt=null;
@@ -392,14 +467,61 @@ module.exports=function(X){
       const dx=gx-m.x,dy=gy-m.y,dd=Math.hypot(dx,dy);if(M.ghost){if(dd>6){m.x+=dx/dd*Math.min(dd,sp*dt);m.y+=dy/dd*Math.min(dd,sp*dt);m.mv=true}return}
       if(dd>8){const nx=m.x,ny=m.y;[m.x,m.y]=G.move(m.x,m.y,dx/dd*sp*dt,dy/dd*sp*dt,M.r,solid,M.fly?null:D.nodeAt,D.N);if(!tgt)m.aim=Math.atan2(dy,dx);m.mv=Math.hypot(m.x-nx,m.y-ny)>.5;if(!m.mv&&!tgt)m.wt=0}else m.mv=false}
 
+    function goal(p,i){if(!p||!p.c||!GOALS[i])return;p.goals=(p.goals|0)>>>0;if(p.goals&(1<<i))return;p.goals=(p.goals|(1<<i))>>>0;const rw=GOALS[i][1];if(rw)giveP(p,'scrap',rw);p.c.send({t:'wd.goal',i,g:p.goals,rw});savePl(p)}
+    const HL=13*T,HB=4.5*T;
+    function shipAt(f){const S=I.ship,D=DM(0),N=D.N,C=N*T/2;const th=S.a0+S.dir*S.span*f;let k=((Math.round(th/(Math.PI*2)*360)%360)+360)%360;let rr=Math.min(N/2-10,S.R[k]);return[C+Math.cos(th)*rr*T,C+Math.sin(th)*rr*T]}
+    function shipLocal(x,y){const S=I.ship,c=Math.cos(S.ang),n=Math.sin(S.ang),dx=x-S.x,dy=y-S.y;return[dx*c+dy*n,-dx*n+dy*c]}
+    function shipWorld(u,v){const S=I.ship,c=Math.cos(S.ang),n=Math.sin(S.ang);return[S.x+u*c-v*n,S.y+u*n+v*c]}
+    function onDeckL(u,v){if(Math.abs(u)>HL-30)return false;const w=HB-24;if(u>HL*.45)return Math.abs(v)<w*(1-(u-HL*.45)/(HL*.6));return Math.abs(v)<w}
+    function onDeck(o){if(!I.ship||o.dim!=null&&o.dim!==0)return false;const[u,v]=shipLocal(o.x,o.y);return onDeckL(u,v)}
+    function shipStart(){if(I.ship)shipEnd(true);const D=DM(0),N=D.N,c=N/2;const R=new Array(360);
+      for(let k=0;k<360;k++){const a=k/180*Math.PI;let last=N*.1;for(let d=N*.1;d<N/2-4;d+=1){const x=Math.round(c+Math.cos(a)*d),y=Math.round(c+Math.sin(a)*d);if(D.g.tile(x,y)>=2)last=d}R[k]=last}
+      const R2=R.map((_,k)=>{let m=0;for(let j=-14;j<=14;j++)m=Math.max(m,R[(k+j+360)%360]);return Math.min(N/2-10,m+16)});
+      const t=now(),dur=600e3;let best=null,bs=1e9;for(let k=0;k<90&&bs>0;k++){I.ship={a0:rnd()*Math.PI*2,dir:rnd()<.5?1:-1,span:2.3,R:R2};let sc=0;for(let f=0;f<=1;f+=.02){const[x,y]=shipAt(f);const tx=Math.floor(x/T),ty=Math.floor(y/T);for(let oy=-4;oy<=4;oy+=2)for(let ox=-4;ox<=4;ox+=2)if(D.g.tile(tx+ox,ty+oy)>=2)sc++}if(sc<bs){bs=sc;best=I.ship}}
+      I.ship={x:0,y:0,ang:0,t0:t,until:t+dur,a0:best.a0,dir:best.dir,span:2.3,R:R2,mobs:new Set(),chests:new Set()};
+      const S=I.ship;[S.x,S.y]=shipAt(0);const[x2,y2]=shipAt(.002);S.ang=Math.atan2(y2-S.y,x2-S.x);
+      for(const[u,v]of[[-560,-130],[-560,130],[-60,-170],[-60,170],[420,0]]){const[x,y]=shipWorld(u,v);const M=MOBS[50];const m={id:eid++,k:50,x,y,lu:u,lv:v,hp:M.hp*set().mobs,home:{x,y},slot:null,ship:1,st:'idle',tgt:null,burst:3,aim:0,mv:false,wt:0,tx:x,ty:y,bite:0,ang:0,nade:t+4000+rnd()*8000,cd:t+1500+rnd()*1500};D.mobs.set(m.id,m);S.mobs.add(m.id)}
+      for(const[u,v]of[[-300,0],[160,-110],[160,110]]){const[x,y]=shipWorld(u,v);const e=dropAt(D,x,y,roll(LOOT.pirate,set().loot),11,1e13);if(e){e.lu=u;e.lv=v;S.chests.add(e.id)}}
+      sendAll({t:'wd.ship',on:true,secs:Math.round(dur/1000)});sendAll({t:'wd.chat',sys:1,text:'A pirate ship has been spotted off the coast! It leaves in 10 minutes.'})}
+    function shipEnd(quiet){const S=I.ship;if(!S)return;const D=DM(0);for(const id of S.mobs)D.mobs.delete(id);for(const e of[...D.ents.values()]){if(S.chests.has(e.id)){D.ents.delete(e.id);continue}const[u,v]=shipLocal(e.x,e.y);if(onDeckL(u,v)&&e.k!==2)D.ents.delete(e.id)}
+      I.ship=null;I.shipNext=now()+(set().shipEvery||30)*60e3;sendAll({t:'wd.ship',on:false});if(!quiet)sendAll({t:'wd.chat',sys:1,text:'The pirate ship sailed away.'})}
+    function shipTick(dt,t){const S=I.ship;if(!S)return;if(t>=S.until)return shipEnd(false);const D=DM(0);const f=(t-S.t0)/(S.until-S.t0);
+      const carry=[];for(const p of I.P.values())if(p.dim===0&&!p.dead&&!p.veh){const[u,v]=shipLocal(p.x,p.y);if(onDeckL(u,v))carry.push([p,u,v])}
+      for(const e of D.ents.values()){if(e.lu!=null&&S.chests.has(e.id))continue;if(Math.abs(e.x-S.x)>HL+50||Math.abs(e.y-S.y)>HL+50)continue;const[u,v]=shipLocal(e.x,e.y);if(onDeckL(u,v))carry.push([e,u,v])}
+      [S.x,S.y]=shipAt(f);const[x2,y2]=shipAt(Math.min(1,f+.002));let na=Math.atan2(y2-S.y,x2-S.x);if(f>=.998)na=S.ang;let da=na-S.ang;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;S.ang+=da*Math.min(1,dt*2);
+      for(const[o,u,v]of carry){[o.x,o.y]=shipWorld(u,v)}
+      for(const id of S.chests){const e=D.ents.get(id);if(e)[e.x,e.y]=shipWorld(e.lu,e.lv)}
+      for(const id of[...S.mobs]){const m=D.mobs.get(id);if(!m){S.mobs.delete(id);continue}[m.x,m.y]=shipWorld(m.lu,m.lv)}}
+    function pirateTick(D,m,M,dt,t){let tgt=null,bd=(M.aggro)**2;for(const p of I.P.values()){if(p.dim!==0||p.dead||p.god)continue;const d=(p.x-m.x)**2+(p.y-m.y)**2;if(d<bd){bd=d;tgt=p}}
+      let gu,gv;if(tgt){const[u,v]=shipLocal(tgt.x,tgt.y);const d=Math.hypot(u-m.lu,v-m.lv);if(d>150){gu=u;gv=v}else{gu=m.lu+Math.cos(t/500+m.id)*60;gv=m.lv+Math.sin(t/500+m.id)*60}}
+      else{gu=m.lu+Math.cos(t/1500+m.id)*40;gv=m.lv+Math.sin(t/1700+m.id)*30}
+      const du=gu-m.lu,dv=gv-m.lv,dd=Math.hypot(du,dv);m.mv=false;if(dd>8){const st=Math.min(dd,M.spd*dt);const nu=m.lu+du/dd*st,nv=m.lv+dv/dd*st;if(onDeckL(nu,nv)){m.lu=nu;m.lv=nv;m.mv=true}else if(onDeckL(nu,m.lv)){m.lu=nu;m.mv=true}else if(onDeckL(m.lu,nv)){m.lv=nv;m.mv=true}}
+      [m.x,m.y]=shipWorld(m.lu,m.lv);if(!tgt)return;const dist=Math.sqrt(bd);m.aim=Math.atan2(tgt.y-14-m.y,tgt.x-m.x);
+      if(dist<70&&t>m.bite){m.bite=t+1100;hurt(tgt,M.dmg*set().mobs,'a pirate');fx(D,'blood',tgt.x,tgt.y);return}
+      if(dist<520&&t>m.nade){m.nade=t+8000+rnd()*6000;const a=Math.atan2(tgt.y-m.y,tgt.x-m.x),sp=Math.min(dist,480)/1.1;shoot(D,{k:'grenade',x:m.x,y:m.y-10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,left:Math.min(dist,480),by:m,src:'mob',fuse:t+1300,boom:[42*set().mobs,90,110]});return}
+      if(dist<M.range&&t>=m.cd&&los(D,m.x,m.y-20,tgt.x,tgt.y-14,true)){mobShoot(D,m,M,tgt.x,tgt.y-14,.1);m.burst--;if(m.burst<=0){m.burst=3;m.cd=t+2200}else m.cd=t+M.cd*1000;fx(D,'shot',m.x,m.y,{w:'flintlock'})}}
+    function reset3(D){for(const m of[...D.mobs.values()])D.mobs.delete(m.id);for(const e of[...D.ents.values()])D.ents.delete(e.id);D.shots.clear();D.fires=[];for(const sl of D.slots){sl.ref=null;sl.at=0}D.used=false;D.emptyT=0}
+    function warps(){const out=[];for(const d of[0,1,2]){const D=DM(d);D.g.mons.forEach((m,i)=>{if(m.type==='gateway'&&out.filter(o=>o.d===d&&o.ty==='gateway').length>=3)return;out.push({d,i,ty:m.type,n:G.MONS[m.type]?G.MONS[m.type].n:m.type})})}return out}
+    function warp(p,m){if(p.dead)return;if(count(p.inv,'gstaff')<1)return msgP(p,'You need the Golden Staff.');const t=now();if(t<(p.warpT||0))return msgP(p,'The staff is recharging.');
+      if(p.dim===3){const D3=DM(3);if(D3.rdSlot&&D3.rdSlot.ref)return msgP(p,'The staff will not work while the dragon lives.')}
+      const d=m.d|0;if(d<0||d>2)return;const D=DM(d);const mo=D.g.mons[m.i|0];if(!mo)return;const cx=mo.x+(mo.w>>1),cy=mo.y+(mo.h>>1);let spot=null;
+      for(let rad=0;rad<30&&!spot;rad++)for(let k=0;k<Math.max(1,rad*8)&&!spot;k++){const a=k/Math.max(1,rad*8)*Math.PI*2,tx=Math.round(cx+Math.cos(a)*rad),ty=Math.round(cy+(mo.type==='fortress'||mo.type==='efort'?mo.h/2+2:0)+Math.sin(a)*rad);if(D.pSolid(tx,ty)||D.g.blocks(tx,ty)||D.g.prop(tx,ty))continue;if(d!==2&&D.g.tile(tx,ty)<2)continue;spot=[tx*T+T/2,ty*T+T/2]}
+      if(!spot)return msgP(p,'There is nowhere to land there.');p.warpT=t+4000;unlock(p);fx(DM(p.dim),'pearl',p.x,p.y);if(d!==p.dim)toDim(p,d,spot[0],spot[1]);else{if(p.veh)dismount(p);p.x=spot[0];p.y=spot[1];p.c.send({t:'wd.tp',x:p.x,y:p.y})}fx(D,'pearl',spot[0],spot[1])}
     function dragonTick(D,m,M,dt,t){const ps=[];for(const p of I.P.values())if(p.dim===D.d&&!p.dead&&!p.god&&Math.hypot(p.x-m.home.x,p.y-m.home.y)<2400)ps.push(p);
-      if(t>(m.healT||0)){m.healT=t+1000;let n=0;for(const x of D.mobs.values())if(x.k===31)n++;m.crys=n;if(n)m.hp=Math.min(M.hp*set().mobs,m.hp+30*n*set().mobs)}
+      if(t>(m.healT||0)){m.healT=t+1000;let n=0;const ck=M.cry||31;for(const x of D.mobs.values())if(x.k===ck)n++;m.crys=n;if(n)m.hp=Math.min(M.hp*set().mobs,m.hp+(M.heal||30)*n*set().mobs)}
+      const RB=m.k===36,OR=M.orbit||560;
       let gx,gy,sp=M.spd*.7;
       if(!ps.length){m.ang=(m.ang||0)+dt*.3;gx=m.home.x+Math.cos(m.ang)*300;gy=m.home.y+Math.sin(m.ang)*300}
       else{let tgt=ps[0],bd=1e12;for(const p of ps){const dd=(p.x-m.x)**2+(p.y-m.y)**2;if(dd<bd){bd=dd;tgt=p}}
-        if(m.dive&&t<m.dive){gx=m.dtx;gy=m.dty;sp=M.spd*1.7;if(Math.hypot(tgt.x-m.x,tgt.y-m.y)<M.r+30&&t>m.bite){m.bite=t+900;hurt(tgt,M.dmg*set().mobs,'the Void Dragon');fx(D,'blood',tgt.x,tgt.y)}}
-        else{m.ang=(m.ang||0)+dt*.45;gx=m.home.x+Math.cos(m.ang)*560;gy=m.home.y+Math.sin(m.ang)*560;
-          if(t>m.cd){m.cd=t+4200;if(rnd()<.5){m.dive=t+2600;m.dtx=tgt.x;m.dty=tgt.y;fx(D,'roar',m.x,m.y)}else{for(let k=0;k<7;k++){const a=Math.atan2(tgt.y-m.y,tgt.x-m.x)+(k-3)*.12;shoot(D,{k:'vbreath',x:m.x,y:m.y,vx:Math.cos(a)*PROJ.vbreath,vy:Math.sin(a)*PROJ.vbreath,left:1300,by:m,src:'mob',dmg:M.pdmg*set().mobs,elev:1,boom:[M.pdmg*set().mobs,80,80]})}fx(D,'roar',m.x,m.y)}}}
+        if(m.dive&&t<m.dive){gx=m.dtx;gy=m.dty;sp=M.spd*1.7;if(Math.hypot(tgt.x-m.x,tgt.y-m.y)<M.r+30&&t>m.bite){m.bite=t+900;hurt(tgt,M.dmg*set().mobs,'the '+M.n);fx(D,'blood',tgt.x,tgt.y)}}
+        else{m.ang=(m.ang||0)+dt*(RB?.55:.45);gx=m.home.x+Math.cos(m.ang)*OR;gy=m.home.y+Math.sin(m.ang)*OR;
+          if(RB&&t>m.cd){m.cd=t+2300;const pk=rnd(),PS=PROJ.rbreath,dmg=M.pdmg*set().mobs;
+            if(pk<.25){m.dive=t+2400;m.dtx=tgt.x;m.dty=tgt.y}
+            else if(pk<.5){for(let k=0;k<15;k++){const a=Math.atan2(tgt.y-m.y,tgt.x-m.x)+(k-7)*.09;shoot(D,{k:'rbreath',x:m.x,y:m.y,vx:Math.cos(a)*PS,vy:Math.sin(a)*PS,left:1800,by:m,src:'mob',dmg,elev:1})}}
+            else if(pk<.75){for(let k=0;k<36;k++){const a=k/36*Math.PI*2+m.ang;shoot(D,{k:'rbreath',x:m.x,y:m.y,vx:Math.cos(a)*PS*.8,vy:Math.sin(a)*PS*.8,left:2200,by:m,src:'mob',dmg,elev:1})}}
+            else{for(const q of ps)for(let k=0;k<3;k++){const x=q.x+(rnd()-.5)*220,y=q.y+(rnd()-.5)*220;shoot(D,{k:'rstar',x,y,vx:0,vy:0,left:0,by:m,src:'mob',fuse:t+1100+k*250,boom:[44*set().mobs,0,115],elev:1})}}
+            fx(D,'roar',m.x,m.y,{rb:1})}
+          if(!RB&&t>m.cd){m.cd=t+4200;if(rnd()<.5){m.dive=t+2600;m.dtx=tgt.x;m.dty=tgt.y;fx(D,'roar',m.x,m.y)}else{for(let k=0;k<7;k++){const a=Math.atan2(tgt.y-m.y,tgt.x-m.x)+(k-3)*.12;shoot(D,{k:'vbreath',x:m.x,y:m.y,vx:Math.cos(a)*PROJ.vbreath,vy:Math.sin(a)*PROJ.vbreath,left:1300,by:m,src:'mob',dmg:M.pdmg*set().mobs,elev:1,boom:[M.pdmg*set().mobs,80,80]})}fx(D,'roar',m.x,m.y)}}}
         m.aim=Math.atan2(tgt.y-m.y,tgt.x-m.x)}
       const dx=gx-m.x,dy=gy-m.y,dd=Math.hypot(dx,dy);if(dd>6){const st=Math.min(dd,sp*dt);m.x+=dx/dd*st;m.y+=dy/dd*st;m.mv=true;if(!ps.length||!(m.dive&&t<m.dive))m.aim=Math.atan2(dy,dx)}}
     function rmStruct(D,s){D.S.delete(s.id);D.act.delete(s.id);D.grid.delete(D.idx(s.tx,s.ty));sendDim(D,{t:'wd.st',del:[s.id]});I.dirty=true}
@@ -436,7 +558,10 @@ module.exports=function(X){
         if(inside){F.t=t+60e3;return}F.state='sealed';F.t=0;D.g.fortOpen=false;for(const e of[...D.ents.values()])if(e.slot&&e.slot.mon===M)D.ents.delete(e.id);for(const sl of D.slots)if(sl.mon===M){sl.ref=null;sl.at=0}sendAll({t:'wd.fort',state:'sealed',dim:D.d})}}
 
     let secAcc=0,snapAcc=0,slowAcc=0;
-    function tick(dt){const t=now();secAcc+=dt;snapAcc+=dt;slowAcc+=dt;if(!I.P.size)return;
+    function tick(dt){const t=now();secAcc+=dt;snapAcc+=dt;slowAcc+=dt;
+      if(rec.wipeAt&&t>=rec.wipeAt){sendAll({t:'wd.chat',sys:1,text:'Wipe time. A brand new island is waiting.'});wipe();return}
+      if(!I.P.size)return;
+      if(I.ship)shipTick(dt,t);
       const dimsOn=new Set();for(const p of I.P.values())dimsOn.add(p.dim);
       for(const p of I.P.values()){if(p.dead)continue;const D=DM(p.dim);
         if(p.veh){const v=D.veh.get(p.veh);if(!v){p.veh=null;p.c.send({t:'wd.mount',id:0})}else{const V=VEH[v.k];let pow=true;const mv=Math.hypot(p.mx,p.my)>.05;
@@ -444,14 +569,15 @@ module.exports=function(X){
             G.vstep(v,V,p.mx,p.my,dt,G.vehSolid(D.g,V,D.fSolid),D.nodeAt,D.N,pow);p.x=v.x;p.y=v.y;
             const spd=Math.hypot(v.vx,v.vy);if(V.ram&&spd>200){for(const q of I.P.values())if(q!==p&&q.dim===D.d&&!q.dead&&!q.veh&&near(q,v,V.r+18)&&t>(q.ramT||0)){q.ramT=t+600;hitPlayer(D,p,q,spd/12)}
               for(const m of[...D.mobs.values()])if(near(m,v,V.r+MOBS[m.k].r)&&t>(m.ramT||0)){m.ramT=t+600;hitMob(D,m,spd/9,p)}}}}
-        else{let mx=p.mx,my=p.my;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
-          const tl=D.g.tile(tileOf(p.x),tileOf(p.y));const sp=200*(tl===1?(D.d?.6:.7):tl===0?.5:1)*(p.speedUntil>t?1.25:1);
+        else{let mx=p.mx,my=p.my;let l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
+          if(p.frozen){mx=0;my=0;l=0}
+          const tl=D.g.tile(tileOf(p.x),tileOf(p.y));const deck=D.d===0&&I.ship&&onDeck(p);const sp=200*(deck?1:tl===1?(D.d?.6:.7):tl===0?.5:1)*(p.speedUntil>t?1.25:1)*(p.fast?2:1);
           const wings=D.d===2&&p.inv[ARM+1]&&ITEMS[p.inv[ARM+1][0]].wings;
-          if(l>.05){const ox=p.x,oy=p.y;[p.x,p.y]=G.move(p.x,p.y,mx*sp*dt,my*sp*dt,18,wings?D.wSolid:D.pSolid,D.nodeAt,D.N);p.vx=(p.x-ox)/dt;p.vy=(p.y-oy)/dt;if(p.fishAt&&Math.hypot(p.x-p.fishPos[0],p.y-p.fishPos[1])>40)p.fishAt=0}else{p.vx=0;p.vy=0}
+          if(l>.05){const ox=p.x,oy=p.y;[p.x,p.y]=G.move(p.x,p.y,mx*sp*dt,my*sp*dt,18,p.noclip?((tx,ty)=>tx<0||ty<0||tx>=D.N||ty>=D.N):wings?D.wSolid:D.pSolid,p.noclip?(()=>null):D.nodeAt,D.N);p.vx=(p.x-ox)/dt;p.vy=(p.y-oy)/dt;if(p.fishAt&&Math.hypot(p.x-p.fishPos[0],p.y-p.fishPos[1])>40)p.fishAt=0}else{p.vx=0;p.vy=0}
           if(p.fire&&t>=p.cd)attack(p)}
         if(p.lk&&p.lk.on){const R=lockRect(p.lk.m);const cx=Math.max(R[0],Math.min(R[2],p.x)),cy=Math.max(R[1],Math.min(R[3],p.y));if(cx!==p.x||cy!==p.y){p.x=cx;p.y=cy;if(p.veh){const v=D.veh.get(p.veh);if(v){v.x=cx;v.y=cy;v.vx=0;v.vy=0}}}}
         if(p.fishAt&&t>=p.fishAt){p.fishAt=0;const sl=p.inv[p.sel];if(sl&&sl[0]==='rod'){const r=rnd();const got=r<.72?'fish':r<.8?'scrap':r<.87?'cloth':r<.92?'beans':r<.96?'rope':'gears';giveP(p,got,got==='scrap'?5:got==='cloth'?4:1);fx(D,'splash',p.x+Math.cos(p.aim)*96,p.y+Math.sin(p.aim)*96)}}
-        if(p.q.length){const j=p.q[0];j.left-=dt*1000;if(j.left<=0){p.q.shift();const r=RECIPES[j.i];giveP(p,r[0],r[1]);p.c.send({t:'wd.made',r:r[0],n:r[1]})}}
+        if(p.q.length){const j=p.q[0];j.left-=dt*1000;if(j.left<=0){p.q.shift();const r=RECIPES[j.i];giveP(p,r[0],r[1]);p.c.send({t:'wd.made',r:r[0],n:r[1]});if(r[0]==='hatchet'||r[0]==='pick')goal(p,1);if(r[0]==='bench1')goal(p,3);if(ITEMS[r[0]].k==='gun')goal(p,5)}}
         if(p.open&&!containerOf(p)){p.open=null;p.c.send({t:'wd.close'})}}
       for(const d of dimsOn){const D=DM(d);
         for(const m of[...D.mobs.values()])if(m.active)mobTick(D,m,dt,t);
@@ -460,10 +586,15 @@ module.exports=function(X){
         if(D.fires.length){D.fires=D.fires.filter(f=>f.until>t);if(slowAcc>=.25)for(const f of D.fires){for(const p of I.P.values())if(p.dim===D.d&&!p.dead&&Math.hypot(p.x-f.x,p.y-f.y)<75)hurt(p,3,f.by,'fire');for(const m of[...D.mobs.values()])if(Math.hypot(m.x-f.x,m.y-f.y)<75)hitMob(D,m,4,null)}}}
       if(slowAcc>=.25){slowAcc=0;for(const d of dimsOn)structTick(DM(d),t)}
       if(secAcc>=1){secAcc-=1;fortTick(t);
+        {const done=new Set();for(const q of I.P.values()){const tid=teamOf(q.key);if(!tid||done.has(tid))continue;done.add(tid);if(rec.teams[tid].members.length>1||(rec.teams[tid].wp||[]).length)teamPush(tid)}}
+        if(set().ship!==false&&!I.ship&&t>=I.shipNext&&I.dims[0])shipStart();
+        if(rec.wipeAt){const left=rec.wipeAt-t;const lv=left<60e3?3:left<600e3?2:left<3600e3?1:0;if(lv>(rec.wwarn|0)){rec.wwarn=lv;const txt='The island wipes in '+(lv===3?'less than a minute':lv===2?'10 minutes':'an hour')+'. Everything will be reset.';sendAll({t:'wd.chat',sys:1,text:txt});sendAll({t:'wd.banner',text:txt})}}
+        {const D3=I.dims[3];if(D3){let n3=0;for(const q of I.P.values())if(q.dim===3)n3++;if(n3)D3.emptyT=0;else if(D3.used){if(!D3.emptyT)D3.emptyT=t;else if(t-D3.emptyT>15000)reset3(D3)}}}
+        {const D0=I.dims[0];if(D0&&D0.d===0){let nb=0;for(const e of D0.ents.values())if(e.k===13)nb++;if(nb<Math.max(3,D0.N/64)&&rnd()<.25){for(let k=0;k<30;k++){const tx=4+((rnd()*(D0.N-8))|0),ty=4+((rnd()*(D0.N-8))|0);if(D0.g.tile(tx,ty)!==2||D0.g.monAt(tx,ty)||D0.grid.has(D0.idx(tx,ty)))continue;let sh=false;for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]])if(D0.g.tile(tx+ax,ty+ay)<2)sh=true;if(!sh)continue;const it=roll(LOOT.bottle,1);dropAt(D0,tx*T+T/2,ty*T+T/2,it.length?it:[['scrap',10]],13,1800e3);break}}}}
         for(const p of I.P.values()){if(p.dead)continue;const D=DM(p.dim),h=set().hunger;if(!set().creative){p.food=Math.max(0,p.food-h/14);p.water=Math.max(0,p.water-h/9*(D.d?1.5:1))}
           if(p.food<=0||p.water<=0)hurt(p,1.2,'');else if(p.food>50&&p.water>50&&t-p.hurtT>8000&&p.hp<100)p.hp=Math.min(100,p.hp+.6);
           if(D.d===1&&!p.veh&&D.g.tile(tileOf(p.x),tileOf(p.y))===1)hurt(p,14,'lava','fire');
-          if(D.d===2&&!p.veh&&!p.god){const tx=tileOf(p.x),ty=tileOf(p.y);const w=p.inv[ARM+1]&&ITEMS[p.inv[ARM+1][0]].wings;if(D.g.tile(tx,ty)===0&&!D.floorAt(tx,ty)&&!w){hurt(p,1000,'the void');continue}}
+          if(D.d===2&&!p.veh&&!p.god&&!p.noclip){const tx=tileOf(p.x),ty=tileOf(p.y);const w=p.inv[ARM+1]&&ITEMS[p.inv[ARM+1][0]].wings;if(D.g.tile(tx,ty)===0&&!D.floorAt(tx,ty)&&!w){hurt(p,1000,'the void');continue}}
           if(!(p.admin&&p.god)){const mo=D.g.monAt(tileOf(p.x),tileOf(p.y));const lockable=mo&&mo.lock&&!(mo===D.fortMon&&D.fort.state!=='sealed')&&!(D.d===2&&mo.type==='voidmain'&&!(D.dragonSlot&&D.dragonSlot.ref));
             if(lockable){if(!p.lk||p.lk.m!==mo)p.lk={m:mo,t0:t,on:false};else if(!p.lk.on&&t-p.lk.t0>=9500){p.lk.on=true;p.c.send({t:'wd.lock',r:lockRect(mo),why:mo.type==='voidmain'?'The Void closes around the island. Kill the dragon or die.':'The gates slam shut. Reach the heart or die.'})}}
             else if(p.lk&&!p.lk.on)p.lk=null}}
@@ -487,7 +618,7 @@ module.exports=function(X){
           if(st&&D.stBlock(tx,ty)){if(!s.boom)hitStruct(D,st,s.src==='p'?.6:.3,s.by&&s.by.c?s.by:null);hit='wall';break}
           if(!s.elev&&D.g.blocks(tx,ty)){hit='wall';break}
           if(s.src!=='mob'){for(const m of D.mobs.values()){const M=MOBS[m.k];if(M.beh==='none')continue;if((m.x-s.x)**2+(m.y-(M.hum?14:4)-s.y)**2<(M.r+6)**2){if(!s.boom)hitMob(D,m,s.dmg,s.by&&s.by.c?s.by:null);hit='mob';break}}if(hit)break}
-          for(const p of I.P.values()){if(p===s.by||p.dead||p.dim!==D.d||p.veh)continue;if((p.x-s.x)**2+(p.y-14-s.y)**2<20*20){if(!s.boom){if(s.src==='p')hitPlayer(D,s.by,p,s.dmg);else{hurt(p,s.dmg,s.src==='mob'?'a '+MOBS[s.by.k].n.toLowerCase():s.by.name,s.fire?'fire':null);fx(D,'blood',p.x,p.y)}}hit='p';break}}
+          for(const p of I.P.values()){if(p===s.by||p.dead||p.dim!==D.d||p.veh)continue;if((p.x-s.x)**2+(p.y-14-s.y)**2<20*20){if(!s.boom){if(s.src==='p')hitPlayer(D,s.by,p,s.pdmg!=null?s.pdmg:s.dmg);else{hurt(p,s.dmg,s.src==='mob'?'a '+MOBS[s.by.k].n.toLowerCase():s.by.name,s.fire?'fire':null);fx(D,'blood',p.x,p.y)}}hit='p';break}}
           if(hit)break;
           for(const v of D.veh.values()){if(s.by&&v.drv===s.by)continue;if((v.x-s.x)**2+(v.y-s.y)**2<VEH[v.k].r**2){if(!s.boom)hitVeh(D,v,s.dmg*.5);hit='veh';break}}if(hit)break;
           const n=D.nodeAt(tx,tileOf(s.y));if(n&&n.r&&(n.x-s.x)**2+(n.y-s.y)**2<n.r*n.r){fx(D,'gather',s.x,s.y,{n:NODES[n.k].cls,k:n.k});hit='node';break}}
@@ -496,9 +627,9 @@ module.exports=function(X){
     function snap(t){
       for(const p of I.P.values()){const D=DM(p.dim);
         const v=(o,r)=>Math.abs(o.x-p.x)<(r||VIEW)&&Math.abs(o.y-p.y)<(r||VIEW)*.8;
-        const pl=[],wh=[];for(const q of I.P.values()){if(q.dead||q.dim!==p.dim||!v(q))continue;const sl=q.inv&&q.inv[q.sel];const h=q.inv[ARM],c=q.inv[ARM+1];
+        const pl=[],wh=[];for(const q of I.P.values()){if(q.dead||q.dim!==p.dim||!v(q)||(q.vanish&&q!==p))continue;const sl=q.inv&&q.inv[q.sel];const h=q.inv[ARM],c=q.inv[ARM+1];
           const fl=(t-q.swing<260?1:0)|(sl&&sl[0]==='torch'?2:0)|(q.fishAt?4:0)|(q.god?8:0);
-          pl.push([q.id,Math.round(q.x),Math.round(q.y),+q.aim.toFixed(2),sl?sl[0]:'',Math.round(q.hp),fl,q.veh||0,h?h[0]:'',c?c[0]:'']);
+          pl.push([q.id,Math.round(q.x),Math.round(q.y),+q.aim.toFixed(2),sl?sl[0]:'',Math.round(q.hp),fl,q.veh||0,h?h[0]:'',c?c[0]:'',mates(p.key,q.key)?1:0]);
           if(!p.seen.has(q.id)){p.seen.add(q.id);wh.push([q.id,q.name,q.look,q.admin?1:0])}}
         const mb=[];for(const m of D.mobs.values())if(v(m))mb.push([m.id,m.k,Math.round(m.x),Math.round(m.y),+m.aim.toFixed(2),Math.max(0,Math.round(m.hp/(MOBS[m.k].hp*(m.an?1:set().mobs))*100)),m.mv?1:0,m.charge?1:0]);
         const en=[];for(const e of D.ents.values())if(v(e))en.push([e.id,e.k,Math.round(e.x),Math.round(e.y)]);
@@ -507,13 +638,15 @@ module.exports=function(X){
         const o={t:'wd.s',p:pl,m:mb,e:en,v:vh,sh,me:[Math.round(p.x),Math.round(p.y),Math.round(p.hp),Math.round(p.food),Math.round(p.water),p.dim,p.veh||0,Math.max(0,Math.round(((p.fireUntil||0)-t)/1000)),Math.max(0,Math.round(((p.speedUntil||0)-t)/1000))],
           q:p.q.length?[RECIPES[p.q[0].i][0],+(1-p.q[0].left/p.q[0].tot).toFixed(2),p.q.length]:null,on:I.P.size};
         if(D.fires.length){const fr=D.fires.filter(f=>v(f)).map(f=>[Math.round(f.x),Math.round(f.y)]);if(fr.length)o.fr=fr}
-        if(wh.length)o.who=wh;if(p.invD){o.inv=p.inv;p.invD=false}
+        if(wh.length)o.who=wh;if(p.invD){o.inv=p.inv;p.invD=false}if(I.ship&&p.dim===0)o.ship=[Math.round(I.ship.x),Math.round(I.ship.y),+I.ship.ang.toFixed(3)];
         p.c.send(o)}}
 
     I.msg=function(p,m){p.last=now();
       switch(m.t){
         case'wd.in':{const f=v=>Number.isFinite(+v)?Math.max(-1,Math.min(1,+v)):0;p.mx=f(m.mx);p.my=f(m.my);if(Number.isFinite(+m.a))p.aim=+m.a;p.fire=!!m.f&&!p.dead&&!p.veh;const s=m.s|0;if(s>=0&&s<6)p.sel=s;return}
         case'wd.use':return interact(p,m);
+        case'wd.warps':{if(count(p.inv,'gstaff')<1)return;p.c.send({t:'wd.warps',list:warps()});return}
+        case'wd.warp':return warp(p,m);
         case'wd.eat':{const i=m.i|0;if(i>=0&&i<INV)use(p,i);return}
         case'wd.mv':return moveItem(p,m);
         case'wd.drop':{const i=m.i|0;if(p.dead||!(i>=0&&i<INV)||!p.inv[i])return;const s=p.inv[i];p.inv[i]=null;p.invD=true;dropAt(DM(p.dim),p.x+Math.cos(p.aim)*30,p.y+Math.sin(p.aim)*30,[s]);return}
@@ -522,6 +655,7 @@ module.exports=function(X){
         case'wd.cancel':return cancel(p);
         case'wd.place':return place(p,m);
         case'wd.say':return say(p,m);
+        case'wd.team':return team(p,m);
         case'wd.spawn':return respawn(p,m);
         case'wd.buy':return trade(p,m);
         case'wd.exit':if(p.veh)dismount(p);return;
@@ -540,7 +674,7 @@ module.exports=function(X){
   function getInst(id){let I=live.get(id);if(I)return I;const rec=root.worlds[id];if(!rec)return null;I=makeInst(rec);live.set(id,I);return I}
   function listFor(c){const a=c.acct,k=a&&a.key,st=staffy(a);const out={official:[],mine:[],friends:[],other:[],staff:st,signed:!!a,limit:st?20:3};
     const fr=new Set(k?friendsOf(k):[]);
-    for(const id in root.worlds){const w=root.worlds[id],I=live.get(id);const row={id,name:w.set.name,desc:w.set.desc,owner:w.ownerName,privacy:w.set.privacy,players:I?I.P.size:0,max:w.set.max,pvp:w.set.pvp,size:w.set.size,official:!!w.official,
+    for(const id in root.worlds){const w=root.worlds[id],I=live.get(id);const row={id,wipeAt:w.wipeAt||0,name:w.set.name,desc:w.set.desc,owner:w.ownerName,privacy:w.set.privacy,players:I?I.P.size:0,max:w.set.max,pvp:w.set.pvp,size:w.set.size,official:!!w.official,
         tags:[w.set.pvp?'PvP':'PvE',w.set.gather!==1?'Gather ×'+w.set.gather:'',w.set.loot!==1?'Loot ×'+w.set.loot:'',w.set.creative?'Creative':'',w.set.keepInv?'Keep items':'',w.set.mobs!==1?'Enemies ×'+w.set.mobs:''].filter(Boolean),
         edit:st||(!!k&&w.owner===k)};
       if(row.edit){row.code=w.code;row.set=w.set;row.invite=w.invite;row.admins=w.admins}
@@ -557,7 +691,7 @@ module.exports=function(X){
       if(t==='wd.del'){if(w.id==='main')return c.send({t:'wd.err',text:'The main island cannot be deleted.'});const I=live.get(w.id);if(I){for(const p of[...I.P.values()]){p.c.send({t:'wd.kick',why:'This island was deleted.'});who.delete(p.c.id)}live.delete(w.id)}delete root.worlds[w.id];touch()}
       else if(t==='wd.wipe'){const I=getInst(w.id);I.wipe()}
       else if(t==='wd.recode'){w.code=code6();touch()}
-      else{const old=w.set.size;w.set=cleanSet(m.set,w.set,st,clean);if(!st&&w.set.max>20)w.set.max=20;if(w.id==='main')w.set.privacy='public';w.official=w.id==='main'||(st&&w.set.privacy==='public');
+      else{const old=w.set.size,oldWd=w.set.wipeDays|0;w.set=cleanSet(m.set,w.set,st,clean);if(w.id==='main'&&!st)w.set.wipeDays=oldWd;{const wd=w.set.wipeDays|0;if(!wd)w.wipeAt=0;else if(!w.wipeAt||oldWd!==wd){w.wipeAt=now()+wd*864e5;w.wwarn=0}}if(!st&&w.set.max>20)w.set.max=20;if(w.id==='main')w.set.privacy='public';w.official=w.id==='main'||(st&&w.set.privacy==='public');
         if(Array.isArray(m.invite))w.invite=m.invite.map(n=>String(n).toLowerCase().trim().slice(0,20)).filter(n=>db.accounts[n]).slice(0,50);
         if(Array.isArray(m.admins))w.admins=m.admins.map(n=>String(n).toLowerCase().trim().slice(0,20)).filter(n=>db.accounts[n]).slice(0,10);
         touch();const I=live.get(w.id);if(I&&old!==w.set.size)I.wipe();else if(I)for(const p of I.P.values())p.c.send({t:'wd.chat',sys:1,text:'The island settings were changed.'})}

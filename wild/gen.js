@@ -21,6 +21,7 @@ R('sewkit','Sewing kit',50,['spool','#d65d7a']);R('riflebody','Rifle body',10,['
 R('magmawood','Magma wood',1000,['log','#7a2e22','#ff7a3c']);R('basalt','Basalt',1000,['rocks','#4a4a52']);R('ember_ore','Ember ore',1000,['ore','#4a3036','#ff6a2a']);
 R('ember','Ember ingot',500,['ingot','#ff7a3c']);R('obsidian','Obsidian',1000,['crystal','#3a2550']);R('sulcrystal','Sulfur crystal',500,['crystal','#f6e85a']);
 R('petals','Fire petals',200,['petal','#ff5a3c']);R('soul','Soul shard',100,['crystal','#9be7ff']);R('core','Magma core',20,['orb','#ff4a1c']);
+R('rscale','Rainbow scale',50,['petal','#ff7ad9']);R('gcoin','Gold coin',500,['coin','#f2c230']);R('skey','Secret Key',1,['skey','#1b1b22']);D('tmap','Treasure map','map',1,['tmap','#e9d8a6']);
 R('voidshard','Void shard',500,['crystal','#b388ff']);R('voidstone','End stone',1000,['rocks','#d8d3a8']);R('scale','Dragon scale',50,['petal','#6a3fb0']);R('voidbar','Void ingot',500,['ingot','#8a5cff']);R('ekey','Ember key',5,['key','#ff7a3c']);
 
 const F=(id,n,st,eff,ic)=>D(id,n,'food',st,ic,eff);
@@ -28,7 +29,7 @@ F('berries','Berries',20,{food:8,water:4},['berry','#c2185b']);F('apple','Apple'
 F('mushroom','Mushroom',20,{food:10},['mush','#c98a5a']);F('cactusflesh','Cactus flesh',20,{food:4,water:18},['fruit','#7cbf5a']);
 F('coconut','Coconut',10,{food:10,water:20},['fruit','#7a5a3c']);F('corn','Corn',20,{food:14},['corn','#f2c230']);F('pumpkin','Pumpkin',10,{food:24,water:6},['fruit','#ef8a2a']);
 F('meat','Raw meat',20,{food:6,hp:-4},['meat','#e57373']);F('cooked','Cooked meat',20,{food:30,hp:6},['meat','#9c5a2e']);
-F('fish','Raw fish',20,{food:6,hp:-2},['fish','#8fb3c9']);F('cfish','Cooked fish',20,{food:26,water:4,hp:4},['fish','#c4874c']);
+F('rum','Bottle of rum',10,{water:28,food:4,hp:6},['bottle','#a0522d']);F('fish','Raw fish',20,{food:6,hp:-2},['fish','#8fb3c9']);F('cfish','Cooked fish',20,{food:26,water:4,hp:4},['fish','#c4874c']);
 F('beans','Can of beans',10,{food:40,water:6},['canned','#c94b3c']);F('choc','Chocolate bar',10,{food:20,hp:2},['bar','#6d4a2c']);
 F('water','Water bottle',10,{water:40},['bottle','#4aa8e3']);F('stew','Hearty stew',10,{food:60,water:20,hp:15},['bowl','#b5652e']);
 F('pie','Pumpkin pie',10,{food:50,hp:10},['bowl','#ef8a2a']);F('ghostcap','Ghostcap',20,{food:14,water:4},['mush','#7fd4ff']);
@@ -43,7 +44,7 @@ M('medkit','Large medkit',5,{hp:80},['medkit','#e85d4a']);M('firepot','Fire poti
 const TL=(id,n,o,ic)=>D(id,n,'tool',1,ic,Object.assign({cd:.6,reach:66,sd:3},o));
 TL('rock','Rock',{g:[3,3],dmg:10,cd:.55,reach:60,sd:2},['rock','#9aa0a6']);
 TL('torch','Torch',{g:[1,1],dmg:9,light:230},['torch','#ff9f1c']);
-TL('hatchet','Stone hatchet',{g:[9,2],dmg:15},['axe','#8e9399']);TL('pick','Stone pickaxe',{g:[2,9],dmg:14},['pick','#8e9399']);
+TL('shovel','Shovel',{g:[1,1],dmg:12,dig:1,cd:.7,sd:1},['shovel','#8d969f']);TL('hatchet','Stone hatchet',{g:[9,2],dmg:15},['axe','#8e9399']);TL('pick','Stone pickaxe',{g:[2,9],dmg:14},['pick','#8e9399']);
 TL('mhatchet','Metal hatchet',{g:[15,3],dmg:22,sd:6},['axe','#c9d3dc']);TL('mpick','Metal pickaxe',{g:[3,15],dmg:20,sd:6},['pick','#c9d3dc']);
 TL('saxe','Salvaged axe',{g:[22,4],dmg:30,cd:.7,sd:9},['axe','#b6573a']);TL('jackhammer','Jackhammer',{g:[3,24],dmg:12,cd:.25,sd:4},['drill','#f2b134']);
 TL('chainsaw','Chainsaw',{g:[30,2],dmg:16,cd:.2,sd:5},['saw','#e85d4a']);
@@ -55,7 +56,7 @@ ML('spear','Wooden spear',{dmg:24,cd:.7,reach:90},['spear','#b8bec4']);ML('sspea
 ML('club','Bone club',{dmg:22,cd:.5},['club','#efe8d6']);ML('machete','Machete',{dmg:28,cd:.45},['blade','#d8dee4',.7]);
 ML('sword','Salvaged sword',{dmg:36,cd:.6,sd:5},['blade','#dfe6ec',1]);ML('mace','Mace',{dmg:44,cd:.85,sd:10},['mace','#9aa5b0']);
 ML('longsword','Longsword',{dmg:52,cd:.8,reach:84,sd:6},['blade','#eef3f7',1.3]);ML('emberblade','Ember blade',{dmg:62,cd:.55,sd:8,burn:1},['blade','#ff7a3c',1.15]);
-ML('glaive','Obsidian glaive',{dmg:72,cd:.9,reach:104,sd:12},['spear','#7b52b8']);ML('vblade','Void blade',{dmg:88,cd:.5,reach:84,sd:10},['blade','#b388ff',1.3]);
+ML('cutlass','Pirate cutlass',{dmg:52,cd:.5,reach:80,sd:6},['blade','#e8e0c8',1.1]);ML('prism','Prism blade',{dmg:130,cd:.38,reach:92,sd:14},['blade','#ff7ad9',1.4]);ML('glaive','Obsidian glaive',{dmg:72,cd:.9,reach:104,sd:12},['spear','#7b52b8']);ML('vblade','Void blade',{dmg:88,cd:.5,reach:84,sd:10},['blade','#b388ff',1.3]);
 const GN=(id,n,o,ic)=>D(id,n,'gun',1,ic,Object.assign({spd:1800,range:950,spread:.02,pel:1},o));
 GN('bow','Hunting bow',{dmg:34,cd:.9,ammo:['farrow','arrow'],spd:900,range:820},['bow','#9a6a3c']);
 GN('xbow','Crossbow',{dmg:56,cd:1.4,ammo:['farrow','arrow'],spd:1200,range:900},['xbow','#7a5434']);
@@ -73,7 +74,7 @@ GN('lmg','Light machine gun',{dmg:30,cd:.09,ammo:['rammo'],auto:1,spread:.08,spd
 GN('launcher','Rocket launcher',{dmg:0,cd:3,ammo:['hvrocket','rocket'],spd:700,range:1100,spread:0},['tube','#5c6b4a']);
 GN('magma','Magma cannon',{dmg:0,cd:1.2,ammo:['ecell'],spd:800,range:900,spread:0},['tube','#ff6a2a']);
 GN('vbow','Void bow',{dmg:82,cd:.7,ammo:['farrow','arrow'],spd:1700,range:1250},['bow','#8a5cff']);GN('rift','Rift cannon',{dmg:0,cd:1.4,ammo:['vcell'],spd:900,range:1100,spread:0},['tube','#8a5cff']);
-GN('inferno','Inferno rifle',{dmg:44,cd:.14,ammo:['eround'],auto:1,spread:.04,spd:2400,range:1300,burn:1},['gun','#8a2b1c',{len:1.1,stock:1,mag:1}]);
+GN('flintlock','Flintlock pistol',{dmg:58,cd:.9,ammo:['pammo'],spd:2000},['gun','#6b4a2e',{len:.7}]);GN('gstaff','Golden Staff',{dmg:16,pdmg:1,cd:.045,ammo:[],auto:1,spread:.06,spd:1500,range:1050,staff:1},['staff','#f2c230']);GN('inferno','Inferno rifle',{dmg:44,cd:.14,ammo:['eround'],auto:1,spread:.04,spd:2400,range:1300,burn:1},['gun','#8a2b1c',{len:1.1,stock:1,mag:1}]);
 const AM=(id,n,ic,o)=>D(id,n,'ammo',64,ic,o);
 AM('arrow','Arrow',['arrow','#aeb4ba']);AM('farrow','Fire arrow',['arrow','#ff6a2a'],{bonus:14,burn:1});AM('pammo','Pistol ammo',['bullet','#d9a441']);
 AM('rammo','Rifle ammo',['bullet','#c7cdd3']);AM('shells','Shotgun shells',['shell','#d03b2f']);
@@ -93,6 +94,7 @@ AR('pants','Burlap trousers','l',.05,['legs','#cbb48e']);AR('hidepants','Hide pa
 AR('heavylegs','Heavy plate legs','l',.2,['legs','#7d848c']);AR('obgreaves','Obsidian greaves','l',.22,['legs','#5b3f84']);
 AR('vhelm','Void helm','h',.3,['helm','#6a3fb0']);AR('vplate','Void plate','c',.36,['chest','#6a3fb0']);AR('vlegs','Void greaves','l',.25,['legs','#6a3fb0']);
 AR('dhelm','Dragon helm','h',.34,['helm','#3d2b6b'],.3);AR('dplate','Dragon plate','c',.42,['chest','#3d2b6b'],.4);AR('dlegs','Dragon greaves','l',.3,['legs','#3d2b6b'],.3);
+AR('tricorn','Pirate hat','h',.2,['tricorn','#26262e'],.1);AR('rhelm','Prism helm','h',.36,['helm','#ff7ad9'],.4);AR('rplate','Prism chestplate','c',.46,['chest','#7ad9ff'],.5);AR('rlegs','Prism leggings','l',.32,['legs','#b8ff7a'],.4);
 D('wings','Void wings','armor',1,['wings','#c9b8ff'],{slot:'c',def:.1,fire:0,wings:1});
 const BL=(id,n,st,o,ic)=>D(id,n,'build',st,ic,Object.assign({hp:200,mat:1,solid:1},o));
 BL('wall','Wooden wall',20,{hp:260},['wall','#b07a45','plank']);BL('swall','Stone wall',20,{hp:700,mat:2},['wall','#9aa0a6','brick']);
@@ -130,7 +132,7 @@ const CROPS={corn:{n:'Corn',grow:420,give:[['corn',4],['seed_corn',1]]},pumpkin:
   berries:{n:'Berries',grow:300,give:[['berries',8],['seed_berry',1]]},cloth:{n:'Cotton',grow:360,give:[['cloth',20],['seed_cotton',1]]},emberfruit:{n:'Ember fruit',grow:600,give:[['emberfruit',3],['seed_ember',1]]}};
 
 const RECIPES=[
-  ['hatchet',1,{wood:40,stone:20},2],['pick',1,{wood:40,stone:25},2],['torch',1,{wood:15,cloth:2},1],['spear',1,{wood:60},2],['sspear',1,{wood:60,stone:30},2],
+  ['shovel',1,{wood:80,stone:40},3],['hatchet',1,{wood:40,stone:20},2],['pick',1,{wood:40,stone:25},2],['torch',1,{wood:15,cloth:2},1],['spear',1,{wood:60},2],['sspear',1,{wood:60,stone:30},2],
   ['club',1,{wood:20,bone:15},2],['bow',1,{wood:80,cloth:10},3],['arrow',4,{wood:10,stone:4},1],['farrow',2,{arrow:2,fat:2},1],['bandage',1,{cloth:4},1],
   ['rod',1,{wood:40,cloth:10},2],['rope',1,{cloth:15},1],['tarp',1,{cloth:50},2],['sewkit',1,{cloth:10,rope:2},1],
   ['hood',1,{cloth:10},1],['shirt',1,{cloth:20},1],['pants',1,{cloth:15},1],['hidevest',1,{leather:10},2],['hidepants',1,{leather:8},2],['bonehelm',1,{bone:20,cloth:5},2],
@@ -171,7 +173,7 @@ const RECIPES=[
   ['voidbar',2,{voidshard:6,obsidian:4},1.5,'altar'],['vaxe',1,{voidbar:30,magmawood:40},4,'altar'],['vpick',1,{voidbar:35,magmawood:40},4,'altar'],
   ['vblade',1,{voidbar:50,scale:2},5,'altar'],['vbow',1,{voidbar:40,scale:1,rope:4},5,'altar'],['rift',1,{voidbar:90,core:2,scale:2},7,'altar'],['vcell',2,{voidshard:10,gunpowder:40},2,'altar'],
   ['vhelm',1,{voidbar:40},4,'altar'],['vplate',1,{voidbar:70},5,'altar'],['vlegs',1,{voidbar:50},4,'altar'],['dhelm',1,{scale:6,voidbar:30},6,'altar'],['dplate',1,{scale:10,voidbar:50},7,'altar'],['dlegs',1,{scale:8,voidbar:40},6,'altar'],
-  ['wings',1,{scale:4,voidbar:40,cloth:60},8,'altar'],['pwall',1,{voidstone:200,voidbar:5},3,'altar'],['pearl',2,{voidshard:8,chorus:2},2,'altar'],['vlantern',1,{voidshard:10,metal:20},2,'altar']
+  ['wings',1,{scale:4,voidbar:40,cloth:60},8,'altar'],['rhelm',1,{rscale:6,voidbar:30},10,'altar'],['rplate',1,{rscale:10,voidbar:50},12,'altar'],['rlegs',1,{rscale:8,voidbar:40},10,'altar'],['prism',1,{rscale:8,scale:6,voidbar:40},12,'altar'],['pwall',1,{voidstone:200,voidbar:5},3,'altar'],['pearl',2,{voidshard:8,chorus:2},2,'altar'],['vlantern',1,{voidshard:10,metal:20},2,'altar']
 ];
 
 const NODES={
@@ -226,12 +228,15 @@ const MOBS={
   35:{n:'Phantom',hp:140,r:16,spd:310,dmg:18,beh:'melee',aggro:640,leash:1400,fly:1,drop:'phantom'},
   40:{n:'Fortress Warden',hp:6000,r:30,spd:120,dmg:55,beh:'boss',aggro:900,range:800,proj:'fireball',pdmg:30,cd:2.2,slam:1,armor:.35,drop:'warden',hum:1,boss:1},
   41:{n:'Inferno guard',hp:340,r:16,spd:150,beh:'gunner',aggro:700,range:620,proj:'fireball',pdmg:15,cd:.22,burst:4,rest:1.4,leash:400,armor:.3,drop:'iguard',hum:1},
-  42:{n:'Magma turret',hp:950,r:20,beh:'turret',aggro:720,range:720,proj:'mrocket',pdmg:50,cd:2.6,stat:1,armor:.35,drop:'turret'}
+  42:{n:'Magma turret',hp:950,r:20,beh:'turret',aggro:720,range:720,proj:'mrocket',pdmg:50,cd:2.6,stat:1,armor:.35,drop:'turret'},
+  36:{n:'Rainbow Dragon',hp:60000,r:84,spd:400,dmg:85,beh:'dragon',aggro:3000,proj:'rbreath',pdmg:32,fly:1,ghost:1,armor:.3,drop:'rainbow',boss:1,cry:37,heal:90,orbit:900,big:1},
+  37:{n:'Prism crystal',hp:1400,r:20,beh:'crystal',stat:1,drop:'prism'},
+  50:{n:'Pirate',hp:1500,r:17,spd:240,dmg:40,beh:'pirate',aggro:950,range:850,proj:'bullet',pdmg:9,cd:.2,armor:.45,drop:'pirate',hum:1},
 };
-const MOBCH={z:10,o:11,S:12,s:13,h:14,T:15,i:20,R:21,G:22,a:23,W:25,e:24,D:30,K:31,E:32,U:33,M:34,V:35,A:40,N:41,I:42};
-const WALLS='#=wuHFOY',SOLIDP='nxjkglvtBC';
+const MOBCH={z:10,o:11,S:12,s:13,h:14,T:15,i:20,R:21,G:22,a:23,W:25,e:24,D:30,K:31,E:32,U:33,M:34,V:35,A:40,N:41,I:42,'6':36,'8':37};
+const WALLS='#=wuHFOYq',SOLIDP='nxjkglvtBC9J';
 const TRADES={
-  v1:{n:'Tool stall',list:[['bandage',2,'scrap',8],['hatchet',1,'scrap',25],['pick',1,'scrap',25],['mhatchet',1,'scrap',90],['mpick',1,'scrap',110],['rod',1,'scrap',20],['torch',1,'scrap',4],['bench1',1,'scrap',60],['tc',1,'scrap',40]]},
+  v1:{n:'Tool stall',list:[['scrap',60,'gcoin',1],['shovel',1,'scrap',30],['rum',1,'scrap',12],['bandage',2,'scrap',8],['hatchet',1,'scrap',25],['pick',1,'scrap',25],['mhatchet',1,'scrap',90],['mpick',1,'scrap',110],['rod',1,'scrap',20],['torch',1,'scrap',4],['bench1',1,'scrap',60],['tc',1,'scrap',40]]},
   v2:{n:'Gun stall',list:[['arrow',12,'scrap',10],['pammo',10,'scrap',20],['shells',8,'scrap',24],['rammo',10,'scrap',40],['revolver',1,'scrap',150],['db',1,'scrap',220],['syringe',1,'scrap',20],['medkit',1,'scrap',70],['grenade',2,'scrap',60]]},
   v3:{n:'Farm and build',list:[['seed_corn',2,'scrap',10],['seed_pumpkin',2,'scrap',12],['seed_berry',2,'scrap',8],['seed_cotton',2,'scrap',8],['planter',1,'scrap',20],['water',2,'scrap',6],['beans',1,'scrap',12],['metal',100,'scrap',40],['stone',300,'scrap',20],['wood',400,'scrap',20]]},
   v4:{n:'Garage',list:[['fuel',20,'scrap',30],['raft',1,'scrap',80],['boat',1,'scrap',400],['bike',1,'scrap',600],['gears',1,'scrap',30],['pipes',1,'scrap',30],['springs',1,'scrap',35],['rope',2,'scrap',10],['tarp',1,'scrap',20]]},
@@ -262,7 +267,7 @@ function prefabMilitary(r){const W=34,H=34,g=grid(W,H,'.');for(let x=0;x<W;x++){
   g[16][16]='L';g[14][14]='r';g[14][19]='r';
   const fl=(c,x,y)=>c==='.'&&!(x>=12&&x<22&&y>=12&&y<22);scatter(g,r,'g',22,(c,x,y)=>fl(c,x,y)&&(x<3||x>30||y<3||y>30||(x>13&&x<20)||(y>13&&y<20)));
   scatter(g,r,'c',10,fl);scatter(g,r,'r',5,fl);scatter(g,r,'s',31,fl);scatter(g,r,'h',4,(c,x,y)=>c==='.'&&x>12&&x<21&&y>12&&y<21);scatter(g,r,'x',10,fl);return g.map(a=>a.join(''))}
-function prefabFortress(r,o){o=Object.assign({C:11,wall:'F',T:'T',s:'s',h:'h',nT:34,ns:44,nh:8,boss:null},o||{});const C=o.C,S=4,W=C*S+1,g=grid(W,W,o.wall),vis=new Uint8Array(C*C),cell=(cx,cy)=>{for(let y=0;y<S-1;y++)for(let x=0;x<S-1;x++)g[cy*S+1+y][cx*S+1+x]='.'};
+function prefabFortress(r,o){o=Object.assign({C:11,wall:'F',T:'T',s:'s',h:'h',nT:34,ns:44,nh:8,boss:null,secret:1},o||{});const C=o.C,S=4,W=C*S+1,g=grid(W,W,o.wall),vis=new Uint8Array(C*C),cell=(cx,cy)=>{for(let y=0;y<S-1;y++)for(let x=0;x<S-1;x++)g[cy*S+1+y][cx*S+1+x]='.'};
   const c0=(C/2|0)-1,c1=c0+2;for(let cy=c0;cy<=c1;cy++)for(let cx=c0;cx<=c1;cx++)vis[cy*C+cx]=1;for(let y=c0*S+1;y<(c1+1)*S;y++)for(let x=c0*S+1;x<(c1+1)*S;x++)g[y][x]='.';
   const st=[[0,0]];vis[0]=1;cell(0,0);
   while(st.length){const[cx,cy]=st[st.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[cx+dx,cy+dy,dx,dy]).filter(([x,y])=>x>=0&&y>=0&&x<C&&y<C&&!vis[y*C+x]);
@@ -275,9 +280,10 @@ function prefabFortress(r,o){o=Object.assign({C:11,wall:'F',T:'T',s:'s',h:'h',nT
   for(const[dx,dy]of[[-2,-5],[2,5],[-5,2],[5,-2]])g[c+dy][c+dx]='L';for(const[dx,dy]of[[0,-3],[0,3],[-3,0],[3,0],[-2,2],[2,-2]])g[c+dy][c+dx]=o.h;if(o.boss)g[c-2][c]=o.boss;
   const dead=[];for(let cy=0;cy<C;cy++)for(let cx=0;cx<C;cx++){if(cx>=c0&&cx<=c1&&cy>=c0&&cy<=c1)continue;const x=cx*S+2,y=cy*S+2;let n=0;if(g[y][x-2]==='.')n++;if(g[y][x+2]==='.')n++;if(g[y-2][x]==='.')n++;if(g[y+2][x]==='.')n++;if(n===1)dead.push([x,y])}
   dead.forEach(([x,y],i)=>{g[y][x]=i%3===1?'r':'L'});
+  if(o.secret){const cs=[[0,0],[C-1,0],[0,C-1],[C-1,C-1]][(r()*4)|0];g[cs[1]?(C-1)*S+3:1][cs[0]*S+2]='J'}
   const fl=(ch,x,y)=>ch==='.'&&(Math.abs(x-c)>7||Math.abs(y-c)>7);
   scatter(g,r,o.T,o.nT,fl);scatter(g,r,o.s,o.ns,fl);scatter(g,r,o.h,o.nh,fl);scatter(g,r,'c',10,fl);if(o.extra)for(const[ch,n]of o.extra)scatter(g,r,ch,n,fl);return g.map(a=>a.join(''))}
-function prefabEFort(r){return prefabFortress(r,{C:13,wall:'F',T:'I',s:'N',h:'G',nT:46,ns:56,nh:4,boss:'A',extra:[['W',10],['i',20],['R',8]]})}
+function prefabEFort(r){return prefabFortress(r,{secret:0,C:13,wall:'F',T:'I',s:'N',h:'G',nT:46,ns:56,nh:4,boss:'A',extra:[['W',10],['i',20],['R',8]]})}
 function prefabVillage(r){const W=15,H=13,g=grid(W,H,',');for(let x=0;x<W;x++){if(x<6||x>8){g[0][x]='=';g[H-1][x]='='}}for(let y=0;y<H;y++){if(y<5||y>7){g[y][0]='=';g[y][W-1]='='}}
   g[6][7]='f';const fr=(c,x,y)=>c===','&&x>0&&y>0&&x<W-1&&y<H-1;scatter(g,r,'n',5,fr);scatter(g,r,'q',4,fr);scatter(g,r,'o',7,fr);scatter(g,r,'c',3,fr);scatter(g,r,'r',1,fr);scatter(g,r,'x',3,fr);return g.map(a=>a.join(''))}
 function prefabLighthouse(){return[",,,z,,,",",uuuuu,",",u,,,u,",",u,r,u,",",u,l,u,",",uu,uu,",",,,z,,,"]}
@@ -290,6 +296,9 @@ function prefabVoidCity(r){const W=23,g=grid(W,W,'.');for(let i=0;i<W;i++){g[0][
   const room=(x0,y0,w,h)=>{for(let x=x0;x<x0+w;x++){g[y0][x]='Y';g[y0+h-1][x]='Y'}for(let y=y0;y<y0+h;y++){g[y][x0]='Y';g[y][x0+w-1]='Y'}g[y0+h-1][x0+(w>>1)]='.'};
   room(3,3,7,7);room(13,3,7,7);room(8,13,7,7);g[16][11]='L';g[6][6]='r';g[6][16]='r';
   const fl=(c,x,y)=>c==='.';scatter(g,r,'U',6,fl);scatter(g,r,'M',3,fl);scatter(g,r,'E',5,fl);scatter(g,r,'c',4,fl);scatter(g,r,'l',4,fl);return g.map(a=>a.join(''))}
+function prefabSecret(){const W=58,g=grid(W,W,'.'),c=W>>1;for(let i=0;i<W;i++){g[0][i]='q';g[W-1][i]='q';g[i][0]='q';g[i][W-1]='q'}
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,x=Math.round(c+Math.cos(a)*18),y=Math.round(c+Math.sin(a)*18);g[y][x]='9'}
+  for(const[x,y]of[[4,4],[W-5,4],[4,W-5],[W-5,W-5],[c-10,3],[c+10,3],[c-10,W-4],[c+10,W-4]])g[y][x]='l';g[c][c]='6';g[W-4][c]='Q';return g.map(a=>a.join(''))}
 function prefabGateway(){return[",,,,,",",,,,,",",,Z,,",",,,,,",",,,,,"]}
 function prefabTemple(r){const W=25,g=grid(W,W,'.');for(let i=0;i<W;i++){g[0][i]='O';g[W-1][i]='O';g[i][0]='O';g[i][W-1]='O'}for(let k=11;k<14;k++){g[0][k]='.';g[W-1][k]='.';g[k][0]='.';g[k][W-1]='.'}
   for(let i=6;i<19;i++){g[6][i]='O';g[18][i]='O';g[i][6]='O';g[i][18]='O'}g[6][12]='.';g[18][12]='.';g[12][6]='.';g[12][18]='.';
@@ -318,7 +327,8 @@ const MONS={
   ashcamp:{n:'Ash camp',f:prefabAshcamp,dim:1,count:8,tier:1},
   voidmain:{n:'Dragon island',f:prefabVoidMain,dim:2,count:0,tier:5,center:1,lock:1},
   voidcity:{n:'Void city',f:prefabVoidCity,dim:2,count:8,tier:3,force:1,far:.3},
-  gateway:{n:'Gateway',f:prefabGateway,dim:2,count:10,tier:1,force:1,far:.24}
+  gateway:{n:'Gateway',f:prefabGateway,dim:2,count:10,tier:1,force:1,far:.24},
+  secret:{n:'The White Room',f:prefabSecret,dim:3,count:0,tier:6,center:1}
 };
 const SIZES={small:256,medium:512,large:896,huge:1280};
 
@@ -331,6 +341,7 @@ function World(seed,dim,N){
     let e=fbm(x/sc,y/sc,s)*1.05+.38-d*d*(dim?.85:1.05)-Math.max(0,d-.72)*2.4;
     for(const[ix,iy,ir]of isl){const q=Math.hypot(x-ix,y-iy)/ir;if(q<1.4)e=Math.max(e,.6*(1-q*q/1.96)+fbm(x/8,y/8,s+5)*.12)}
     const m=fbm(x/(sc*.6)+40,y/(sc*.6)+40,s+99),tp=y/N+(fbm(x/(sc*1.4),y/(sc*1.4),s+300)-.5)*.35;let t;
+    if(dim===3){tiles[y*N+x]=0;continue}
     if(dim===2){const q=fbm(x/14,y/14,s+3);t=0;if(d<.07||(d>.24&&d<.96&&q>.6+Math.max(0,.9-d)*.05)){t=5;if(q>.72)t=3;else if(m>.62)t=4;else if(m<.34)t=7;if(d<.07)t=d<.06?5:2}tiles[y*N+x]=t;continue}
     if(e<.3)t=0;else if(e<.36)t=1;else if(e<.42)t=2;
     else if(dim){if(e>.66&&fbm(x/9+7,y/9+7,s+55)>.55)t=3;else if(m>.62)t=4;else if(m<.33)t=7;else if(fbm(x/12,y/12,s+77)>.62)t=6;else t=5;if(e<.5&&fbm(x/7,y/7,s+88)>.7)t=1}
@@ -355,10 +366,10 @@ function World(seed,dim,N){
       if(WALLS.includes(ch)){walls.set(i,ch);continue}
       if(MOBCH[ch]){m.sp.push({c:ch,tx:ox+x,ty:oy+y});continue}
       if('crLb'.includes(ch)){m.sp.push({c:ch,tx:ox+x,ty:oy+y});continue}
-      props.set(i,ch);if(ch==='C')m.sp.push({c:'K',tx:ox+x,ty:oy+y});if('tPQXZ'.includes(ch))m.sp.push({c:ch,tx:ox+x,ty:oy+y})}
+      props.set(i,ch);if(ch==='C')m.sp.push({c:'K',tx:ox+x,ty:oy+y});if(ch==='9')m.sp.push({c:'8',tx:ox+x,ty:oy+y});if('tPQXZ'.includes(ch))m.sp.push({c:ch,tx:ox+x,ty:oy+y})}
     m.cx=(ox+w/2)*T;m.cy=(oy+h/2)*T;m.lock=!!def.lock;mons.push(m);placed.push({cx:ox+w/2,cy:oy+h/2,w,h,tier:def.tier});return m};
   for(const[type,def]of Object.entries(MONS)){if(def.dim!==dim)continue;
-    const n=def.center||def.single?1:def.one?(N>=1000?2:1):Math.max(def.count?1:0,Math.round(def.count*Math.min(1,(N/[1280,768,1024][dim])**2)));
+    const n=def.center||def.single?1:def.one?(N>=1000?2:1):Math.max(def.count?1:0,Math.round(def.count*Math.min(1,(N/[1280,768,1024,64][dim])**2)));
     for(let k=0;k<n;k++){const rows=def.f(rng(s+k*31+type.length*977));const h=rows.length,w=rows[0].length;
       if(def.center){stamp(type,def,rows,((N-w)/2)|0,((N-h)/2)|0);continue}
       if(def.fail>400)break;let okk=false;for(let tr=0;tr<1500;tr++){let ox,oy;if(def.near){const a=r()*Math.PI*2,d=N*def.near*(.8+r()*.5);ox=(N/2+Math.cos(a)*d-w/2)|0;oy=(N/2+Math.sin(a)*d-h/2)|0}else{ox=(r()*(N-w))|0;oy=(r()*(N-h))|0}
@@ -392,7 +403,7 @@ function World(seed,dim,N){
     blocks(tx,ty){const i=ty*N+tx,w=walls.get(i);if(w)return!(w==='F'&&W.fortOpen);const p=props.get(i);return!!p&&SOLIDP.includes(p[0])},
     monAt(tx,ty){if(tx<0||ty<0||tx>=N||ty>=N)return null;const m=mask[ty*N+tx];return m&&m<250?mons[m-1]:null},
     safeAt(x,y){const m=W.monAt(Math.floor(x/T),Math.floor(y/T));return!!(m&&m.safe)},
-    spawnPoints(){const out=[];if(dim){const p=mons.find(m=>m.type===(dim===2?'voidmain':'portal'));if(dim===2&&p){const q=p.sp.find(s=>s.c==='Q');for(let y=q.ty-3;y<=q.ty+1;y++)for(let x=q.tx-3;x<=q.tx+3;x++)if(!W.blocks(x,y)&&!props.get(y*N+x)&&tiles[y*N+x]>=2)out.push([x,y]);return out}if(p)for(let y=p.y+1;y<p.y+p.h-1;y++)for(let x=p.x+1;x<p.x+p.w-1;x++)if(!W.blocks(x,y)&&!props.get(y*N+x))out.push([x,y]);return out}
+    spawnPoints(){const out=[];if(dim===3&&mons[0]){const m=mons[0],c=m.x+(m.w>>1);for(let y=m.y+3;y<m.y+6;y++)for(let x=c-3;x<=c+3;x++)out.push([x,y]);return out}if(dim){const p=mons.find(m=>m.type===(dim===2?'voidmain':'portal'));if(dim===2&&p){const q=p.sp.find(s=>s.c==='Q');for(let y=q.ty-3;y<=q.ty+1;y++)for(let x=q.tx-3;x<=q.tx+3;x++)if(!W.blocks(x,y)&&!props.get(y*N+x)&&tiles[y*N+x]>=2)out.push([x,y]);return out}if(p)for(let y=p.y+1;y<p.y+p.h-1;y++)for(let x=p.x+1;x<p.x+p.w-1;x++)if(!W.blocks(x,y)&&!props.get(y*N+x))out.push([x,y]);return out}
       for(let y=2;y<N-2;y++)for(let x=2;x<N-2;x++){const i=y*N+x;if(tiles[i]===2&&!nodes[i]&&!mask[i]&&(tiles[i+1]<2||tiles[i-1]<2||tiles[i+N]<2||tiles[i-N]<2))out.push([x,y])}return out}};
   return W}
 
@@ -425,6 +436,7 @@ function dayPhase(ms,day){return((ms/1000)%(day||DAY))/(day||DAY)}
 function darkness(ms,day){const p=dayPhase(ms,day);if(p<.6)return 0;if(p<.68)return(p-.6)/.08;if(p<.92)return 1;return 1-(p-.92)/.08}
 function gunAmmo(it,count){for(const a of it.ammo||[])if(count(a)>0)return a;return null}
 
-const API={T,DAY,PIECES,TIERS,ITEMS,RECIPES,NODES,MOBS,MOBCH,VEH,CROPS,MONS,TRADES,SIZES,WALLS,SOLIDP,World,move,resolve,vstep,vehSolid,hash,fbm,rng,stationOk,stationName,dayPhase,darkness,gunAmmo};
+const GOALS=[['Gather 50 wood and 50 stone',10],['Craft a stone hatchet or pickaxe',10],['Place a tool cupboard to claim a base',20],['Craft a workbench',25],['Loot a crate at a camp or ruin',20],['Craft any gun',40],['Destroy an auto turret',60],['Loot an elite crate',80],['Reach the heart of the Fortress',150],['Step through the portal to the Ember',200],['Defeat the Fortress Warden',300],['Enter the Void',400],['Slay the Void Dragon',600]];
+const API={GOALS,T,DAY,PIECES,TIERS,ITEMS,RECIPES,NODES,MOBS,MOBCH,VEH,CROPS,MONS,TRADES,SIZES,WALLS,SOLIDP,World,move,resolve,vstep,vehSolid,hash,fbm,rng,stationOk,stationName,dayPhase,darkness,gunAmmo};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.WGEN=API;
 })(typeof window!=='undefined'?window:globalThis);
