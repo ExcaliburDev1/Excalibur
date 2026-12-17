@@ -1673,6 +1673,7 @@ body.xmaint-on{overflow:hidden}
 
 <script>
 const GAMES=[
+  {id:'wild',name:'Wildstead',builtin:'wild',cat:'Original',hue:150,thumb:'wild/cover.png',tags:['multiplayer','survival'],nw:true,desc:'One island shared by everyone on Excalibur. Gather, craft, build a base, lock it with a tool cupboard and raid other players.'}
 ];
 
 const WALLET_KEYS=new Set(['coins','xp','owned','eq','streak','lvclaim','wadv']),WMEM={acct:false,m:{}};
@@ -1975,6 +1976,7 @@ function ic(n,cls){const P=ICONS[n]||ICONS.info;let body='',fill=false;
 function ibtn(icon,text,cls,fn){const b=el('button','btn'+(cls?' '+cls:''));b.innerHTML=ic(icon)+(text?'<span></span>':'');if(text)b.querySelector('span').textContent=text;else b.setAttribute('aria-label',icon);if(fn)b.onclick=fn;return b}
 
 const XFACTS={
+  wild:[['users','Everyone on one island'],['grid','Survival · build · raid']],
   lobby:[['users','Up to 16 players'],['map','Walk around, chat, find a game']],
   tournament:[['users','8 players'],['trophy','Knockout bracket']],
   race:[['users','Up to 8 players'],['flame','Three laps, three tracks']],
@@ -2535,6 +2537,7 @@ function openGame(g){
     w.stop=NET.mode()==='local'?solo():online();
   }
   else if(g.builtin==='event')w.stop=eventGame(box,w,EVJ&&EVJ.code);
+  else if(g.builtin==='wild')w.stop=wildGame(box,w);
   else if(g.builtin==='casino')w.stop=casinoGame(box,w);
   else if(g.builtin==='chess')w.stop=chessGame(box,w);
   w.timer=setInterval(()=>{if(!document.hidden&&!w.el.classList.contains('min')){REW.bump('time',.5);ECON.earn('play',2).then(n=>{if(n)toast('+'+n+' coins for playing '+g.name)})}},30000);
@@ -3165,6 +3168,11 @@ const AR={},BOTNAMES=['Nova','Rift','Kilo','Pixel'];function botCos(){return{}}
 function arenaGame(){return()=>{}}
 function parkourGame(){return()=>{}}
 function casinoGame(){return()=>{}}
+function wildGame(box,w){w.el.classList.add('playing');REW.bump('play');let stop=null,dead=false;
+  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=1';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+  box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Wildstead…</div>';
+  load('gen.js').then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Wildstead could not load. Check your connection and reopen it.</div>'});
+  return()=>{dead=true;if(stop)stop()}}
 function chessGame(){return()=>{}}
 
 let frameErrT=0;
@@ -3319,6 +3327,7 @@ const NET=(()=>{
     sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
+      if(m.t.startsWith('wd.')){try{if(window.WILD)WILD.rx(m)}catch(err){console.error('wildstead',err)}return}
       if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|ai)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
