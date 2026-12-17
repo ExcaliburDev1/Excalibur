@@ -3641,7 +3641,7 @@ function lobbyGame(){return()=>{}}
 function flipGame(){return()=>{}}
 
 const ACW={m:new Map(),
-  see(pid,x,y,maxV,tp){const now=performance.now();let o=ACW.m.get(pid);if(!o){ACW.m.set(pid,{x,y,t:now,f:[],j:[],sent:-1e9});return}
+  see(pid,x,y,maxV,tp){return;const now=performance.now();let o=ACW.m.get(pid);if(!o){ACW.m.set(pid,{x,y,t:now,f:[],j:[],sent:-1e9});return}
     const dt=(now-o.t)/1000;if(dt<.05)return;const d=Math.hypot(x-o.x,y-o.y);o.x=x;o.y=y;o.t=now;if(dt>1.5)return;
     if(tp&&d>tp)o.j.push(now);else if(d/dt>maxV)o.f.push(now);
     o.f=o.f.filter(t=>now-t<15e3);o.j=o.j.filter(t=>now-t<20e3);
@@ -3703,7 +3703,7 @@ const SPAWN={add:null,take:[],sent:0};
 const INTEG=(()=>{
   const fnStr=Function.prototype.toString,last=new Map();let stfOk=null,on=false;
   const report=(why,detail)=>{const now=Date.now();if(now-(last.get(why)||0)<120e3)return;last.set(why,now);
-    try{if(NET.online())NET.sendRaw({t:'ac.self',why,detail:String(detail||'').slice(0,160)})}catch(e){}};
+  };
   const isNative=f=>{try{return typeof f==='function'&&/\{\s*\[native code\]\s*\}\s*$/.test(fnStr.call(f))}catch(e){return false}};
   const FOREIGN=/<anonymous>:\d|\beval at\b|^(?:global|eval) code@|debugger eval code|^\s*@\s*$|userscript|tampermonkey|greasemonkey|violentmonkey|chrome-extension:\/\/|moz-extension:\/\/|safari-web-extension:\/\//im;
   const guard=name=>{if(!on)return;let st='';try{st=new Error().stack||''}catch(e){}if(FOREIGN.test(st))report('console call','called '+name+' from outside the game');};
@@ -4217,7 +4217,7 @@ function renderAdmin(v){
     tabs.innerHTML='';const lv=(ACC.info&&ACC.info.lvl)||(ACC.info&&ACC.info.owner?3:1);
     const G=[['Overview',[['over','Overview'],['an','Analytics'],['log','Audit log']]],
       ['Players',[['users','Users'],['spy','Spy & tools'],lv>=3&&['staff','Staff & accounts'],['areq','Account requests'],['ap','Appeals']]],
-      ['Moderation',[['rep','Reports'],['dm','Messages'],['ac','Anti-cheat'],lv>=2&&['fb','Feedback']]],
+      ['Moderation',[['rep','Reports'],['dm','Messages'],lv>=2&&['fb','Feedback']]],
       ['Content',[lv>=2&&['media','Videos'],lv>=2&&['fx','Canvas & live'],lv>=2&&['econ','Games & economy']]],
       ['Site',[['mus','Music'],['polls','Polls'],lv>=2&&['ctrl','Site control'],lv>=2&&['site','Site & events']]]].map(([g,l])=>[g,l.filter(Boolean)]).filter(([g,l])=>l.length);
     const TB=G.flatMap(([g,l])=>l);
@@ -6327,7 +6327,7 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
       const xi=xaInp('XP','120px'),r2=el('div','row');r2.append(xi,xaBtn('Set XP / level',()=>AD('setxp',{xp:+xi.value||0}).then(done)));acts.append(lbl('XP'),r2);
       const ti=xaInp('Title text','160px'),r3=el('div','row');r3.append(ti,xaBtn('Grant',()=>AD('title',{title:ti.value.trim()}).then(done)),xaBtn('Remove',()=>AD('title',{title:ti.value.trim(),remove:true}).then(done)));acts.append(lbl('Titles'),r3)}
     const br=el('div','row');
-    if(u.ban)br.append(xaBtn('Unban',()=>AD('ban',{on:false}).then(done),'gold'));
+    if(u.ban)br.append(xaBtn('Unban',()=>AD('ban',{on:false,hours:0}).then(done),'gold'));
     else{const rs=xaInp('Ban reason','180px');const sel=el('select','num');['Cheating','Harassment','Inappropriate language','Scamming','Spam','Ban evasion','Other'].forEach(c=>{const o=el('option');o.value=c;o.textContent=c;sel.append(o)});
       br.append(sel,rs,xaBtn('1 day',()=>AD('ban',{on:true,hours:24,cat:sel.value,reason:rs.value}).then(done)),xaBtn('7 days',()=>AD('ban',{on:true,hours:168,cat:sel.value,reason:rs.value}).then(done)),xaBtn('Forever',()=>{if(confirm('Permanently ban '+name+'?'))AD('ban',{on:true,hours:0,perm:true,cat:sel.value,reason:rs.value}).then(done)},''))}
     acts.append(lbl('Ban'),br);
@@ -6336,8 +6336,8 @@ function userModal(name,after){modal((b,close)=>{b.classList.add('umodal');const
     info.append(acts);
     const lk=el('div','ulinks');info.append(lbl('Linked accounts'),lk);
     const how={device:'same device',similar:'same kind of device and network',network:'same home network'};
-    const drawLinks=list=>{lk.innerHTML='';if(!list.length){lk.append(xaT('p','note','No other accounts share a device or network with '+name+'.'));return}
-      lk.append(xaT('p','note',u.ban?'While '+name+' is banned, their devices can\'t make new accounts. Ban the linked accounts below to give them the same ban.':'Banning '+name+' also stops new accounts on these devices.'));
+    const drawLinks=list=>{lk.innerHTML='';if(!list.length){lk.append(xaT('p','note','No other accounts have used the same device as '+name+'.'));return}
+      lk.append(xaT('p','note','Accounts that signed in on the same device as '+name+'.'));
       for(const x of list){const r=el('div','frow'),g=el('div','grow'),nb=el('button','linkbtn',x.name);nb.onclick=()=>{close();userModal(x.name,after)};g.append(nb,xaT('small','',' '+how[x.how]+(x.ban?' · banned':'')+(x.staff?' · staff':'')+(x.created?' · joined '+new Date(x.created).toLocaleDateString():'')));r.append(g);
         if(u.ban&&!x.ban&&!x.staff)r.append(xaBtn('Ban',()=>AD('banlinked',{who:x.name}).then(z=>{if(z.ok){toast(z.n?'Banned '+x.name:'Nothing to ban');drawLinks(z.links||[])}})));lk.append(r)}
       const todo=list.filter(x=>!x.ban&&!x.staff&&x.how!=='network');

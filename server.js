@@ -108,6 +108,7 @@ async function loadDb(){
     if(!a.ref||typeof a.ref!=='object')a.ref={code:'',by:'',n:0};
     if(!a.ref.code){a.ref.code=newRefCode();db.refcodes[a.ref.code]=a.key}
     if(typeof a.dev!=='string')a.dev='';
+    if(a.flagged&&a.flagged.alt)a.flagged=null;
     if(a.dev){const l=db.devSeen[a.dev]=Array.isArray(db.devSeen[a.dev])?db.devSeen[a.dev]:[];if(!l.includes(a.key))l.push(a.key)}
     if(typeof a.fbAt!=='number')a.fbAt=0;
     if(!Array.isArray(a.liked))a.liked=[];
@@ -291,30 +292,14 @@ function noteSig(a,sg){if(!a||!sg)return;
   touch()}
 const devBlocked=id=>{const v=db.devBan[id];return v===true||(typeof v==='number'&&v>Date.now())};
 const bannedAcct=k=>{const b=db.accounts[k];return b&&b.ban>Date.now()&&!isStaffAcct(b)?b:null};
-function evade(sg,self){if(!sg)return null;
-  for(const id of sg.ids)if(devBlocked(id))return{kind:'device'};
-  if(sg.ids.some(id=>db.devOk[id]))return null;
-  for(const id of sg.ids)for(const k of[...(db.devSeen[id]||[]),...(db.devices[id]||[])]){if(k===self)continue;const b=bannedAcct(k);if(b)return{kind:'linked',by:b}}
-  if(sg.fp&&sg.ip)for(const e of db.fpSeen[sg.fp]||[]){if(e.k===self||e.ip!==sg.ip)continue;const b=bannedAcct(e.k);if(b)return{kind:'similar',by:b}}
-  if(sg.ip){const l=db.ipSeen[sg.ip]||[];if(l.length<=4)for(const k of l){if(k===self)continue;const b=bannedAcct(k);if(b)return{kind:'network',by:b}}}
-  return null}
-const EVW={linked:'the same device as',similar:'the same kind of device and network as',network:'the same home network as'},evAlerted=new Map();
-function evNote(ev,name,what){if(!ev)return;const prev=curActor;curActor='security';audit(what==='sign-up'?'blocked sign-up (ban evasion)':'possible alt account',name,ev.by?('uses '+EVW[ev.kind]+' banned '+ev.by.name):'device is banned');curActor=prev;
-  if(!ev.by)return;const ak=ev.by.key+'|'+name+'|'+what,t=evAlerted.get(ak)||0;if(Date.now()-t<10*60000)return;evAlerted.set(ak,Date.now());
-  staffAlert(what==='sign-up'?'Someone tried to make the account "'+name+'" on '+EVW[ev.kind]+' banned '+ev.by.name+'. It was blocked.':name+' signed in on '+EVW[ev.kind]+' banned '+ev.by.name+'. Their account is flagged for review.')}
-function flagAlt(a,ev){if(!ev||!ev.by||a.flagged)return;a.flagged={why:'Uses '+EVW[ev.kind]+' banned '+ev.by.name+'.',at:Date.now(),alt:ev.by.key};touch()}
+function evade(sg){if(!sg)return null;for(const id of sg.ids)if(devBlocked(id))return{kind:'device'};return null}
 function linksOf(a){const out=new Map(),add=(k,how)=>{if(k!==a.key&&!out.has(k)&&db.accounts[k])out.set(k,how)};
   for(const id of new Set([...(a.devs||[]),a.dev].filter(Boolean)))for(const k of[...(db.devSeen[id]||[]),...(db.devices[id]||[])])add(k,'device');
-  const ips=new Set(a.ips||[]);for(const fp of a.fps||[])for(const e of db.fpSeen[fp]||[])if(ips.has(e.ip))add(e.k,'similar');
-  for(const ip of ips){const l=db.ipSeen[ip]||[];if(l.length<=4)for(const k of l)add(k,'network')}
   const now=Date.now();return[...out].slice(0,40).map(([k,how])=>{const b=db.accounts[k];return{name:b.name,how,ban:b.ban>now,staff:!!staffOf(b),created:b.created||0}})}
-function kickLinked(a){const ids=new Set([...(a.devs||[]),a.dev].filter(Boolean));if(!ids.size)return;
-  for(const x of conns.values()){if(!x.acct||x.acct===a||isStaffAcct(x.acct)||!x.sig)continue;if(x.sig.ids.some(id=>ids.has(id))){flagAlt(x.acct,{kind:'linked',by:a});x.send({t:'kicked',reason:'This device is blocked.'});x.kill(1000,'device blocked')}}}
 function applyBan(a,until,cat,reason){a.ban=until>Date.now()?until:0;
   if(a.ban){a.banCat=BAN_CATS.includes(cat)?cat:(a.banCat&&cat==null?a.banCat:'Other');if(reason!=null)a.banReason=clean(reason,300)||BAN_DEFAULT;else if(!a.banReason)a.banReason=BAN_DEFAULT}
   else{a.banCat='';a.banReason='';if(a.appeal&&a.appeal.status==='open')a.appeal.status='lifted'}
-  touch();for(const c of allOf(a.key)){if(a.ban&&c.sig)noteSig(a,c.sig);if(a.ban&&c.room)leaveRoom(c);if(a.ban&&c.party)partyLeave(c);c.send({t:'user.ban',ban:a.ban,info:banView(a)})}
-  if(a.ban&&!isStaffAcct(a))kickLinked(a)}
+  touch();for(const c of allOf(a.key)){if(a.ban&&c.sig)noteSig(a,c.sig);if(a.ban&&c.room)leaveRoom(c);if(a.ban&&c.party)partyLeave(c);c.send({t:'user.ban',ban:a.ban,info:banView(a)})}}
 function appealMsg(c,m){const a=c.acct,reply=(ok,err)=>c.send({t:'appeal.res',req:m.req,ok,err,info:a?banView(a):null});
   if(!a||!(a.ban>Date.now()))return reply(false,'You are not banned.');
   const text=clean(m.text,800);if(text.length<5)return reply(false,'Write a little more about why the ban should be lifted.');
@@ -323,9 +308,9 @@ function appealMsg(c,m){const a=c.acct,reply=(ok,err)=>c.send({t:'appeal.res',re
   a.appeal={text,at:Date.now(),status:'open',reply:'',cat:a.banCat,reason:a.banReason};audit('appeal',a.name,text.slice(0,80));touch();
   for(const x of conns.values())if(staffLevel(x))x.send({t:'notice',text:a.name+' sent a ban appeal. See Admin > Appeals.'});reply(true)}
 const CLIPS=path.join(DATA,'clips');try{fs.mkdirSync(CLIPS,{recursive:true})}catch(e){}
-if(!Array.isArray(db.ac))db.ac=[];
+db.ac=[];
 const clipTickets=new Map(),clipMem=new Map(),acLast=new Map(),acSusp=new Map();
-function acReport(c,why,detail,force){
+function acReport(c,why,detail,force){return null;
   if(!c||!c.alive)return null;const now=Date.now(),who=c.acct?c.acct.key:'ip:'+c.ip;if(c.acct&&staffOf(c.acct)&&!force)return null;
   if(!Array.isArray(db.ac))db.ac=[];let f=db.ac.find(x=>x.who===who&&x.open&&now-x.ts<600e3);
   if(f){f.n++;const w=clean(why,40);if(!f.whys)f.whys=[f.why];if(!f.whys.includes(w)){f.whys.push(w);f.why=f.whys.join(', ')}if(f.detail.length<20)f.detail.push(clean(detail,160));touch();if(!force)return f}
@@ -396,7 +381,7 @@ function newToken(a){const t=crypto.randomBytes(32).toString('hex');db.tokens[sh
   const now=Date.now();for(const h in db.tokens)if(db.tokens[h].exp<now)delete db.tokens[h];touch();return t}
 function signGate(c,m,a,fail){const sg=sigOf(c,m);
   if(!isStaffAcct(a)){if((a.dev&&devBlocked(a.dev))||sg.ids.some(devBlocked)){fail('This device is blocked from Excalibur.');return true}
-    if(!(a.ban>Date.now())){const ev=evade(sg,a.key);if(ev&&ev.by&&!a.flagged){flagAlt(a,ev);evNote(ev,a.name,'sign-in')}}}
+  }
   noteSig(a,sg);return false}
 async function authMsg(c,m){
   const fail=e=>c.send({t:'auth.err',req:m.req,err:e});
@@ -419,9 +404,8 @@ async function authMsg(c,m){
     if(Object.keys(db.accounts).length>=LIM.accounts)return fail('Sign ups are closed right now.');
     if(maintOn())return fail('MAINT');
     const sg=sigOf(c,m);if(!sg.ids.length)return fail('Reload the page and try again.');const dev=sg.ids[0];
-    {const ev=evade(sg,null);if(ev&&ev.kind!=='network'){evNote(ev,u,'sign-up');return fail(ev.kind==='device'?'This device is blocked from Excalibur.':'DEVICE_HOLD')}}
-    {const prior=new Set();let grant=0;for(const id of sg.ids){for(const k of db.devices[id]||[])if(db.accounts[k])prior.add(k);grant=Math.max(grant,(db.devGrant[id]|0))}
-      if(prior.size>=1+grant)return fail('DEVICE_LIMIT')}
+    if(evade(sg))return fail('This device is blocked from Excalibur.');
+    {const ld=cleanDev(m.dev);if(ld){const prior=(db.devices[ld]||[]).filter(k=>db.accounts[k]);if(prior.length>=1+(db.devGrant[ld]|0))return fail('DEVICE_LIMIT')}}
     const salt=crypto.randomBytes(16),hash=await pwHash(p,salt);
     if(db.accounts[key(u)])return fail('That username is taken.');
     const a={name:u,key:key(u),salt:salt.toString('hex'),hash:hash.toString('hex'),created:Date.now(),coins:100,xp:0,owned:cosList(null),eq:eqObj(null),
@@ -429,7 +413,6 @@ async function authMsg(c,m){
       titles:[],title:'',chest:{day:'',taps:0,rarity:0,done:false},ref:{code:newRefCode(),by:'',n:0},dev,fbAt:0,liked:[],streak:{day:'',n:0},quests:{day:'',prog:{},claimed:{}}};
     db.refcodes[a.ref.code]=a.key;
     for(const id of sg.ids){const l=listOf(db.devices,id);if(!l.includes(a.key))l.push(a.key)}noteSig(a,sg);
-    {const ev=evade(sg,a.key);if(ev&&ev.kind==='network'){flagAlt(a,ev);evNote(ev,u,'sign-in')}}
     const rc=typeof m.ref==='string'?m.ref.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10):'';
     if(rc&&db.refcodes[rc]){const inviter=db.accounts[db.refcodes[rc]];
       if(inviter&&inviter.key!==a.key){
@@ -886,7 +869,7 @@ function adminMsg(c,m){
       ledger(a,m.mode==='set'?'The owner set your balance to '+a.coins:'The owner '+(amt>=0?'added ':'removed ')+Math.abs(amt)+' coins');audit('coins',a.name,(m.mode==='set'?'set to ':'add ')+amt);touch();
       pushTo(a,{t:'acct.push',coins:a.coins});return ok({coins:a.coins})}
     case'admin.ban':{const a=acct();if(!a)return no('No account with that name.');if(guard(a))return;
-      const perm=!!m.perm,h=+m.hours;if(!perm&&(!(h>=0)||h>87600))return no('Hours must be between 0 (lifts a ban) and 87600.');
+      const perm=m.on!==false&&!!m.perm,h=m.on===false?0:+m.hours;if(!perm&&(!(h>=0)||h>87600))return no('Hours must be between 0 (lifts a ban) and 87600.');
       const on=perm||h>0;applyBan(a,perm?PERM:h>0?Date.now()+h*3600e3:0,m.cat,on?(clean(m.reason,300)||BAN_DEFAULT):null);
       if(on&&m.ac){const f=db.ac.find(x=>x.id===m.ac);if(f){f.open=false;f.action='banned';f.by=c.acct.name}}
       if(on&&m.rep){const r=db.reports.find(x=>x.id===m.rep);if(r){r.open=false;r.action='ban';r.by=c.acct.name}}
@@ -989,7 +972,7 @@ async function handle(c,m){
   if(t.startsWith('auth.'))return authMsg(c,m);
   if(t==='wallet.sync')return walletSync(c,m);
   if(t.startsWith('econ.')||t.startsWith('casino.'))return econMsg(c,m);
-  if(t.startsWith('ac.'))return acMsg(c,m);
+  if(t.startsWith('ac.'))return;
   if(t.startsWith('spawn.'))return spawnMsg(c,m);
   if(t==='ban.appeal')return appealMsg(c,m);
   if(t==='gift')return gift(c,m);
@@ -1263,7 +1246,7 @@ server.on('upgrade',(req,socket)=>{
 });
 setInterval(()=>{for(const c of conns.values()){if(!c.pong){c.kill(1001,'timeout');continue}c.pong=false;try{c.s.write(frame(9,Buffer.alloc(0)))}catch(e){}}},25000).unref();
 setInterval(()=>{const now=Date.now();for(const[ip,t]of bans)if(t<now)bans.delete(ip)},60000).unref();
-setInterval(()=>{const now=Date.now();for(const M of[acLast,acSusp])for(const[k,t]of M)if(now-t>3600e3)M.delete(k);for(const[k,t]of evAlerted)if(now-t>600e3)evAlerted.delete(k);while(clipMem.size>12)clipMem.delete(clipMem.keys().next().value);for(const[k,v]of loginFails)if(v&&v.until<now&&now-(v.at||0)>3600e3)loginFails.delete(k);for(const[k,v]of gframeCache)if(now-v.at>3600e3)gframeCache.delete(k)},300000).unref();
+setInterval(()=>{const now=Date.now();for(const M of[acLast,acSusp])for(const[k,t]of M)if(now-t>3600e3)M.delete(k);while(clipMem.size>12)clipMem.delete(clipMem.keys().next().value);for(const[k,v]of loginFails)if(v&&v.until<now&&now-(v.at||0)>3600e3)loginFails.delete(k);for(const[k,v]of gframeCache)if(now-v.at>3600e3)gframeCache.delete(k)},300000).unref();
 process.on('unhandledRejection',e=>console.error('unhandled:',e&&e.message));process.on('uncaughtException',e=>console.error('uncaught:',e&&e.stack||e));
 function nullProto(){const fix=o=>{if(o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype)Object.setPrototypeOf(o,null)};for(const k of Object.keys(db)){fix(db[k]);if(k==='studio'&&db[k])for(const j of Object.keys(db[k]))fix(db[k][j])}}
 loadDb().then(ensureOwner).then(()=>{FX=require('./features.js')({db,online,conns,crypto,clean,key,staffLevel,staffOf,audit,staffProbe,touch,banLeft,BAD,shownStaff,LIM,fs,path,DATA,sha,sendFile,addCoins,walletPush,sigOf,evade});nullProto()}).then(()=>server.listen(PORT,()=>{console.log('Excalibur server listening on '+PORT+' (storage: '+(useSB?'Supabase':DATA)+', email: '+mailMode+')');refreshIce();setInterval(refreshIce,6*3600e3).unref()}));
