@@ -341,7 +341,8 @@ body.in-game .win.page .roombar{background:rgba(24,24,24,.86)}
 .win.page.playing .wzoomer>.row{margin:0;padding:4px 6px;background:#161616;flex-wrap:wrap}
 .win.page.playing .wzoomer>.note{display:none}
 .win.page.playing .lobby,.win.page.playing .bw{border:0;border-radius:0;max-width:none;box-shadow:none;flex:none}
-.win.page.playing .wd.lobby{aspect-ratio:auto;width:100%;height:100%;max-width:none;max-height:none}
+.win.page.playing .wd.lobby,.win.page.playing .lobby.xfull{aspect-ratio:auto;width:100%;height:100%;max-width:none;max-height:none}
+.lobby.xfull{position:relative}
 .win.page.playing .rothint{display:none}
 html{-webkit-tap-highlight-color:transparent}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
@@ -1675,6 +1676,7 @@ body.xmaint-on{overflow:hidden}
 
 <script>
 const GAMES=[
+  {id:'td',name:'Tower Siege',builtin:'td',cat:'Original',orig:true,hue:45,thumb:'td/cover.png',tags:['multiplayer','strategy'],nw:true,desc:'An Excalibur Original. Build and upgrade towers to hold back 30 waves of monsters and bosses. Play solo, team up with up to 4 friends, or go 1v1 and send enemies at your rival.'},
   {id:'wild',name:'Survival',builtin:'wild',cat:'Original',orig:true,hue:150,thumb:'wild/cover.png',tags:['multiplayer','survival'],nw:true,desc:'An Excalibur Original. A huge shared island with camps, watch towers, a military base and the Fortress. Blow it open to reach the Ember. Make private islands with friends.'}
 ];
 
@@ -1978,6 +1980,7 @@ function ic(n,cls){const P=ICONS[n]||ICONS.info;let body='',fill=false;
 function ibtn(icon,text,cls,fn){const b=el('button','btn'+(cls?' '+cls:''));b.innerHTML=ic(icon)+(text?'<span></span>':'');if(text)b.querySelector('span').textContent=text;else b.setAttribute('aria-label',icon);if(fn)b.onclick=fn;return b}
 
 const XFACTS={
+  td:[['star','Excalibur Original'],['users','Solo, co-op and 1v1 versus']],
   wild:[['star','Excalibur Original'],['users','Public servers and private islands']],
   lobby:[['users','Up to 16 players'],['map','Walk around, chat, find a game']],
   tournament:[['users','8 players'],['trophy','Knockout bracket']],
@@ -2542,6 +2545,7 @@ function openGame(g){
   }
   else if(g.builtin==='event')w.stop=eventGame(box,w,EVJ&&EVJ.code);
   else if(g.builtin==='wild')w.stop=wildGame(box,w);
+  else if(g.builtin==='td')w.stop=extGame(box,w,{dir:'td',files:['sim.js','client.js'],glob:'TDG',name:'Tower Siege',v:1});
   else if(g.builtin==='casino')w.stop=casinoGame(box,w);
   else if(g.builtin==='chess')w.stop=chessGame(box,w);
   w.timer=setInterval(()=>{if(!document.hidden&&!w.el.classList.contains('min')){REW.bump('time',.5);ECON.earn('play',2).then(n=>{if(n)toast('+'+n+' coins for playing '+g.name)})}},30000);
@@ -3177,6 +3181,11 @@ function wildGame(box,w){w.el.classList.add('playing');REW.bump('play');let stop
   box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Survival…</div>';
   load('gen.js').then(()=>load('art.js')).then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Survival could not load. Check your connection and reopen it.</div>'});
   return()=>{dead=true;if(stop)stop()}}
+function extGame(box,w,o){w.el.classList.add('playing');box.classList.add('xfull');REW.bump('play');let stop=null,dead=false;
+  const load=src=>new Promise((ok,no)=>{const key=o.dir+'/'+src;if(document.querySelector('script[data-xg="'+key+'"]'))return ok();const s=document.createElement('script');s.src='/'+o.dir+'/'+src+'?v='+o.v;s.dataset.xg=key;s.onload=ok;s.onerror=no;document.head.append(s)});
+  box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading '+o.name+'…</div>';
+  o.files.reduce((p,f)=>p.then(()=>load(f)),Promise.resolve()).then(()=>{if(dead)return;box.innerHTML='';stop=window[o.glob].start(box,{send:x=>NET.sendRaw(x),online:()=>NET.online(),me:()=>ACC&&ACC.me?ACC.me():null})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">'+o.name+' could not load. Check your connection and reopen it.</div>'});
+  return()=>{dead=true;if(stop)stop()}}
 function chessGame(){return()=>{}}
 
 let frameErrT=0;
@@ -3332,6 +3341,7 @@ const NET=(()=>{
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
       if(m.t.startsWith('wd.')){try{if(window.WILD)WILD.rx(m)}catch(err){console.error('wildstead',err)}return}
+      if(/^(td|dg|kt)\./.test(m.t)){const gl={td:'TDG',dg:'DGG',kt:'KTG'}[m.t.slice(0,2)];try{if(window[gl])window[gl].rx(m)}catch(err){console.error(gl,err)}return}
       if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|ai)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
