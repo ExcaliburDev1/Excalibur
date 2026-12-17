@@ -341,6 +341,7 @@ body.in-game .win.page .roombar{background:rgba(24,24,24,.86)}
 .win.page.playing .wzoomer>.row{margin:0;padding:4px 6px;background:#161616;flex-wrap:wrap}
 .win.page.playing .wzoomer>.note{display:none}
 .win.page.playing .lobby,.win.page.playing .bw{border:0;border-radius:0;max-width:none;box-shadow:none;flex:none}
+.win.page.playing .wd.lobby{aspect-ratio:auto;width:100%;height:100%;max-width:none;max-height:none}
 .win.page.playing .rothint{display:none}
 html{-webkit-tap-highlight-color:transparent}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
@@ -3172,7 +3173,7 @@ function arenaGame(){return()=>{}}
 function parkourGame(){return()=>{}}
 function casinoGame(){return()=>{}}
 function wildGame(box,w){w.el.classList.add('playing');REW.bump('play');let stop=null,dead=false;
-  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=3';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=4';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
   box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Survival…</div>';
   load('gen.js').then(()=>load('art.js')).then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Survival could not load. Check your connection and reopen it.</div>'});
   return()=>{dead=true;if(stop)stop()}}

@@ -97,7 +97,7 @@ body.wd-on .vfab{display:none!important}
 .wd-dead .card{text-align:center;padding:26px 30px;display:flex;flex-direction:column;gap:12px;align-items:center}
 .wd-dead h2{margin:0;font-size:34px;font-weight:900;letter-spacing:-.5px}
 .wd-dead p{margin:0;color:#d5c9c4}
-.wd-title{background:linear-gradient(180deg,rgba(6,22,32,.25),rgba(6,22,32,.82));overflow:auto;align-items:flex-start;padding-top:40px}
+.wd-title{background:linear-gradient(180deg,rgba(6,22,32,.25),rgba(6,22,32,.82));overflow-y:auto;overflow-x:hidden;align-items:flex-start;padding:52px 0 24px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .wd-title .tc{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;max-width:860px;padding:20px;margin:auto}
 .wd-title h1{margin:0;font-size:clamp(40px,8vw,78px);line-height:.9;font-weight:900;letter-spacing:-2px;color:#f4f1e4;text-shadow:0 4px 0 #0b3346,0 10px 30px rgba(0,0,0,.4);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .wd-tag{font-size:13px;letter-spacing:0;padding:4px 10px;border-radius:999px;background:#f2b134;color:#1d1a10;text-shadow:none;font-weight:900}
@@ -154,7 +154,8 @@ body.wd-on .vfab{display:none!important}
 .wd.touch .wd-prompt{bottom:auto;top:44%}
 .wd.touch .wd-gain{bottom:auto;top:130px}
 .wd.touch .wd-banner{top:52px}
-@media (max-width:640px){.wd-title .tc{grid-template-columns:1fr;justify-items:center;text-align:center}.wd-sw,.wd-hats{justify-content:center}.wd-title .sub{margin-left:auto;margin-right:auto}.wd-form{grid-template-columns:1fr}}
+@media (max-height:520px){.wd-title{padding-top:46px}.wd-title .tc{gap:18px;padding:10px 20px}.wd-title .prev{width:150px;height:165px}.wd-title h1{font-size:44px}.wd-title .sub{margin:6px 0 8px;font-size:14px}}
+@media (max-width:640px){.wd-prow{justify-content:center}.wd-title .how{margin-left:auto;margin-right:auto}.wd-title .prev{width:150px;height:165px}.wd-title .tc{grid-template-columns:1fr;justify-items:center;text-align:center}.wd-sw,.wd-hats{justify-content:center}.wd-title .sub{margin-left:auto;margin-right:auto}.wd-form{grid-template-columns:1fr}}
 `;
 
 const AUD={ctx:null,on:true,v:.22,
@@ -398,7 +399,7 @@ function start(box,api){
     title=document.createElement('div');title.className='wd-over wd-title';
     title.innerHTML=`<button class="wd-btn go wd-srvbtn">Servers and islands</button><div class="wd-srv wp"></div>
       <div class="tc"><canvas class="prev" width="400" height="440"></canvas><div><h1>Survival <span class="wd-tag">Original</span></h1><p class="sub">A huge island shared by everyone on Excalibur. Gather, build a base, raid camps and military bases, then fight through the Fortress to the Ember, beat the Ember Fortress, and slay the Void Dragon.</p>
-      <div class="lab">Colour</div><div class="wd-sw"></div><div class="lab">Hat</div><div class="wd-hats"></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="wd-btn go wd-play">Play</button><span class="where" style="font-size:13px;color:#cfe0d6"></span></div><p class="note" style="color:#ffb3a3;font-size:13px;margin:10px 0 0" hidden></p>
+      <div class="lab">Colour</div><div class="wd-sw"></div><div class="lab">Hat</div><div class="wd-hats"></div><div class="wd-prow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="wd-btn go wd-play">Play</button><span class="where" style="font-size:13px;color:#cfe0d6"></span></div><p class="note" style="color:#ffb3a3;font-size:13px;margin:10px 0 0" hidden></p>
       <div class="how">${touch?'Left stick moves. Hit attacks, gathers and builds. Use opens things and gets in vehicles. Bag opens crafting.':'WASD moves, mouse aims, click to hit or build. E uses things and drives vehicles, Tab opens your bag and crafting, 1 to 6 pick a slot, Enter chats, M opens the map.'}<br>Camps and abandoned bases are easy. Watch towers have snipers. The military base has dozens of soldiers. Once you are inside a fortress for 10 seconds the gates lock until you reach the heart or die. Build with a building plan (R changes the piece) and upgrade with a hammer.</div></div></div>`;
     const sw=title.querySelector('.wd-sw'),hs=title.querySelector('.wd-hats'),pv=title.querySelector('.prev');
     if(note){const n=title.querySelector('.note');n.hidden=false;n.textContent=note}
