@@ -22,7 +22,7 @@ R('magmawood','Magma wood',1000,['log','#7a2e22','#ff7a3c']);R('basalt','Basalt'
 R('ember','Ember ingot',500,['ingot','#ff7a3c']);R('obsidian','Obsidian',1000,['crystal','#3a2550']);R('sulcrystal','Sulfur crystal',500,['crystal','#f6e85a']);
 R('petals','Fire petals',200,['petal','#ff5a3c']);R('soul','Soul shard',100,['crystal','#9be7ff']);R('core','Magma core',20,['orb','#ff4a1c']);
 R('rscale','Rainbow scale',50,['petal','#ff7ad9']);R('gcoin','Gold coin',500,['coin','#f2c230']);R('skey','Secret Key',1,['skey','#1b1b22']);D('tmap','Treasure map','map',1,['tmap','#e9d8a6']);
-R('voidshard','Void shard',500,['crystal','#b388ff']);R('voidstone','End stone',1000,['rocks','#d8d3a8']);R('scale','Dragon scale',50,['petal','#6a3fb0']);R('voidbar','Void ingot',500,['ingot','#8a5cff']);R('ekey','Ember key',5,['key','#ff7a3c']);
+R('voidshard','Void shard',500,['crystal','#b388ff']);R('voidstone','End stone',1000,['rocks','#d8d3a8']);R('scale','Dragon scale',50,['petal','#6a3fb0']);R('voidbar','Void ingot',500,['ingot','#8a5cff']);R('ekey','Ember key',5,['key','#ff7a3c']);D('glitch','\u2593\u0337\u0322\u0356\u2591\u0334\u031b\u0320\u0489\u0336\u0353\u0344\u2592\u0335\u0330\u035d \u2588\u0334\u0327\u0307','res',1,['glitch','#000000']);D('riddles','Book of Riddles','book',1,['book','#4a2d6b']);
 
 const F=(id,n,st,eff,ic)=>D(id,n,'food',st,ic,eff);
 F('berries','Berries',20,{food:8,water:4},['berry','#c2185b']);F('apple','Apple',20,{food:12,water:6},['fruit','#e53935']);
@@ -231,10 +231,11 @@ const MOBS={
   42:{n:'Magma turret',hp:950,r:20,beh:'turret',aggro:720,range:720,proj:'mrocket',pdmg:50,cd:2.6,stat:1,armor:.35,drop:'turret'},
   36:{n:'Rainbow Dragon',hp:60000,r:84,spd:400,dmg:85,beh:'dragon',aggro:3000,proj:'rbreath',pdmg:32,fly:1,ghost:1,armor:.3,drop:'rainbow',boss:1,cry:37,heal:90,orbit:900,big:1},
   37:{n:'Prism crystal',hp:1400,r:20,beh:'crystal',stat:1,drop:'prism'},
+  60:{n:'The Glitch',hp:24000,r:70,spd:260,beh:'glitch',fly:1,ghost:1,armor:0,boss:1,big:1},
   50:{n:'Pirate',hp:1500,r:17,spd:240,dmg:40,beh:'pirate',aggro:950,range:850,proj:'bullet',pdmg:9,cd:.2,armor:.45,drop:'pirate',hum:1},
 };
 const MOBCH={z:10,o:11,S:12,s:13,h:14,T:15,i:20,R:21,G:22,a:23,W:25,e:24,D:30,K:31,E:32,U:33,M:34,V:35,A:40,N:41,I:42,'6':36,'8':37};
-const WALLS='#=wuHFOYq',SOLIDP='nxjkglvtBC9J';
+const WALLS='#=wuHFOYq&',SOLIDP='nxjkglvtBC9J~';
 const TRADES={
   v1:{n:'Tool stall',list:[['scrap',60,'gcoin',1],['shovel',1,'scrap',30],['rum',1,'scrap',12],['bandage',2,'scrap',8],['hatchet',1,'scrap',25],['pick',1,'scrap',25],['mhatchet',1,'scrap',90],['mpick',1,'scrap',110],['rod',1,'scrap',20],['torch',1,'scrap',4],['bench1',1,'scrap',60],['tc',1,'scrap',40]]},
   v2:{n:'Gun stall',list:[['arrow',12,'scrap',10],['pammo',10,'scrap',20],['shells',8,'scrap',24],['rammo',10,'scrap',40],['revolver',1,'scrap',150],['db',1,'scrap',220],['syringe',1,'scrap',20],['medkit',1,'scrap',70],['grenade',2,'scrap',60]]},
@@ -299,6 +300,8 @@ function prefabVoidCity(r){const W=23,g=grid(W,W,'.');for(let i=0;i<W;i++){g[0][
 function prefabSecret(){const W=58,g=grid(W,W,'.'),c=W>>1;for(let i=0;i<W;i++){g[0][i]='q';g[W-1][i]='q';g[i][0]='q';g[i][W-1]='q'}
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,x=Math.round(c+Math.cos(a)*18),y=Math.round(c+Math.sin(a)*18);g[y][x]='9'}
   for(const[x,y]of[[4,4],[W-5,4],[4,W-5],[W-5,W-5],[c-10,3],[c+10,3],[c-10,W-4],[c+10,W-4]])g[y][x]='l';g[c][c]='6';g[W-4][c]='Q';return g.map(a=>a.join(''))}
+function prefabWDoor(){return[",,,,,,,",",,,,,,,",",,,,,,,",",,,~,,,",",,,,,,,",",,,,,,,",",,,,,,,"]}
+function prefabStatic(){const W=60,g=grid(W,W,'.'),c=W>>1;for(let i=0;i<W;i++){g[0][i]='&';g[W-1][i]='&';g[i][0]='&';g[i][W-1]='&'}for(const[x,y]of[[12,12],[W-13,12],[12,W-13],[W-13,W-13]])for(let k=0;k<2;k++)for(let j=0;j<2;j++)g[y+k][x+j]='&';g[c+11][c]='@';return g.map(a=>a.join(''))}
 function prefabGateway(){return[",,,,,",",,,,,",",,Z,,",",,,,,",",,,,,"]}
 function prefabTemple(r){const W=25,g=grid(W,W,'.');for(let i=0;i<W;i++){g[0][i]='O';g[W-1][i]='O';g[i][0]='O';g[i][W-1]='O'}for(let k=11;k<14;k++){g[0][k]='.';g[W-1][k]='.';g[k][0]='.';g[k][W-1]='.'}
   for(let i=6;i<19;i++){g[6][i]='O';g[18][i]='O';g[i][6]='O';g[i][18]='O'}g[6][12]='.';g[18][12]='.';g[12][6]='.';g[12][18]='.';
@@ -328,7 +331,9 @@ const MONS={
   voidmain:{n:'Dragon island',f:prefabVoidMain,dim:2,count:0,tier:5,center:1,lock:1},
   voidcity:{n:'Void city',f:prefabVoidCity,dim:2,count:8,tier:3,force:1,far:.3},
   gateway:{n:'Gateway',f:prefabGateway,dim:2,count:10,tier:1,force:1,far:.24},
-  secret:{n:'The White Room',f:prefabSecret,dim:3,count:0,tier:6,center:1}
+  secret:{n:'The White Room',f:prefabSecret,dim:3,count:0,tier:6,center:1},
+  wdoor:{n:'White door',f:prefabWDoor,dim:0,count:1,single:1,tier:3},
+  static:{n:'The Static',f:prefabStatic,dim:4,count:0,tier:6,center:1}
 };
 const SIZES={small:256,medium:512,large:896,huge:1280};
 
@@ -341,7 +346,7 @@ function World(seed,dim,N){
     let e=fbm(x/sc,y/sc,s)*1.05+.38-d*d*(dim?.85:1.05)-Math.max(0,d-.72)*2.4;
     for(const[ix,iy,ir]of isl){const q=Math.hypot(x-ix,y-iy)/ir;if(q<1.4)e=Math.max(e,.6*(1-q*q/1.96)+fbm(x/8,y/8,s+5)*.12)}
     const m=fbm(x/(sc*.6)+40,y/(sc*.6)+40,s+99),tp=y/N+(fbm(x/(sc*1.4),y/(sc*1.4),s+300)-.5)*.35;let t;
-    if(dim===3){tiles[y*N+x]=0;continue}
+    if(dim>=3){tiles[y*N+x]=0;continue}
     if(dim===2){const q=fbm(x/14,y/14,s+3);t=0;if(d<.07||(d>.24&&d<.96&&q>.6+Math.max(0,.9-d)*.05)){t=5;if(q>.72)t=3;else if(m>.62)t=4;else if(m<.34)t=7;if(d<.07)t=d<.06?5:2}tiles[y*N+x]=t;continue}
     if(e<.3)t=0;else if(e<.36)t=1;else if(e<.42)t=2;
     else if(dim){if(e>.66&&fbm(x/9+7,y/9+7,s+55)>.55)t=3;else if(m>.62)t=4;else if(m<.33)t=7;else if(fbm(x/12,y/12,s+77)>.62)t=6;else t=5;if(e<.5&&fbm(x/7,y/7,s+88)>.7)t=1}
@@ -369,7 +374,7 @@ function World(seed,dim,N){
       props.set(i,ch);if(ch==='C')m.sp.push({c:'K',tx:ox+x,ty:oy+y});if(ch==='9')m.sp.push({c:'8',tx:ox+x,ty:oy+y});if('tPQXZ'.includes(ch))m.sp.push({c:ch,tx:ox+x,ty:oy+y})}
     m.cx=(ox+w/2)*T;m.cy=(oy+h/2)*T;m.lock=!!def.lock;mons.push(m);placed.push({cx:ox+w/2,cy:oy+h/2,w,h,tier:def.tier});return m};
   for(const[type,def]of Object.entries(MONS)){if(def.dim!==dim)continue;
-    const n=def.center||def.single?1:def.one?(N>=1000?2:1):Math.max(def.count?1:0,Math.round(def.count*Math.min(1,(N/[1280,768,1024,64][dim])**2)));
+    const n=def.center||def.single?1:def.one?(N>=1000?2:1):Math.max(def.count?1:0,Math.round(def.count*Math.min(1,(N/[1280,768,1024,64,64][dim])**2)));
     for(let k=0;k<n;k++){const rows=def.f(rng(s+k*31+type.length*977));const h=rows.length,w=rows[0].length;
       if(def.center){stamp(type,def,rows,((N-w)/2)|0,((N-h)/2)|0);continue}
       if(def.fail>400)break;let okk=false;for(let tr=0;tr<1500;tr++){let ox,oy;if(def.near){const a=r()*Math.PI*2,d=N*def.near*(.8+r()*.5);ox=(N/2+Math.cos(a)*d-w/2)|0;oy=(N/2+Math.sin(a)*d-h/2)|0}else{ox=(r()*(N-w))|0;oy=(r()*(N-h))|0}
@@ -403,7 +408,7 @@ function World(seed,dim,N){
     blocks(tx,ty){const i=ty*N+tx,w=walls.get(i);if(w)return!(w==='F'&&W.fortOpen);const p=props.get(i);return!!p&&SOLIDP.includes(p[0])},
     monAt(tx,ty){if(tx<0||ty<0||tx>=N||ty>=N)return null;const m=mask[ty*N+tx];return m&&m<250?mons[m-1]:null},
     safeAt(x,y){const m=W.monAt(Math.floor(x/T),Math.floor(y/T));return!!(m&&m.safe)},
-    spawnPoints(){const out=[];if(dim===3&&mons[0]){const m=mons[0],c=m.x+(m.w>>1);for(let y=m.y+3;y<m.y+6;y++)for(let x=c-3;x<=c+3;x++)out.push([x,y]);return out}if(dim){const p=mons.find(m=>m.type===(dim===2?'voidmain':'portal'));if(dim===2&&p){const q=p.sp.find(s=>s.c==='Q');for(let y=q.ty-3;y<=q.ty+1;y++)for(let x=q.tx-3;x<=q.tx+3;x++)if(!W.blocks(x,y)&&!props.get(y*N+x)&&tiles[y*N+x]>=2)out.push([x,y]);return out}if(p)for(let y=p.y+1;y<p.y+p.h-1;y++)for(let x=p.x+1;x<p.x+p.w-1;x++)if(!W.blocks(x,y)&&!props.get(y*N+x))out.push([x,y]);return out}
+    spawnPoints(){const out=[];if(dim>=3&&mons[0]){const m=mons[0],c=m.x+(m.w>>1);if(dim===4){for(let y=m.y+(m.h>>1)+6;y<m.y+(m.h>>1)+8;y++)for(let x=c-3;x<=c+3;x++)out.push([x,y]);return out}for(let y=m.y+3;y<m.y+6;y++)for(let x=c-3;x<=c+3;x++)out.push([x,y]);return out}if(dim){const p=mons.find(m=>m.type===(dim===2?'voidmain':'portal'));if(dim===2&&p){const q=p.sp.find(s=>s.c==='Q');for(let y=q.ty-3;y<=q.ty+1;y++)for(let x=q.tx-3;x<=q.tx+3;x++)if(!W.blocks(x,y)&&!props.get(y*N+x)&&tiles[y*N+x]>=2)out.push([x,y]);return out}if(p)for(let y=p.y+1;y<p.y+p.h-1;y++)for(let x=p.x+1;x<p.x+p.w-1;x++)if(!W.blocks(x,y)&&!props.get(y*N+x))out.push([x,y]);return out}
       for(let y=2;y<N-2;y++)for(let x=2;x<N-2;x++){const i=y*N+x;if(tiles[i]===2&&!nodes[i]&&!mask[i]&&(tiles[i+1]<2||tiles[i-1]<2||tiles[i+N]<2||tiles[i-N]<2))out.push([x,y])}return out}};
   return W}
 

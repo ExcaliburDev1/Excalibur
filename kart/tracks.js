@@ -29,6 +29,7 @@ function refine(B,x,y,i){const N=B.N;let best=i,bd=1e18;for(let k=-3;k<=3;k++){c
   const p=B.pts[best];const dx=x-p[0],dy=y-p[1];const along=dx*B.tx[best]+dy*B.ty[best];const side=-dx*B.ty[best]+dy*B.tx[best];const s=B.cum?B.cum[best]+Math.max(0,along):0;return{i:best,d:Math.abs(side),side,s}}
 function zone(B,d){const w=B.T.w/2;return d<=w?0:d<=w+14?1:d<=w+96?2:3}
 function itemFor(rank,n){const f=n>1?rank/(n-1):0;const r=Math.random();if(f<.2)return r<.4?'goo':r<.75?'bouncer':r<.9?'bomb':'turbo';if(f<.6)return r<.25?'bouncer':r<.45?'seeker':r<.65?'turbo':r<.8?'goo':r<.9?'bomb':'shield';return r<.3?'turbo3':r<.5?'seeker':r<.7?'shield':r<.85?'turbo':'bouncer'}
-const API={WS,TRACKS,ITEMS,CC,PHYS,build,nearest,zone,itemFor};
+const DOOR=[130,1930];
+const API={WS,TRACKS,ITEMS,CC,PHYS,DOOR,build,nearest,zone,itemFor};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.KTT=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -1553,6 +1553,12 @@ html.xpk-shake body{animation:xpkshake .35s linear infinite}
 .chrew{display:grid;gap:8px;margin:12px 0}
 .chrewr{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-weight:700;font-size:15px}
 .chtitle{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:linear-gradient(90deg,#F5B70033,#E5484D33);border:1px solid rgba(245,183,0,.5);color:var(--gold,#F5B700);font:700 12px var(--ui);vertical-align:middle}
+.chtitle.vt{background:linear-gradient(100deg,#000 0%,#2a0d4a 35%,#05010a 55%,#3b1366 75%,#000 100%);background-size:260% 100%;border-color:#5b2a9a;color:#e6d2ff;text-shadow:0 0 6px rgba(170,110,255,.7);animation:vtg 3.2s linear infinite}
+@keyframes vtg{0%{background-position:0% 50%}100%{background-position:260% 50%}}
+.ntc.boss{border-left-color:#8a4dff;background:linear-gradient(90deg,rgba(8,6,12,.98),rgba(34,12,58,.97))}
+.xglfx{position:fixed;inset:0;z-index:99999;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.9) 0 2px,rgba(0,0,0,.95) 2px 5px);mix-blend-mode:difference;animation:xgl .6s steps(6) forwards}
+@keyframes xgl{0%{opacity:1;transform:translateX(-12px)}30%{transform:translateX(9px) skewX(8deg)}60%{opacity:.8;transform:translateX(-5px)}100%{opacity:0;transform:none}}
+@media (prefers-reduced-motion:reduce){.chtitle.vt{animation:none}.xglfx{animation-duration:.01s}}
 .lbm{max-width:460px}
 .lblist{display:grid;gap:6px;margin:10px 0;max-height:52vh;overflow:auto}
 .lbrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
@@ -1676,6 +1682,7 @@ body.xmaint-on{overflow:hidden}
 
 <script>
 const GAMES=[
+  {id:'plaza',name:'The Plaza',builtin:'plaza',cat:'Original',orig:true,hue:200,thumb:'plaza/cover.png',tags:['multiplayer','social'],nw:true,desc:'An Excalibur Original. A chill town square to hang out in. Walk around, chat, trade titles, coins and cosmetics with other players, challenge someone to a coin flip or try your luck at the wheel.'},
   {id:'kart',name:'ExcaliburKart',builtin:'kart',cat:'Original',orig:true,hue:10,thumb:'kart/cover.png?v=2',tags:['multiplayer','racing'],nw:true,desc:'An Excalibur Original. Kart racing with a camera right behind you. Drift for mini-turbos, grab item boxes and race friends or bots on four tracks.'},
   {id:'dg',name:'Draw & Guess',builtin:'dg',cat:'Original',orig:true,hue:280,thumb:'dg/cover.png?v=2',tags:['multiplayer','party'],nw:true,desc:'An Excalibur Original. One player draws a secret word while everyone else races to guess it in chat. Quick play with anyone, or make a private room with your own words.'},
   {id:'td',name:'Tower Defense',builtin:'td',cat:'Original',orig:true,hue:45,thumb:'td/cover.png?v=2',tags:['multiplayer','strategy'],nw:true,desc:'An Excalibur Original. Build and upgrade towers to hold back 30 waves of monsters and bosses. Play solo, team up with up to 4 friends, or go 1v1 and send enemies at your rival.'},
@@ -1982,6 +1989,7 @@ function ic(n,cls){const P=ICONS[n]||ICONS.info;let body='',fill=false;
 function ibtn(icon,text,cls,fn){const b=el('button','btn'+(cls?' '+cls:''));b.innerHTML=ic(icon)+(text?'<span></span>':'');if(text)b.querySelector('span').textContent=text;else b.setAttribute('aria-label',icon);if(fn)b.onclick=fn;return b}
 
 const XFACTS={
+  plaza:[['star','Excalibur Original'],['users','Hang out, trade and gamble with real players']],
   kart:[['star','Excalibur Original'],['users','Online races, bots and time trials']],
   dg:[['star','Excalibur Original'],['users','Public rooms and private codes']],
   td:[['star','Excalibur Original'],['users','Solo, co-op and 1v1 versus']],
@@ -2549,9 +2557,10 @@ function openGame(g){
   }
   else if(g.builtin==='event')w.stop=eventGame(box,w,EVJ&&EVJ.code);
   else if(g.builtin==='wild')w.stop=wildGame(box,w);
-  else if(g.builtin==='kart')w.stop=extGame(box,w,{dir:'kart',files:['tracks.js','client.js'],glob:'KTG',name:'ExcaliburKart',v:1});
-  else if(g.builtin==='dg')w.stop=extGame(box,w,{dir:'dg',files:['client.js'],glob:'DGG',name:'Draw & Guess',v:2});
-  else if(g.builtin==='td')w.stop=extGame(box,w,{dir:'td',files:['sim.js','client.js'],glob:'TDG',name:'Tower Defense',v:2});
+  else if(g.builtin==='kart')w.stop=extGame(box,w,{dir:'kart',files:['tracks.js','client.js'],glob:'KTG',name:'ExcaliburKart',v:2});
+  else if(g.builtin==='dg')w.stop=extGame(box,w,{dir:'dg',files:['client.js'],glob:'DGG',name:'Draw & Guess',v:3});
+  else if(g.builtin==='td')w.stop=extGame(box,w,{dir:'td',files:['sim.js','client.js'],glob:'TDG',name:'Tower Defense',v:3});
+  else if(g.builtin==='plaza')w.stop=extGame(box,w,{dir:'plaza',files:['client.js'],glob:'PZG',name:'The Plaza',v:1});
   else if(g.builtin==='casino')w.stop=casinoGame(box,w);
   else if(g.builtin==='chess')w.stop=chessGame(box,w);
   w.timer=setInterval(()=>{if(!document.hidden&&!w.el.classList.contains('min')){REW.bump('time',.5);ECON.earn('play',2).then(n=>{if(n)toast('+'+n+' coins for playing '+g.name)})}},30000);
@@ -3183,17 +3192,22 @@ function arenaGame(){return()=>{}}
 function parkourGame(){return()=>{}}
 function casinoGame(){return()=>{}}
 function wildGame(box,w){w.el.classList.add('playing');REW.bump('play');let stop=null,dead=false;
-  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=5';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+  const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-wd="'+src+'"]'))return ok();const s=document.createElement('script');s.src='/wild/'+src+'?v=6';s.dataset.wd=src;s.onload=ok;s.onerror=no;document.head.append(s)});
   box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading Survival…</div>';
   load('gen.js').then(()=>load('art.js')).then(()=>load('client.js')).then(()=>{if(dead)return;box.innerHTML='';stop=WILD.start(box,{send:o=>NET.sendRaw(o),online:()=>NET.online()})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">Survival could not load. Check your connection and reopen it.</div>'});
   return()=>{dead=true;if(stop)stop()}}
 function extGame(box,w,o){w.el.classList.add('playing');box.classList.add('xfull');REW.bump('play');let stop=null,dead=false;
   const load=src=>new Promise((ok,no)=>{const key=o.dir+'/'+src;if(document.querySelector('script[data-xg="'+key+'"]'))return ok();const s=document.createElement('script');s.src='/'+o.dir+'/'+src+'?v='+o.v;s.dataset.xg=key;s.onload=ok;s.onerror=no;document.head.append(s)});
   box.innerHTML='<div class="note" style="padding:30px;text-align:center">Loading '+o.name+'…</div>';
-  o.files.reduce((p,f)=>p.then(()=>load(f)),Promise.resolve()).then(()=>{if(dead)return;box.innerHTML='';stop=window[o.glob].start(box,{send:x=>NET.sendRaw(x),online:()=>NET.online(),me:()=>ACC&&ACC.me?ACC.me():null})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">'+o.name+' could not load. Check your connection and reopen it.</div>'});
+  o.files.reduce((p,f)=>p.then(()=>load(f)),Promise.resolve()).then(()=>{if(dead)return;box.innerHTML='';stop=window[o.glob].start(box,{send:x=>NET.sendRaw(x),online:()=>NET.online(),me:()=>ACC&&ACC.me?ACC.me():null,glitch:()=>xGlitch(),name:()=>ACC.name||'',info:()=>ACC.info||null,coins:()=>coins,toast:t=>toast(t)})}).catch(()=>{box.innerHTML='<div class="note" style="padding:30px;text-align:center">'+o.name+' could not load. Check your connection and reopen it.</div>'});
   return()=>{dead=true;if(stop)stop()}}
 function chessGame(){return()=>{}}
 
+const GLCH='\u2591\u2592\u2593\u2588\u2580\u2584\u25a0\u25a1\u25ca\u25cc\u0416\u046a\u0489\u04e8\u03a8\u03be\u00a7\u00b6\u2020\u2021\u2307\u2318\u2394\u2622\u29eb\ufffd';
+function xGarble(n){let o='';for(let i=0;i<n;i++){o+=GLCH[Math.floor(Math.random()*GLCH.length)];for(let j=Math.floor(Math.random()*3);j>0;j--)o+=String.fromCharCode(0x300+Math.floor(Math.random()*0x6f))}return o}
+function xGlitch(){[...WM.wins].forEach(closeWin);try{showTitle()}catch(e){}try{go('home')}catch(e){}const f=el('div','xglfx');document.body.append(f);setTimeout(()=>f.remove(),650);
+  setTimeout(()=>{const e=$('#toast');e.textContent='Something glitched ('+xGarble(14+Math.floor(Math.random()*10))+'). The game keeps running; if it stays broken, press Exit and open it again.';e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),6500)},600)}
+function xBossJoin(){const w=WM.wins.find(x=>x.g&&x.g.builtin==='wild');if(w){NET.sendRaw({t:'wd.bjoin'});return}window.__wdBoss=1;const g=GAMES.find(x=>x.id==='wild');if(g)openGame(g)}
 let frameErrT=0;
 function frameErr(e){
   console.error('frame error',e);const n=performance.now();
@@ -3347,7 +3361,7 @@ const NET=(()=>{
       if(m.t==='welcome'){id=m.id;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
       if(m.t.startsWith('wd.')){try{if(window.WILD)WILD.rx(m)}catch(err){console.error('survival',err)}return}
-      if(/^(td|dg|kt)\./.test(m.t)){const gl={td:'TDG',dg:'DGG',kt:'KTG'}[m.t.slice(0,2)];try{if(window[gl])window[gl].rx(m)}catch(err){console.error(gl,err)}return}
+      if(/^(td|dg|kt|pz)\./.test(m.t)){const gl={td:'TDG',dg:'DGG',kt:'KTG',pz:'PZG'}[m.t.slice(0,2)];try{if(window[gl])window[gl].rx(m)}catch(err){console.error(gl,err)}return}
       if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|ai)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};
@@ -5757,12 +5771,13 @@ function thumbOf(v){return new Promise(res=>{const grab=()=>{try{const c=documen
   if(v.readyState>=2&&v.currentTime>0.2)return grab();v.muted=true;const done=()=>{v.pause();grab()};const tm=setTimeout(done,1500);v.ontimeupdate=()=>{if(v.currentTime>0.4){clearTimeout(tm);v.ontimeupdate=null;done()}};v.play().catch(()=>{clearTimeout(tm);grab()})})}
 
 const NT={box:null};
-NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}const d=el('div','ntc');const ico={live:'🔴',video:'🎬',sched:'📅',like:'👍',comment:'💬',sub:'⭐',mod:'🛡️',pass:'⭐',gift:'🎁',owner:'👑',ctl:'🎮',ping:'@',ann:'📣',dm:'✉️',call:'📞',thread:'🧵'}[m.kind]||'🔔';
+NT.show=m=>{if(!NT.box){NT.box=el('div','ntbox');document.body.append(NT.box)}const d=el('div','ntc');const ico={live:'🔴',video:'🎬',sched:'📅',like:'👍',comment:'💬',sub:'⭐',mod:'🛡️',pass:'⭐',gift:'🎁',owner:'👑',ctl:'🎮',ping:'@',ann:'📣',dm:'✉️',call:'📞',thread:'🧵',boss:'👾'}[m.kind]||'🔔';
   d.append(el('span','ni',ico));const t=el('div','grow');t.textContent=m.text;d.append(t);
-  const act=m.sv?['Open',()=>{DSC.cur=m.sv;DSC.sel[m.sv]=m.ch;DSC.save();go('friends')}]:m.dm?['Open',()=>{DSC.cur='home';DSC.home='dm:'+m.dm.toLowerCase();DSC.save();go('friends')}]:m.code?['Watch',()=>PLAY.join(m.code)]:m.vid?['Open',()=>WATCH.video(m.vid)]:m.ch?['Open',()=>WATCH.channel(m.ch)]:null;
+  const act=m.boss&&/join\?$/.test(m.text||'')?['Join',()=>xBossJoin()]:m.sv?['Open',()=>{DSC.cur=m.sv;DSC.sel[m.sv]=m.ch;DSC.save();go('friends')}]:m.dm?['Open',()=>{DSC.cur='home';DSC.home='dm:'+m.dm.toLowerCase();DSC.save();go('friends')}]:m.code?['Watch',()=>PLAY.join(m.code)]:m.vid?['Open',()=>WATCH.video(m.vid)]:m.ch?['Open',()=>WATCH.channel(m.ch)]:null;
   if(m.kind==='dm'&&DSC.cur==='home'&&DSC.home==='dm:'+String(m.dm||'').toLowerCase()&&document.visibilityState==='visible')return;
   if(act){const b=el('button','btn gold',act[0]);b.onclick=()=>{d.remove();act[1]()};d.append(b)}const x=el('button','nx','✕');x.setAttribute('aria-label','Dismiss');x.onclick=()=>d.remove();d.append(x);
-  NT.box.prepend(d);while(NT.box.children.length>4)NT.box.lastChild.remove();try{AUD.ui2('prompt')}catch(e){}setTimeout(()=>d.remove(),m.kind==='owner'?20000:9000)};
+  if(m.kind==='boss')d.classList.add('boss');NT.box.prepend(d);while(NT.box.children.length>4)NT.box.lastChild.remove();try{AUD.ui2('prompt')}catch(e){}setTimeout(()=>d.remove(),m.kind==='owner'?20000:m.kind==='boss'?45000:9000)};
+function ttlEl(t,lead){return el('span','chtitle'+(t==='Void Leader'||t==='Voided'?' vt':''),(lead||'')+t)}
 
 const SITE={lim:{v:500*1048576,s:150*1048576},theme:'none',banner:null,pick:null,rain:null,fx:null,parts:[],raf:0,ccu:{n:0,c:0},maint:false,maintMsg:''};
 SITE.setCCU=o=>{if(!o)return;SITE.ccu={n:o.n|0,c:o.c|0};const show=Math.max(o.c|0,o.n|0);document.querySelectorAll('.xccu-n').forEach(e=>e.textContent=nfmt(show));const w=$('#xccu');if(w)w.title=(o.n|0)+' signed in · '+(o.c|0)+' online now';};
@@ -5833,7 +5848,7 @@ function xAdminMedia(body,box,btn){const p=box('Videos and Shorts');body.append(
   p.append(btn('Refresh','alt',load));load()}
 
 function xAccountExtra(v){if(!ACC.name)return;const p=el('div','panel acch');p.style.cssText='max-width:720px;margin:0 0 16px';const row=el('div','acrow');const a=avEl(ACC.name);a.classList.add('big');row.append(a);
-  const t=el('div','grow');const b=el('h2','');b.textContent=ACC.name;if(ACC.info&&ACC.info.title)b.append(el('span','chtitle',' '+ACC.info.title));t.append(b,el('p','note','Your channel is your profile: icon, banner, description, videos, Shorts and your channel pass.'));
+  const t=el('div','grow');const b=el('h2','');b.textContent=ACC.name;if(ACC.info&&ACC.info.title)b.append(ttlEl(ACC.info.title,' '));t.append(b,el('p','note','Your channel is your profile: icon, banner, description, videos, Shorts and your channel pass.'));
   const bt=el('div','row');const c1=el('button','btn gold','Customize channel');c1.onclick=async()=>{const r=await XMOD.req({t:'ch.get',name:ACC.name});if(r.ok)customize(r.ch,()=>{xMe();go('account')})};
   const c2=el('button','btn alt','View my channel');c2.onclick=()=>WATCH.channel(ACC.name);const c3=el('button','btn alt','＋ Create');c3.onclick=()=>POST.open();const c4=el('button','btn alt','🏷 Titles');c4.onclick=()=>titlesModal();bt.append(c1,c2,c3,c4);t.append(bt);row.append(t);p.append(row);v.prepend(p);
   XMOD.req({t:'ch.get',name:ACC.name}).then(r=>{if(r.ok&&p.isConnected)t.querySelector('.note').textContent=nfmt(r.ch.subs)+' subscribers · '+r.ch.nv+' videos · '+r.ch.ns+' Shorts · '+nfmt(r.ch.likes)+' likes'})}
@@ -6255,7 +6270,7 @@ function leaderboardModal(){modal(async(b,close)=>{b.classList.add('lbm');b.appe
   const list=el('div','lblist');const meRow=el('p','note');b.append(list,meRow);
   const r=await XMOD.req({t:'lb.get'});if(!r.ok){list.append(el('p','note',r.err||'Could not load.'));return}
   const paint=arr=>{list.innerHTML='';if(!arr||!arr.length){list.append(el('p','note','Nobody here yet.'));return}
-    arr.forEach(u=>{const d=el('div','lbrow'+(u.me?' me':''));const rk=el('span','lbr','#'+u.r);const a=avEl(u.name);const nm=el('div','grow');const nb=el('b','',u.name);if(u.staff)nb.append(el('span','rl',' '+String(u.staff).toUpperCase()));if(u.title)nm.append(nb,el('span','chtitle',u.title));else nm.append(nb);const co=el('span','lbc',nfmt(u.coins));d.append(rk,a,nm,co);list.append(d)})};
+    arr.forEach(u=>{const d=el('div','lbrow'+(u.me?' me':''));const rk=el('span','lbr','#'+u.r);const a=avEl(u.name);const nm=el('div','grow');const nb=el('b','',u.name);if(u.staff)nb.append(el('span','rl',' '+String(u.staff).toUpperCase()));if(u.title)nm.append(nb,ttlEl(u.title));else nm.append(nb);const co=el('span','lbc',nfmt(u.coins));d.append(rk,a,nm,co);list.append(d)})};
   paint(r.global);if(r.me)meRow.textContent='You are #'+r.me.r+' of '+nfmt(r.me.of)+' with '+nfmt(r.me.coins)+' coins.';
   gTab.onclick=()=>{gTab.className='btn gold';fTab.className='btn alt';paint(r.global);meRow.style.display=''};
   fTab.onclick=()=>{fTab.className='btn gold';gTab.className='btn alt';paint(r.friends);meRow.style.display='none'};
@@ -6273,7 +6288,7 @@ function titlesModal(){modal((b,close)=>{b.classList.add('titm');b.append(el('h2
   const info=ACC.info||{},titles=info.titles||[],cur=info.title||'';
   b.append(el('p','note','Earn titles from daily chests. Pick one to show next to your name.'));
   const list=el('div','titlist');b.append(list);
-  const mkrow=(tv,label)=>{const d=el('div','titrow'+(tv===cur?' on':''));d.append(el('b','',label||'None'));const bb=el('button','btn '+(tv===cur?'gold':'alt'),tv===cur?'Wearing':'Wear');
+  const mkrow=(tv,label)=>{const d=el('div','titrow'+(tv===cur?' on':''));d.append(tv?ttlEl(label):el('b','',label||'None'));const bb=el('button','btn '+(tv===cur?'gold':'alt'),tv===cur?'Wearing':'Wear');
     bb.onclick=async()=>{const r=await XMOD.req({t:'lb.title',title:tv});if(r.ok){if(ACC.info)ACC.info.title=r.title;toast(tv?('Now wearing "'+tv+'"'):'Title removed');close();titlesModal()}else toast(r.err)};d.append(bb);return d};
   list.append(mkrow('','No title'));
   if(!titles.length)list.append(el('p','note','No titles yet. Open daily chests to earn some!'));

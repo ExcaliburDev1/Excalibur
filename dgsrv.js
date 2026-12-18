@@ -3,6 +3,9 @@ const EASY='apple,banana,cat,dog,house,tree,sun,moon,star,car,boat,fish,bird,flo
 const HARD='shadow,echo,gravity,invisible,electricity,friendship,birthday party,traffic jam,haunted house,time machine,black hole,solar system,photosynthesis,earthquake,avalanche,waterfall,hot air balloon,roller coaster,treehouse,scarecrow,blacksmith,lumberjack,detective,referee,magician,juggler,acrobat,firefighter,mermaid,centaur,minotaur,phoenix,werewolf,yeti,kraken,hieroglyphics,quicksand,mirage,oasis,stalactite,constellation,eclipse,meteor shower,northern lights,thunderstorm,hurricane,tsunami,glacier,canyon,swamp,coral reef,deep sea,space station,satellite,laser,hologram,virtual reality,password,wifi,cloud storage,selfie,emoji,meme,podcast,vlog,karaoke,sleepwalking,daydream,nightmare,hiccup,sneeze,yawn,tickle,high five,thumbs up,piggyback,hide and seek,tug of war,musical chairs,limbo,cartwheel,somersault,handstand,trampoline,bungee jump,skydiving,parachute,zipline,scuba diving,snorkel,fishing rod,lasso,boomerang,catapult,trebuchet,drawbridge,moat,dungeon,throne,crystal ball,potion,spell book,wand,cauldron,broomstick,jack-o-lantern,fortune cookie,sushi,spaghetti,pancakes,waffle,smoothie,milkshake,birthday cake,wedding cake,gingerbread house,chocolate fountain,cotton candy,bubble gum,toaster,blender,vacuum,washing machine,elevator,escalator,revolving door,vending machine,parking meter,mailbox,fire hydrant,manhole,skyscraper,statue of liberty,eiffel tower,great wall,colosseum,stonehenge';
 module.exports=function(X){
   const clean=X.clean||((s,n)=>String(s||'').slice(0,n)),BAD=X.BAD||[];
+  const GCH='\u2591\u2592\u2593\u2588\u2580\u2584\u258c\u2590\u25a0\u25a1\u25ca\u25cc\u0416\u046a\u0489\u04e8\u03a8\u03be\u00a7\u00b6\u2020\u2021\u2307\u2318\u2394\u23e3\u2622\u2623\u29eb\u2a73\ufffd';
+  const garble=n=>{let o='';for(let i=0;i<n;i++){o+=GCH[Math.floor(Math.random()*GCH.length)];for(let j=Math.floor(Math.random()*3);j>0;j--)o+=String.fromCharCode(0x300+Math.floor(Math.random()*0x6f))}return o};
+  function glitchRoom(c){leave(c);const R={code:code(),pub:false,gl:true,host:c.id,players:[],set:{rounds:1,time:80,max:1,diff:'mixed',custom:[],only:false},state:'choose',round:1,order:[c.id],ti:1,drawer:c.id,word:'',choices:[garble(7),garble(9),garble(8)],ends:now()+15000,shown:new Set(),ops:[],podium:null,autoAt:0,used:new Set(),turnStart:0,firstAt:0};rooms.set(R.code,R);R.players.push({c,name:nameOf(c),score:0,guessed:false,lastMsg:0});byConn.set(c,R);push(R);send(c,{t:'dg.chat',text:garble(14),kind:'sys'})}
   const words=d=>{const e=[...new Set(EASY.split(','))],h=[...new Set(HARD.split(','))];return d==='easy'?e:d==='hard'?h:e.concat(h)};
   const rooms=new Map(),byConn=new Map();const now=()=>Date.now();
   const code=()=>{let c;do{c=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}while(rooms.has(c));return c};
@@ -15,7 +18,7 @@ module.exports=function(X){
   function hintOf(R){return R.word.split('').map((ch,i)=>ch===' '||ch==='-'?ch:R.shown.has(i)?ch:'_').join('')}
   function stateFor(R,p){const o={t:'dg.state',code:R.code,state:R.state,round:R.round,rounds:R.set.rounds,drawer:R.drawer,left:Math.max(0,Math.ceil((R.ends-now())/1000)),total:R.state==='draw'?R.set.time:R.state==='choose'?12:0,players:plist(R),host:R.host,me:p.c.id,pub:R.pub,set:R.set,auto:R.autoAt?Math.max(0,Math.ceil((R.autoAt-now())/1000)):0};
     if(R.state==='draw'||R.state==='reveal'){o.hint=R.state==='reveal'||p.c.id===R.drawer||p.guessed?R.word:hintOf(R);o.len=R.word.length}
-    if(R.state==='choose'&&p.c.id===R.drawer)o.choices=R.choices;if(R.state==='reveal')o.word=R.word;if(R.state==='end')o.podium=R.podium;return o}
+    if(R.state==='choose'&&p.c.id===R.drawer)o.choices=R.choices;if(R.gl)o.gl=1;if(R.state==='reveal')o.word=R.word;if(R.state==='end')o.podium=R.podium;return o}
   function push(R){for(const p of R.players)send(p.c,stateFor(R,p))}
   function sys(R,text,kind){bcast(R,{t:'dg.chat',text,kind:kind||'sys'})}
   function create(c,pub){leave(c);const R={code:code(),pub:!!pub,host:c.id,players:[],set:{rounds:3,time:80,max:pub?10:12,diff:'mixed',custom:[],only:false},state:'lobby',round:0,order:[],ti:0,drawer:null,word:'',choices:[],ends:0,shown:new Set(),ops:[],podium:null,autoAt:0,used:new Set(),turnStart:0,firstAt:0};rooms.set(R.code,R);join(c,R);return R}
@@ -30,7 +33,7 @@ module.exports=function(X){
   function nextTurn(R){while(true){if(R.ti>=R.order.length){R.round++;if(R.round>R.set.rounds)return endGame(R);R.order=R.players.map(p=>p.c.id);R.ti=0}const id=R.order[R.ti++];if(R.players.some(p=>p.c.id===id)){R.drawer=id;break}}
     for(const p of R.players)p.guessed=false;let pl=pool(R);if(pl.length<3){R.used=new Set();pl=pool(R)}const ch=[];while(ch.length<3&&pl.length){const w=pl.splice(Math.floor(Math.random()*pl.length),1)[0];ch.push(w)}
     R.choices=ch;R.word='';R.state='choose';R.ends=now()+12000;R.ops=[];R.shown=new Set();bcast(R,{t:'dg.ops',ops:[]});push(R)}
-  function pick(R,i){if(R.state!=='choose')return;R.word=R.choices[i]||R.choices[0];R.used.add(R.word);R.state='draw';R.ends=now()+R.set.time*1000;R.turnStart=now();R.firstAt=0;R.got=0;push(R);const d=R.players.find(p=>p.c.id===R.drawer);sys(R,(d?d.name:'Someone')+' is drawing now!')}
+  function pick(R,i){if(R.state!=='choose')return;if(R.gl){const c=R.players[0]&&R.players[0].c;if(!c)return;if(i===2){if(X.gl)X.gl.set(c,2);byConn.delete(c);rooms.delete(R.code);send(c,{t:'dg.glitch'});return}R.choices=[garble(7),garble(9),garble(8)];R.ends=now()+15000;send(c,{t:'dg.chat',text:garble(10+Math.floor(Math.random()*8)),kind:'sys'});push(R);return}R.word=R.choices[i]||R.choices[0];R.used.add(R.word);R.state='draw';R.ends=now()+R.set.time*1000;R.turnStart=now();R.firstAt=0;R.got=0;push(R);const d=R.players.find(p=>p.c.id===R.drawer);sys(R,(d?d.name:'Someone')+' is drawing now!')}
   function checkAll(R){if(R.state!=='draw')return;const g=R.players.filter(p=>p.c.id!==R.drawer);if(g.length&&g.every(p=>p.guessed))endTurn(R,'Everyone guessed it!')}
   function endTurn(R,why){if(R.state!=='draw'&&R.state!=='choose')return;const d=R.players.find(p=>p.c.id===R.drawer);if(d&&R.state==='draw'){const n=R.players.filter(p=>p.guessed).length;if(n){d.score+=60*n+(n===R.players.length-1?40:0)}}
     if(!R.word)R.word=R.choices[0]||'';R.state='reveal';R.ends=now()+5000;sys(R,(why?why+' ':'')+'The word was: '+R.word,'reveal');push(R)}
@@ -54,14 +57,14 @@ module.exports=function(X){
   function tick(){const t=now();for(const R of rooms.values()){
       if(R.state==='lobby'&&R.autoAt&&t>=R.autoAt){R.autoAt=0;if(R.players.length>=2)start(R)}
       else if(R.state==='lobby'&&R.autoAt){if(t-(R.lp||0)>=1000){R.lp=t;push(R)}}
-      else if(R.state==='choose'&&t>=R.ends)pick(R,Math.floor(Math.random()*R.choices.length));
+      else if(R.state==='choose'&&t>=R.ends)pick(R,R.gl?0:Math.floor(Math.random()*R.choices.length));
       else if(R.state==='draw'){const total=R.set.time*1000,el=t-R.turnStart;const letters=R.word.replace(/[ -]/g,'').length;const want=letters<=3?0:el>total*.75?2:el>total*.5?1:0;
         if(R.shown.size<want){const hid=[...R.word].map((ch,i)=>i).filter(i=>R.word[i]!==' '&&R.word[i]!=='-'&&!R.shown.has(i));if(hid.length>1){R.shown.add(hid[Math.floor(Math.random()*hid.length)]);push(R)}}
         if(t>=R.ends)endTurn(R,'Time is up!')}
       else if(R.state==='reveal'&&t>=R.ends)nextTurn(R);
       else if(R.state==='end'&&t>=R.ends){R.state='lobby';R.autoAt=R.pub&&R.players.length>=2?t+20000:0;push(R)}}}
   function msg(c,m){switch(m.t){
-      case'dg.quick':{const R=[...rooms.values()].filter(r=>r.pub&&r.players.length<r.set.max&&!r.players.some(p=>p.c===c)).sort((a,b)=>b.players.length-a.players.length)[0];if(R)join(c,R);else create(c,true);return}
+      case'dg.quick':{if(X.gl&&X.gl.get(c)===1)return void glitchRoom(c);const R=[...rooms.values()].filter(r=>r.pub&&r.players.length<r.set.max&&!r.players.some(p=>p.c===c)).sort((a,b)=>b.players.length-a.players.length)[0];if(R)join(c,R);else create(c,true);return}
       case'dg.create':return void create(c,false);
       case'dg.join':return join(c,rooms.get(String(m.code||'').toUpperCase().trim()));
       case'dg.leave':leave(c);return send(c,{t:'dg.left'});

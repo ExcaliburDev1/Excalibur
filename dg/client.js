@@ -3,7 +3,8 @@
 const LW=1000,LH=750;
 const COLORS=['#000000','#5b5f6b','#9aa1a8','#ffffff','#e53935','#ff7a90','#ff8a3d','#f2b134','#ffe066','#7ac74f','#2e9e5b','#26c6da','#4f8fd9','#3949ab','#8e5bd6','#c56bff','#8d5a3b','#f2c9a0'];
 const SIZES=[4,9,18,34];
-const CSS=`.dgg{position:absolute;inset:0;background:#1a1730;color:#f1eefc;font:14px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+const CSS=`.dgg.gl{animation:dgj .18s steps(2) infinite;filter:grayscale(1) contrast(1.4)}.dgg.gl .btn{font-family:monospace;letter-spacing:2px}.dgg.glx{filter:invert(1) contrast(3)}@keyframes dgj{0%{transform:translate(0,0)}50%{transform:translate(-3px,2px)}100%{transform:translate(2px,-1px)}}@media (prefers-reduced-motion:reduce){.dgg.gl{animation:none}}
+.dgg{position:absolute;inset:0;background:#1a1730;color:#f1eefc;font:14px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
 .dgg *{box-sizing:border-box}.dgg button{font:inherit;cursor:pointer}
 .dgg .scr{position:absolute;inset:0;overflow:auto;display:none}.dgg .scr.on{display:block}
 .dgg .menu{max-width:620px;margin:0 auto;padding:40px 18px;text-align:center}
@@ -107,7 +108,8 @@ function syncTools(){for(const b of root.querySelectorAll('.sw'))b.classList.tog
 function line(o){const L=$('.log');const d=el('div','k-'+(o.kind||'chat'));if(o.n&&o.kind!=='good'){d.append(el('b','',o.n+': '),document.createTextNode(o.text))}else d.textContent=o.text;L.append(d);while(L.children.length>120)L.firstChild.remove();L.scrollTop=L.scrollHeight}
 function rx(m){if(!root)return;const t=m.t;
   if(t==='dg.err'){toast(m.text);return}if(t==='dg.left')return;
-  if(t==='dg.state'){const prev=S;S=m;S.endAt=Date.now()+m.left*1000;
+  if(t==='dg.glitch'){root.classList.add('glx');setTimeout(()=>{if(api.glitch)api.glitch()},350);return}
+  if(t==='dg.state'){const prev=S;S=m;S.endAt=Date.now()+m.left*1000;root.classList.toggle('gl',!!m.gl);
     if(m.state==='lobby'){paintLobby();return}
     if(!prev||prev.state==='lobby'||!$('.game').classList.contains('on')){show('game');setTimeout(fitCanvas,0)}
     if(prev&&prev.drawer!==m.drawer&&m.state==='choose'){replay([]);snd('turn')}

@@ -4,24 +4,25 @@ const {TRACKS,CC,PHYS}=K;
 const COLORS=['#e53935','#4f8fd9','#7ac74f','#f2b134','#c56bff','#ff8a3d','#26c6da','#ff7a90'];
 const BOTN=['Zippy','Turbo Tom','Maple','Bolt','Nova','Pickles','Rocket','Biscuit','Sprocket','Juniper','Comet','Waffles'];
 module.exports=function(X){
-  const clean=X.clean||((s,n)=>String(s||'').slice(0,n));
+  const clean=X.clean||((s,n)=>String(s||'').slice(0,n));const DOOR=K.DOOR;
+  const secret=R=>R.solo&&R.track===2&&R.laps===1&&R.cc===150&&R.diff==='hard'&&R.bots&&!R.sp;
   const rooms=new Map(),byConn=new Map();const now=()=>Date.now();let iid=1;
   const code=()=>{let c;do{c=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}while(rooms.has(c));return c};
   const nameOf=c=>c.acct?c.acct.name:'Guest-'+String(c.id).slice(-4);const send=(c,o)=>{try{c.send(o)}catch(e){}};
   function bcast(R,o){for(const p of R.players)send(p.c,o)}
   function roomMsg(R,p){return{t:'kt.room',code:R.code,pub:R.pub,solo:R.solo,host:R.host,me:p.c.id,track:R.track,laps:R.laps,cc:R.cc,bots:R.bots,diff:R.diff,state:R.state,players:R.players.map(q=>({n:q.name,id:q.c.id,col:q.col})),auto:R.autoAt?Math.max(0,Math.ceil((R.autoAt-now())/1000)):0}}
   function pushRoom(R){for(const p of R.players)send(p.c,roomMsg(R,p))}
-  function create(c,o){leave(c);const R={code:code(),pub:!!o.pub,solo:!!o.solo,host:c.id,track:Math.max(0,Math.min(TRACKS.length-1,o.track|0)),laps:Math.max(1,Math.min(5,o.laps|0||3)),cc:CC[o.cc]?+o.cc:100,bots:o.bots!==false,diff:['easy','normal','hard'].includes(o.diff)?o.diff:'normal',players:[],state:'lobby',karts:[],items:[],boxT:[],autoAt:0,t0:0,firstFin:0,results:[]};
+  function create(c,o){leave(c);const R={code:code(),pub:!!o.pub,solo:!!o.solo,host:c.id,track:Math.max(0,Math.min(TRACKS.length-1,o.track|0)),laps:Math.max(1,Math.min(5,o.laps|0||3)),cc:CC[o.cc]?+o.cc:100,bots:o.bots!==false,diff:['easy','normal','hard'].includes(o.diff)?o.diff:'normal',sp:typeof o.sp==='function'?o.sp:null,players:[],state:'lobby',karts:[],items:[],boxT:[],autoAt:0,t0:0,firstFin:0,results:[]};
     rooms.set(R.code,R);join(c,R);if(R.solo)start(R);return R}
   function join(c,R){if(!R)return send(c,{t:'kt.err',text:'That room does not exist anymore.'});if(R.players.some(p=>p.c===c))return pushRoom(R);if(R.state!=='lobby')return send(c,{t:'kt.err',text:'That race already started.'});if(R.players.length>=8)return send(c,{t:'kt.err',text:'That room is full.'});leave(c);
     const used=new Set(R.players.map(p=>p.col));const col=COLORS.find(x=>!used.has(x))||COLORS[0];R.players.push({c,name:nameOf(c),col});byConn.set(c,R);if(R.pub&&!R.autoAt)R.autoAt=now()+(R.players.length>=2?10000:15000);pushRoom(R)}
-  function leave(c){const R=byConn.get(c);if(!R)return;byConn.delete(c);const i=R.players.findIndex(p=>p.c===c);if(i<0)return;R.players.splice(i,1);const k=R.karts.find(k=>k.c===c);if(k){k.left=true;k.bot=true;k.c=null;k.name+=' (left)'}
+  function leave(c){const R=byConn.get(c);if(!R)return;byConn.delete(c);if(R.sp){const f=R.sp;R.sp=null;try{f(false)}catch(e){}}const i=R.players.findIndex(p=>p.c===c);if(i<0)return;R.players.splice(i,1);const k=R.karts.find(k=>k.c===c);if(k){k.left=true;k.bot=true;k.c=null;k.name+=' (left)'}
     if(!R.players.length){rooms.delete(R.code);return}if(R.host===c.id)R.host=R.players[0].c.id;if(R.state==='lobby')pushRoom(R)}
   function start(R){if(R.state!=='lobby')return;const B=K.build(R.track);R.state='count';R.karts=[];R.items=[];R.boxT=B.boxes.map(()=>0);R.firstFin=0;R.results=[];
     const humans=R.players.slice(0,8);const total=R.bots?8:humans.length;const used=new Set(humans.map(h=>h.col));const freeCols=COLORS.filter(x=>!used.has(x));const names=BOTN.slice().sort(()=>Math.random()-.5);
     for(let s=0;s<total;s++){const g=B.grid[s];const h=humans[s];const k={slot:s,bot:!h,c:h?h.c:null,name:h?h.name:names[s%names.length],col:h?h.col:freeCols.shift()||COLORS[s%8],x:g.x,y:g.y,a:g.a,v:0,lap:0,s:0,idx:0,fin:0,time:0,item:null,spin:0,boost:0,shield:0,lane:(Math.random()-.5)*.5,cp:0,lastSeen:now(),itemT:0,flags:0};
       const nr=K.nearest(B,k.x,k.y,-1);k.idx=nr.i;R.karts.push(k)}
-    if(!humans.length)return;R.t0=now()+3500;for(const k of R.karts)if(k.c)send(k.c,{t:'kt.start',track:R.track,laps:R.laps,cc:R.cc,cd:3.5,me:k.slot,karts:R.karts.map(q=>({slot:q.slot,n:q.name,col:q.col,bot:q.bot?1:0,x:q.x,y:q.y,a:q.a})),solo:R.solo})}
+    if(!humans.length)return;R.t0=now()+3500;for(const k of R.karts)if(k.c)send(k.c,{t:'kt.start',track:R.track,laps:R.laps,cc:R.cc,diff:R.diff,bots:R.bots,sp:R.sp?1:0,cd:3.5,me:k.slot,karts:R.karts.map(q=>({slot:q.slot,n:q.name,col:q.col,bot:q.bot?1:0,x:q.x,y:q.y,a:q.a})),solo:R.solo})}
   function rank(R){const L=K.build(R.track).L;return R.karts.slice().sort((a,b)=>{if(a.fin&&b.fin)return a.time-b.time;if(a.fin)return-1;if(b.fin)return 1;return(b.lap*L+b.s)-(a.lap*L+a.s)})}
   function place(R,k){return rank(R).indexOf(k)}
   function giveItem(R,k){if(k.item)return;const rk=place(R,k);k.item=K.itemFor(rk,R.karts.length);k.itemT=now()+1500+Math.random()*4000;if(k.c)send(k.c,{t:'kt.item',k:k.item})}
@@ -68,7 +69,7 @@ module.exports=function(X){
       itemsTick(R,dt,B);
       const humans=R.karts.filter(k=>!k.bot);const allDone=humans.every(k=>k.fin)||!humans.length;if(allDone||(R.firstFin&&t-R.firstFin>30000)||t-R.t0>12*60e3){results(R);continue}
       snap(R,dt)}}
-  function results(R){const rk=rank(R);const rows=rk.map((k,i)=>({n:k.name,col:k.col,bot:k.bot?1:0,time:k.fin?k.time:0,place:i+1,slot:k.slot}));R.state='done';R.backAt=now()+12000;bcast(R,{t:'kt.res',rows,track:R.track})}
+  function results(R){const rk=rank(R);const rows=rk.map((k,i)=>({n:k.name,col:k.col,bot:k.bot?1:0,time:k.fin?k.time:0,place:i+1,slot:k.slot}));R.state='done';R.backAt=now()+12000;bcast(R,{t:'kt.res',rows,track:R.track,sp:R.sp?1:0});if(R.sp){const f=R.sp;R.sp=null;const me=rows.find(x=>!x.bot);try{f(!!me&&me.place===1&&me.time>0)}catch(e){}}}
   function snap(R,dt){R.st=(R.st||0)+dt;if(R.st<.066)return;R.st=0;const rk=rank(R);
     const k=R.karts.map(q=>[q.slot,Math.round(q.x*10)/10,Math.round(q.y*10)/10,+q.a.toFixed(3),Math.round(q.v),(q.spin>0?1:0)|(q.boost>0?2:0)|(q.shield>0?4:0)|(q.drift?8:0)|(q.fin?16:0)|(q.dd>0?32:0),q.lap]);
     bcast(R,{t:'kt.s',k,it:R.items.map(i=>[i.id,i.k,Math.round(i.x),Math.round(i.y),i.k==='bomb'?+(i.fly>0?i.fly:0).toFixed(2):0]),bx:R.boxT.map(x=>x?1:0),rk:rk.map(q=>q.slot),go:R.state==='race'?1:0})}
@@ -84,9 +85,11 @@ module.exports=function(X){
       case'kt.cfg':{const R=byConn.get(c);if(!R||R.host!==c.id||R.state!=='lobby'||R.pub)return;if(m.track!=null)R.track=Math.max(0,Math.min(TRACKS.length-1,m.track|0));if(m.laps!=null)R.laps=Math.max(1,Math.min(5,m.laps|0));if(CC[m.cc])R.cc=+m.cc;if(m.bots!=null)R.bots=!!m.bots;if(['easy','normal','hard'].includes(m.diff))R.diff=m.diff;pushRoom(R);return}
       case'kt.begin':{const R=byConn.get(c);if(!R||R.host!==c.id)return;if(!R.bots&&R.players.length<2)return send(c,{t:'kt.err',text:'Turn on bots or wait for a second racer.'});start(R);return}
       case'kt.st':return state(c,m);
+      case'kt.void':{const R=byConn.get(c);if(!R||!secret(R)||R.state!=='race')return;const k=R.karts.find(q=>q.c===c);if(!k||Math.hypot(k.x-DOOR[0],k.y-DOOR[1])>160)return;if(X.gl)X.gl.set(c,1);leave(c);send(c,{t:'kt.void'});return}
       case'kt.use':{const R=byConn.get(c);if(!R||R.state!=='race')return;const k=R.karts.find(q=>q.c===c);if(k&&!k.fin&&k.spin<=0)useItem(R,k);return}
       case'kt.box':{const R=byConn.get(c);if(!R||R.state!=='race')return;const k=R.karts.find(q=>q.c===c);const B=K.build(R.track);const i=m.i|0;const bx=B.boxes[i];if(!k||!bx||R.boxT[i])return;if(Math.hypot(k.x-bx.x,k.y-bx.y)<60){R.boxT[i]=now()+3000;giveItem(R,k)}return}
     }}
   let last=now();const iv=setInterval(()=>{const t=now();const dt=Math.min(.1,(t-last)/1000);last=t;try{tick(dt)}catch(e){console.error('kart tick',e)}},33);if(iv.unref)iv.unref();
-  return{msg,drop:leave,_:{rooms,tick}};
+  function special(c,cb){const R=create(c,{solo:true,track:Math.floor(Math.random()*TRACKS.length),laps:1,cc:100,bots:true,diff:'normal',sp:cb});return R}
+  return{msg,drop:leave,_:{rooms,tick,special}};
 };

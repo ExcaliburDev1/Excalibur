@@ -124,10 +124,10 @@ function paintLobby(R){lastRoom=R;show('lobby');const L=$('[data-s=lobby] .lob')
     const pb=el('button','btn',R.pub?'Public':'Private');pb.onclick=()=>api.send({t:'td.cfg',pub:!R.pub});r.append(pb);L.append(r)}
   else L.append(el('div','sub','Map: '+MAPS[R.map].n+' · '+DIFF[R.diff].n));
   const r2=el('div','row');if(host){const st=el('button','btn go','Start');st.disabled=R.mode==='vs'&&R.players.length<2;st.onclick=()=>api.send({t:'td.begin'});r2.append(st)}else r2.append(el('span','sub','Waiting for the host to start…'));const lv=el('button','btn red','Leave');lv.onclick=()=>{api.send({t:'td.leave'});show('menu');paintMenu()};r2.append(lv);L.append(r2)}
-function startGame(m){if(G)stopLoop();G={mode:m.mode,map:m.map,diff:m.diff,me:m.me,names:m.names,nb:m.boards,code:m.code,bds:[],gold:[],inc:[],wave:0,nx:-1,sp:1,sel:null,place:null,hover:null,anims:[],parts:[],t:0,lastSnap:0};
+function startGame(m){if(G)stopLoop();G={spc:!!m.spc,mode:m.mode,map:m.map,diff:m.diff,me:m.me,names:m.names,nb:m.boards,code:m.code,bds:[],gold:[],inc:[],wave:0,nx:-1,sp:1,sel:null,place:null,hover:null,anims:[],parts:[],t:0,lastSnap:0};
   for(let b=0;b<m.boards;b++)G.bds.push({tw:new Map(),en:new Map(),lives:m.lives[b],B:S.buildMap(MAPS[m.map]),ang:new Map()});
   show('game');$('.ovl').classList.remove('on');buildShop();$('.sends').style.display=G.mode==='vs'?'flex':'none';$('.opp').style.display=G.mode==='vs'?'block':'none';$('.oppl').style.display=G.mode==='vs'?'block':'none';$('.chat').style.display=G.mode==='solo'?'none':'block';
-  if(G.mode==='vs')buildSends();paintTop();layout();banner(MAPS[m.map].n,1600);loop()}
+  if(G.mode==='vs')buildSends();paintTop();layout();banner(G.spc?'Survive one brutal wave. Build fast!':MAPS[m.map].n,G.spc?3500:1600);loop()}
 function myBoard(){return G.bds[G.mode==='vs'?G.me:0]}
 function buildShop(){const s=$('.shop');s.innerHTML='';for(const k of TORDER){const T=TOWERS[k];const b=el('button','tb');b.dataset.k=k;b.append(towerIcon(k,0,40),el('b','',T.n),el('i','',T.cost+'g'));b.title=T.d;b.onclick=()=>{G.place=G.place===k?null:k;G.sel=null;paintSel();paintShop()};s.append(b)}paintShop()}
 function paintShop(){if(!G)return;const g=G.gold[G.me]||0;for(const b of root.querySelectorAll('.tb')){const k=b.dataset.k;b.classList.toggle('on',G.place===k);b.classList.toggle('poor',g<TOWERS[k].cost)}}
@@ -174,6 +174,7 @@ function rx(m){if(!root)return;const t=m.t;
   if(t==='td.sent'){toast(m.by+' sent a '+ENEMIES[m.k].n.toLowerCase()+' at you!');return}
   if(t==='td.chat'){const c=$('.chat .log');const d=el('div','',m.sys?m.text:m.n+': '+m.text);c.append(d);while(c.children.length>6)c.firstChild.remove();setTimeout(()=>d.remove(),12000);return}
   if(t==='td.over'){const O=$('.ovl');O.classList.add('on');const C=$('.ovl .card');C.innerHTML='';const won=m.win;
+    if(G.spc){C.append(el('h2','',won?'You held':'Overrun'),el('div','sub',won?'Back to the fight…':'The static takes you…'));snd(won?'coin':'leak');return}
     if(G.mode==='solo'&&won){const s=store.get('tdg.stars',{});const id=MAPS[m.map].id;s[id]=Math.max(s[id]||0,{easy:1,normal:2,hard:3}[m.diff]);store.set('tdg.stars',s)}
     C.append(el('h2','',won?'Victory!':'Defeated'),el('div','tag',G.mode==='vs'?(won?'You outlasted your rival on wave '+m.wave+'.':'Your rival held on longer. You reached wave '+m.wave+'.'):(won?'You held the line for all '+WAVES+' waves.':'The enemies broke through on wave '+m.wave+'.')),el('div','sub',m.kills+' enemies defeated'));
     const r=el('div','row');r.style.justifyContent='center';const a=el('button','btn go',G.mode==='solo'?'Play again':'Back to room');a.onclick=()=>{O.classList.remove('on');if(G.mode==='solo')api.send({t:'td.create',mode:'solo',map:m.map,diff:m.diff});else{stopLoop();G=null;if(lastRoom)paintLobby(lastRoom)}};
