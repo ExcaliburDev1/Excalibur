@@ -74,7 +74,7 @@ GN('lmg','Light machine gun',{dmg:30,cd:.09,ammo:['rammo'],auto:1,spread:.08,spd
 GN('launcher','Rocket launcher',{dmg:0,cd:3,ammo:['hvrocket','rocket'],spd:700,range:1100,spread:0},['tube','#5c6b4a']);
 GN('magma','Magma cannon',{dmg:0,cd:1.2,ammo:['ecell'],spd:800,range:900,spread:0},['tube','#ff6a2a']);
 GN('vbow','Void bow',{dmg:82,cd:.7,ammo:['farrow','arrow'],spd:1700,range:1250},['bow','#8a5cff']);GN('rift','Rift cannon',{dmg:0,cd:1.4,ammo:['vcell'],spd:900,range:1100,spread:0},['tube','#8a5cff']);
-GN('flintlock','Flintlock pistol',{dmg:58,cd:.9,ammo:['pammo'],spd:2000},['gun','#6b4a2e',{len:.7}]);GN('gstaff','Golden Staff',{dmg:16,pdmg:1,cd:.045,ammo:[],auto:1,spread:.06,spd:1500,range:1050,staff:1},['staff','#f2c230']);GN('inferno','Inferno rifle',{dmg:44,cd:.14,ammo:['eround'],auto:1,spread:.04,spd:2400,range:1300,burn:1},['gun','#8a2b1c',{len:1.1,stock:1,mag:1}]);
+GN('flintlock','Flintlock pistol',{dmg:58,cd:.9,ammo:['pammo'],spd:2000},['gun','#6b4a2e',{len:.7}]);GN('gstaff','Golden Staff',{dmg:32,pdmg:2,cd:.012,ammo:[],auto:1,spread:.07,spd:1500,range:1050,staff:1},['staff','#f2c230']);GN('vstaff','Void Staff',{dmg:80,pdmg:5,cd:.012,ammo:[],auto:1,spread:.07,spd:1600,range:1100,staff:1,void:1},['staff','#7a3dd0']);GN('inferno','Inferno rifle',{dmg:44,cd:.14,ammo:['eround'],auto:1,spread:.04,spd:2400,range:1300,burn:1},['gun','#8a2b1c',{len:1.1,stock:1,mag:1}]);
 const AM=(id,n,ic,o)=>D(id,n,'ammo',64,ic,o);
 AM('arrow','Arrow',['arrow','#aeb4ba']);AM('farrow','Fire arrow',['arrow','#ff6a2a'],{bonus:14,burn:1});AM('pammo','Pistol ammo',['bullet','#d9a441']);
 AM('rammo','Rifle ammo',['bullet','#c7cdd3']);AM('shells','Shotgun shells',['shell','#d03b2f']);
