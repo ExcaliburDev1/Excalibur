@@ -7,7 +7,7 @@ const CSS=`.dgg{position:absolute;inset:0;background:#1a1730;color:#f1eefc;font:
 .dgg *{box-sizing:border-box}.dgg button{font:inherit;cursor:pointer}
 .dgg .scr{position:absolute;inset:0;overflow:auto;display:none}.dgg .scr.on{display:block}
 .dgg .menu{max-width:620px;margin:0 auto;padding:40px 18px;text-align:center}
-.dgg h1{margin:0;font-size:54px;font-weight:900;letter-spacing:-1px;color:#fff;text-shadow:3px 3px 0 #ff7a90,6px 6px 0 #4f8fd9}
+.dgg h1{margin:0;font-size:54px;font-weight:900;letter-spacing:-1px;color:#fff;text-shadow:3px 3px 0 #ffb300,6px 6px 0 #7b4dff}
 .dgg .tag{color:#c9c2ea;margin:10px 0 26px}
 .dgg .btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;background:#33295a;color:#f1eefc}.dgg .btn.go{background:#ffe066;color:#2a2205}.dgg .btn.big{font-size:18px;padding:14px 30px}.dgg .btn.red{background:#e53935;color:#fff}.dgg .btn:disabled{opacity:.45}
 .dgg input,.dgg select,.dgg textarea{padding:10px 12px;border-radius:10px;border:2px solid #3b3166;background:#110e22;color:#fff;font:inherit}
