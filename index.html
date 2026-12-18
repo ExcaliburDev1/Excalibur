@@ -1676,6 +1676,7 @@ body.xmaint-on{overflow:hidden}
 
 <script>
 const GAMES=[
+  {id:'kart',name:'ExcaliburKart',builtin:'kart',cat:'Original',orig:true,hue:10,thumb:'kart/cover.png',tags:['multiplayer','racing'],nw:true,desc:'An Excalibur Original. Kart racing with a camera right behind you. Drift for mini-turbos, grab item boxes and race friends or bots on four tracks.'},
   {id:'dg',name:'Draw & Guess',builtin:'dg',cat:'Original',orig:true,hue:280,thumb:'dg/cover.png',tags:['multiplayer','party'],nw:true,desc:'An Excalibur Original. One player draws a secret word while everyone else races to guess it in chat. Quick play with anyone, or make a private room with your own words.'},
   {id:'td',name:'Tower Siege',builtin:'td',cat:'Original',orig:true,hue:45,thumb:'td/cover.png',tags:['multiplayer','strategy'],nw:true,desc:'An Excalibur Original. Build and upgrade towers to hold back 30 waves of monsters and bosses. Play solo, team up with up to 4 friends, or go 1v1 and send enemies at your rival.'},
   {id:'wild',name:'Survival',builtin:'wild',cat:'Original',orig:true,hue:150,thumb:'wild/cover.png',tags:['multiplayer','survival'],nw:true,desc:'An Excalibur Original. A huge shared island with camps, watch towers, a military base and the Fortress. Blow it open to reach the Ember. Make private islands with friends.'}
@@ -1981,6 +1982,7 @@ function ic(n,cls){const P=ICONS[n]||ICONS.info;let body='',fill=false;
 function ibtn(icon,text,cls,fn){const b=el('button','btn'+(cls?' '+cls:''));b.innerHTML=ic(icon)+(text?'<span></span>':'');if(text)b.querySelector('span').textContent=text;else b.setAttribute('aria-label',icon);if(fn)b.onclick=fn;return b}
 
 const XFACTS={
+  kart:[['star','Excalibur Original'],['users','Online races, bots and time trials']],
   dg:[['star','Excalibur Original'],['users','Public rooms and private codes']],
   td:[['star','Excalibur Original'],['users','Solo, co-op and 1v1 versus']],
   wild:[['star','Excalibur Original'],['users','Public servers and private islands']],
@@ -2547,6 +2549,7 @@ function openGame(g){
   }
   else if(g.builtin==='event')w.stop=eventGame(box,w,EVJ&&EVJ.code);
   else if(g.builtin==='wild')w.stop=wildGame(box,w);
+  else if(g.builtin==='kart')w.stop=extGame(box,w,{dir:'kart',files:['tracks.js','client.js'],glob:'KTG',name:'ExcaliburKart',v:1});
   else if(g.builtin==='dg')w.stop=extGame(box,w,{dir:'dg',files:['client.js'],glob:'DGG',name:'Draw & Guess',v:1});
   else if(g.builtin==='td')w.stop=extGame(box,w,{dir:'td',files:['sim.js','client.js'],glob:'TDG',name:'Tower Siege',v:1});
   else if(g.builtin==='casino')w.stop=casinoGame(box,w);
