@@ -2299,10 +2299,13 @@ const WEB={root:null,tabs:[],cur:0,MAX:8,
   pins(){try{const p=JSON.parse(store.get('webpins','[]')||'[]');return Array.isArray(p)?p.slice(0,24):[]}catch(e){return[]}},
   setPins(p){try{store.set('webpins',JSON.stringify(p.slice(0,24)))}catch(e){}},
   toUrl(q){q=String(q||'').trim();if(!q)return'';if(/^https?:\/\//i.test(q))return q;
-    if(!/\s/.test(q)&&/^[^\s/]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;return'https://duckduckgo.com/?q='+encodeURIComponent(q)},
+    if(!/\s/.test(q)&&/^[^\s/]+\.[a-z]{2,}(\/.*)?$/i.test(q))return'https://'+q;return'https://www.google.com/search?q='+encodeURIComponent(q)},
+  src(u){return'/uv/go.html#'+encodeURIComponent(u)},
+  track(f,i){try{const w=f.contentWindow,lp=w.location.pathname+w.location.search+w.location.hash,cf=w.__uv$config;if(!cf||!lp.startsWith(cf.prefix))return;const real=cf.decodeUrl(lp.slice(cf.prefix.length));if(!/^https?:/i.test(real)||real===f.dataset.u)return;const t=WEB.tabs[i];if(!t)return;if(t.url&&t.url!==real){t.back.push(t.url);t.fwd=[]}t.url=real;f.dataset.u=real;WEB.save();WEB.paint()}catch(e){}},
   host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u||'New tab'}},
   show(on){document.body.classList.toggle('x-web',on);if(!on){if(WEB.root)WEB.root.hidden=true;return}if(!WEB.root)WEB.build();WEB.root.hidden=false;WEB.paint()},
-  build(){WEB.load();const r=$('#xweb');WEB.root=r;
+  px(){if(WEB.bmx)return;WEB.bmx=1;const sc=document.createElement('script');sc.src='/baremux/index.js';sc.onload=()=>{try{WEB.bmx=new BareMux.BareMuxConnection('/baremux/worker.js')}catch(e){WEB.bmx=0}};sc.onerror=()=>{WEB.bmx=0};document.head.append(sc)},
+  build(){WEB.load();WEB.px();const r=$('#xweb');WEB.root=r;
     r.innerHTML='<div class="wtabs" role="tablist" aria-label="Browser tabs"></div><div class="wtool"><button class="xico" data-w="back" aria-label="Back">'+ic('left')+'</button><button class="xico" data-w="fwd" aria-label="Forward">'+ic('right')+'</button><button class="xico" data-w="reload" aria-label="Reload">'+ic('refresh')+'</button>'+
       '<form class="waddr"><input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Search or type a web address" aria-label="Address"></form><button class="xico" data-w="pin" aria-label="Add to shortcuts">'+ic('plus')+'</button><button class="xico" data-w="ext" aria-label="Open in a new browser tab">'+ic('ext')+'</button></div><div class="wview"></div>';
     const inp=r.querySelector('.waddr input');
@@ -2310,7 +2313,7 @@ const WEB={root:null,tabs:[],cur:0,MAX:8,
     r.querySelector('.wtool').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const t=WEB.tabs[WEB.cur],k=b.dataset.w;
       if(k==='back'&&t.back.length){t.fwd.push(t.url);t.url=t.back.pop();WEB.paint(true)}
       else if(k==='fwd'&&t.fwd.length){t.back.push(t.url);t.url=t.fwd.pop();WEB.paint(true)}
-      else if(k==='reload'&&t.url){const f=WEB.frame(WEB.cur);if(f){f.src='about:blank';setTimeout(()=>{f.src=t.url},30)}}
+      else if(k==='reload'&&t.url){const f=WEB.frame(WEB.cur);if(f){f.src='about:blank';setTimeout(()=>{f.src=WEB.src(t.url)},30)}}
       else if(k==='ext'&&t.url)window.open(t.url,'_blank','noopener');
       else if(k==='pin'&&t.url){const p=WEB.pins();if(!p.some(x=>x.url===t.url)){p.push({url:t.url,name:WEB.host(t.url)});WEB.setPins(p);toast('Added '+WEB.host(t.url)+' to your shortcuts')}}
       WEB.save()};
@@ -2334,11 +2337,11 @@ const WEB={root:null,tabs:[],cur:0,MAX:8,
     T.forEach((x,i)=>{let f=WEB.frame(i);
       if(x.url){if(!f){f=document.createElement('iframe');f.className='wfr';f.title='Web page';f.referrerPolicy='no-referrer';
           f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock');
-          f.allow='fullscreen; autoplay; clipboard-write';f.src=x.url;f.dataset.u=x.url;view.append(f);WEB.frames[i]=f}
-        else if(f.dataset.u!==x.url||(reload&&i===WEB.cur)){if(f.dataset.u!==x.url){f.src=x.url;f.dataset.u=x.url}}
+          f.allow='fullscreen; autoplay; clipboard-write';f.src=WEB.src(x.url);f.dataset.u=x.url;const fi=f;f.addEventListener('load',()=>WEB.track(fi,WEB.frames.indexOf(fi)));view.append(f);WEB.frames[i]=f}
+        else if(f.dataset.u!==x.url||(reload&&i===WEB.cur)){if(f.dataset.u!==x.url){f.src=WEB.src(x.url);f.dataset.u=x.url}}
         f.hidden=i!==WEB.cur}
       else if(f){f.remove();WEB.frames[i]=null}});
-    if(!t.url){const s=el('div','wstart');s.append(el('h1','','New tab'),el('p','sub','Search the web or type an address. Pages open right here; if a site refuses to load inside Excalibur, use the open-in-a-new-tab button.'));
+    if(!t.url){const s=el('div','wstart');s.append(el('h1','','New tab'),el('p','sub','Search Google or type an address. Pages load through Excalibur, so sites that normally refuse to open in a frame work here too.'));
       const p=WEB.pins();if(p.length){const g=el('div','wpins');p.forEach((x,k)=>{const b=el('button','wpin');const l=el('span','wlt');l.textContent=(x.name[0]||'?').toUpperCase();const n=el('span');n.textContent=x.name;
           const rm=el('span','wrm');rm.innerHTML=ic('x');rm.setAttribute('aria-label','Remove shortcut');rm.onclick=e=>{e.stopPropagation();const q=WEB.pins();q.splice(k,1);WEB.setPins(q);WEB.paint()};
           b.append(l,n,rm);b.onclick=()=>WEB.go(x.url);g.append(b)});s.append(g)}
