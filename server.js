@@ -972,8 +972,10 @@ function adminMsg(c,m){
   }
 }
 
+const NEED_ACCT=process.env.GUEST_MODE!=='1';
 async function handle(c,m){
   const t=m.t;
+  if(NEED_ACCT&&!c.acct&&!/^(auth|reset|email|areq|ac)\./.test(t)&&t!=='site.catch'){if(m.req)c.send({t:'gate.res',req:m.req,ok:false,err:'Sign in or create an account first.'});return}
   if(t.startsWith('auth.'))return authMsg(c,m);
   if(t==='wallet.sync')return walletSync(c,m);
   if(t.startsWith('econ.')||t.startsWith('casino.'))return econMsg(c,m);
@@ -1253,7 +1255,7 @@ server.on('upgrade',(req,socket,head)=>{
   socket.setNoDelay(true);
   const c=new Conn(socket,ip);c.ck=devCk(cookieOf(req,'xd'));c.since=Date.now();c.dev=/Mobi|Android|iPhone|iPad|iPod/i.test(String(req.headers['user-agent']||''))?'phone':'computer';conns.set(c.id,c);perIp.set(ip,(perIp.get(ip)||0)+1);
   if((METERED_KEY||CF_TOKEN)&&Date.now()-iceCache.at>12*3600e3)refreshIce();
-  c.send({t:'welcome',id:c.id,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay},ccu:ccuNow()});
+  c.send({t:'welcome',id:c.id,need:NEED_ACCT?1:0,ice:iceCache.list,channels:GCH,limits:{giftMax:LIM.giftMax,giftDay:LIM.giftDay},ccu:ccuNow()});
   eventInvite(c);if(FX)FX.onConnect(c);ccuBump();
   if(poll){const left=Math.max(1,Math.ceil((poll.end-Date.now())/1000));c.send({t:'user.poll',poll:{id:poll.id,q:poll.q,a:poll.a,b:poll.b,by:poll.by,secs:left,left}})}
 });
