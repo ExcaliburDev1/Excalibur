@@ -1847,6 +1847,7 @@ body.xmaint-on{overflow:hidden}
 
 <script>
 const GAMES=[
+  {id:'city',name:'Neon Coast',builtin:'city',cat:'Original',orig:true,hue:320,thumb:'city/cover.png?v=1',tags:['multiplayer','open world','driving'],nw:true,desc:'An Excalibur Original. A sunny open-world island city. Steal any car, outrun the cops, pull off heists, race, drive a taxi, buy businesses and explore with friends.'},
   {id:'plaza',name:'The Plaza',builtin:'plaza',cat:'Original',orig:true,hue:200,thumb:'plaza/cover.png?v=2',tags:['multiplayer','social'],nw:true,desc:'An Excalibur Original. A chill town square to hang out in. Walk around, chat, trade titles, coins and cosmetics with other players, challenge someone to a coin flip or try your luck at the wheel.'},
   {id:'kart',name:'ExcaliburKart',builtin:'kart',cat:'Original',orig:true,hue:10,thumb:'kart/cover.png?v=2',tags:['multiplayer','racing'],nw:true,desc:'An Excalibur Original. Kart racing with a camera right behind you. Drift for mini-turbos, grab item boxes and race friends or bots on four tracks.'},
   {id:'dg',name:'Draw & Guess',builtin:'dg',cat:'Original',orig:true,hue:280,thumb:'dg/cover.png?v=2',tags:['multiplayer','party'],nw:true,desc:'An Excalibur Original. One player draws a secret word while everyone else races to guess it in chat. Quick play with anyone, or make a private room with your own words.'},
@@ -2156,6 +2157,7 @@ function ic(n,cls){const P=ICONS[n]||ICONS.info;let body='',fill=false;
 function ibtn(icon,text,cls,fn){const b=el('button','btn'+(cls?' '+cls:''));b.innerHTML=ic(icon)+(text?'<span></span>':'');if(text)b.querySelector('span').textContent=text;else b.setAttribute('aria-label',icon);if(fn)b.onclick=fn;return b}
 
 const XFACTS={
+  city:[['star','Excalibur Original'],['users','Open world with real players, cops, heists and races']],
   plaza:[['star','Excalibur Original'],['users','Hang out, trade and gamble with real players']],
   kart:[['star','Excalibur Original'],['users','Online races, bots and time trials']],
   dg:[['star','Excalibur Original'],['users','Public rooms and private codes']],
@@ -2924,6 +2926,7 @@ function openGame(g){
   else if(g.builtin==='dg')w.stop=extGame(box,w,{dir:'dg',files:['client.js'],glob:'DGG',name:'Draw & Guess',v:3});
   else if(g.builtin==='td')w.stop=extGame(box,w,{dir:'td',files:['sim.js','client.js'],glob:'TDG',name:'Tower Defense',v:3});
   else if(g.builtin==='plaza')w.stop=extGame(box,w,{dir:'plaza',files:['client.js'],glob:'PZG',name:'The Plaza',v:2});
+  else if(g.builtin==='city')w.stop=extGame(box,w,{dir:'city',files:['world.js','audio.js','client.js'],glob:'CYG',name:'Neon Coast',v:1});
   else if(g.builtin==='casino')w.stop=casinoGame(box,w);
   else if(g.builtin==='chess')w.stop=chessGame(box,w);
   w.timer=setInterval(()=>{if(!document.hidden&&!w.el.classList.contains('min')){REW.bump('time',.5);ECON.earn('play',2).then(n=>{if(n)toast('+'+n+' coins for playing '+g.name)})}},30000);
@@ -3724,7 +3727,7 @@ const NET=(()=>{
       if(m.t==='welcome'){id=m.id;NET.need=!!m.need;if(Array.isArray(m.ice)&&m.ice.length)ice=m.ice;online=true;connecting=false;retry=0;ACC.config(m);try{if(m.ccu)SITE.setCCU(m.ccu)}catch(e){}readyRes();for(const s of sessions)s.rejoin();ACC.onWelcome();return}
       if(m.t==='auth.gone'||m.t==='auth.refresh'){try{toast(m.t==='auth.gone'?'Your account was removed.':'Your staff rank changed — refreshing.')}catch(e){}setTimeout(()=>location.reload(),1600);return}
       if(m.t.startsWith('wd.')){try{if(window.WILD)WILD.rx(m)}catch(err){console.error('survival',err)}return}
-      if(/^(td|dg|kt|pz)\./.test(m.t)){const gl={td:'TDG',dg:'DGG',kt:'KTG',pz:'PZG'}[m.t.slice(0,2)];try{if(window[gl])window[gl].rx(m)}catch(err){console.error(gl,err)}return}
+      if(/^(td|dg|kt|pz|cy)\./.test(m.t)){const gl={td:'TDG',dg:'DGG',kt:'KTG',pz:'PZG',cy:'CYG'}[m.t.slice(0,2)];try{if(window[gl])window[gl].rx(m)}catch(err){console.error(gl,err)}return}
       if(/^(sv|place|pl|ch|vd|site|adm|spy|lb|chest|ref|fb|areq|gm|quest|ai)\./.test(m.t)||m.t==='nt'){XMOD.msg(m);return}
       if(/^(auth|friend|gift|wallet|g|email|reset|user|report|admin|acct|dm|econ|appeal|ac|gc|call|spawn)\./.test(m.t)||m.t==='friends'||m.t==='kicked'){try{ACC.msg(m)}catch(err){console.error('could not handle server message',m.t,err)}return}
       receive(m)};

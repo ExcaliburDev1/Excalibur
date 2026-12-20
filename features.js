@@ -751,7 +751,7 @@ module.exports=function(X){
   const invHits=new Map();
   const htmlEsc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   function ogFor(req,u,buf){try{const inv=u.searchParams.has('ref')?invLookup(u.searchParams):null;const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().replace(/[^a-zA-Z0-9.:-]/g,'');const proto=/https/i.test(String(req.headers['x-forwarded-proto']||''))||req.socket.encrypted?'https':'http';const base=host?proto+'://'+host:'';
-      const gameCover={plaza:'plaza/cover.png',kart:'kart/cover.png',dg:'dg/cover.png',td:'td/cover.png',wild:'wild/cover.png'};
+      const gameCover={city:'city/cover.png',plaza:'plaza/cover.png',kart:'kart/cover.png',dg:'dg/cover.png',td:'td/cover.png',wild:'wild/cover.png'};
       const title=inv?(inv.game?inv.name+' challenged you to '+inv.game.name+' on Excalibur':inv.name+' invited you to Excalibur'):'Excalibur: play games with your friends';
       const desc=inv?'Join '+inv.name+' on Excalibur. Hundreds of games, Excalibur Originals, friends and voice chat. You both get '+inv.bonus+' coins when you join.':'Hundreds of games, Excalibur Originals like ExcaliburKart and Survival, friends, voice chat and Play with friends.';
       const img=base+'/'+((inv&&inv.game&&gameCover[inv.game.id])||'plaza/cover.png');
