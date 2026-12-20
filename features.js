@@ -641,6 +641,8 @@ module.exports=function(X){
   const svgEsc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   function http(req,res,p){
     const u=new URL(req.url,'http://x');
+    if(p==='/api/inv'){const ip=X.clientIp?X.clientIp(req):String(req.socket.remoteAddress||''),t=now(),h=(invHits.get(ip)||[]).filter(x=>t-x<60e3);if(h.length>=40){res.writeHead(429);res.end('slow down');return true}h.push(t);invHits.set(ip,h);if(invHits.size>5000)invHits.clear();
+      const inv=invLookup(u.searchParams);res.writeHead(inv?200:404,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(inv||{err:'not found'}));return true}
     if(p==='/vendor/html2canvas.min.js'){fs.readFile(path.join(__dirname,'vendor','html2canvas.min.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=86400'});res.end(d)});return true}
     if(p==='/xbridge.js'){fs.readFile(path.join(__dirname,'xbridge.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*','Cross-Origin-Resource-Policy':'cross-origin'});res.end(d)});return true}
     if(p==='/place.bin'){res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Length':board.length});res.end(Buffer.from(board));return true}
@@ -718,6 +720,31 @@ module.exports=function(X){
   function lbRank(arr,a){return arr.sort((x,y)=>(y.coins||0)-(x.coins||0)).slice(0,100).map((x,i)=>({r:i+1,name:x.name,coins:x.coins|0,title:x.title||'',staff:shownStaff(x)||'',me:!!a&&x.key===a.key}))}
   const QUESTS=[{id:'play',label:'Play 3 games',goal:3,reward:150},{id:'chest',label:'Open your daily chest',goal:1,reward:100},{id:'pixel',label:'Place 15 canvas pixels',goal:15,reward:150}];
   const QALL=300;
+  const REF_TIERS=[{n:1,coins:500,title:'Recruiter'},{n:3,coins:1500,title:'Squad Leader'},{n:5,coins:3000,title:'Trailblazer'},{n:10,coins:7500,title:'Ambassador'},{n:25,coins:20000,title:'Legend of Excalibur'}];
+  const REF_ACT=250;
+  if(!db.chal||typeof db.chal!=='object')db.chal={};
+  const refOf=a=>{if(!a.ref||typeof a.ref!=='object')a.ref={code:'',by:'',n:0};if(!Array.isArray(a.ref.clm))a.ref.clm=[];a.ref.act=a.ref.act|0;return a.ref};
+  let refTop=null,refTopAt=0;
+  function refBoard(){if(refTop&&now()-refTopAt<60e3)return refTop;refTop=Object.values(db.accounts).filter(x=>x.ref&&(x.ref.act|0)>0&&!(x.ban>now())).sort((x,y)=>(y.ref.act|0)-(x.ref.act|0)||(y.ref.n|0)-(x.ref.n|0)).slice(0,10).map(x=>({name:x.name,act:x.ref.act|0,title:x.title||''}));refTopAt=now();return refTop}
+  function refView(a){const R=refOf(a);const mine=Object.values(db.accounts).filter(x=>x.ref&&x.ref.by===a.key).sort((x,y)=>(y.created||0)-(x.created||0)).slice(0,60).map(x=>({name:x.name,at:x.created||0,act:!!x.ref.ac,on:online.has(x.key)}));
+    return{code:R.code||'',n:R.n|0,act:R.act,by:R.by?nameOf(R.by):'',tiers:REF_TIERS.map(t=>({...t,got:R.clm.includes(t.n),ready:R.act>=t.n})),mine,top:refBoard(),bonus:1000,actBonus:REF_ACT}}
+  function refActivate(a){const R=refOf(a);if(!R.by||R.ac)return;const inv=db.accounts[R.by];R.ac=1;if(!inv)return;const IR=refOf(inv);IR.act++;X.addCoins(inv,REF_ACT,a.name+' played their first game');touch();refTop=null;
+    const oc=online.get(inv.key);if(oc){X.walletPush(oc,inv);oc.send({t:'nt',kind:'gift',text:a.name+' played their first game on Excalibur! +'+REF_ACT+' coins for bringing them in.'})}}
+  function chalMake(a,gid,gname){const t=now();const keys=Object.keys(db.chal);if(keys.length>20000){for(const k of keys)if(t-db.chal[k].at>45*864e5)delete db.chal[k]}
+    if(Object.keys(db.chal).length>30000)return null;const own=keys.find(k=>db.chal[k].by===a.key&&db.chal[k].g===gid&&t-db.chal[k].at<7*864e5);if(own)return own;
+    const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c;do{c='';for(let i=0;i<7;i++)c+=A[crypto.randomInt(A.length)]}while(db.chal[c]);db.chal[c]={by:a.key,g:gid,gn:gname,at:t};touch();return c}
+  function invLookup(q){const r=String(q.get('ref')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10),c=String(q.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
+    let a=null,game=null;if(c&&db.chal[c]){a=db.accounts[db.chal[c].by]||null;if(a)game={id:db.chal[c].g,name:db.chal[c].gn}}else if(r&&db.refcodes&&db.refcodes[r])a=db.accounts[db.refcodes[r]]||null;
+    if(!a||a.ban>now())return null;return{name:a.name,title:a.title||'',ref:(a.ref&&a.ref.code)||'',game,bonus:1000}}
+  const invHits=new Map();
+  const htmlEsc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
+  function ogFor(req,u,buf){try{const inv=(u.searchParams.has('ref')||u.searchParams.has('c'))?invLookup(u.searchParams):null;const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().replace(/[^a-zA-Z0-9.:-]/g,'');const proto=/https/i.test(String(req.headers['x-forwarded-proto']||''))||req.socket.encrypted?'https':'http';const base=host?proto+'://'+host:'';
+      const gameCover={plaza:'plaza/cover.png',kart:'kart/cover.png',dg:'dg/cover.png',td:'td/cover.png',wild:'wild/cover.png'};
+      const title=inv?(inv.game?inv.name+' challenged you to '+inv.game.name+' on Excalibur':inv.name+' invited you to Excalibur'):'Excalibur: play games with your friends';
+      const desc=inv?'Join '+inv.name+' on Excalibur. Hundreds of games, Excalibur Originals, friends and voice chat. You both get '+inv.bonus+' coins when you join.':'Hundreds of games, Excalibur Originals like ExcaliburKart and Survival, friends, voice chat and Play with friends.';
+      const img=base+'/'+((inv&&inv.game&&gameCover[inv.game.id])||'plaza/cover.png');
+      const tags='<meta property="og:type" content="website"><meta property="og:site_name" content="Excalibur"><meta property="og:title" content="'+htmlEsc(title)+'"><meta property="og:description" content="'+htmlEsc(desc)+'"><meta name="description" content="'+htmlEsc(desc)+'">'+(base?'<meta property="og:image" content="'+htmlEsc(img)+'"><meta property="og:url" content="'+htmlEsc(base+u.pathname+u.search)+'">':'')+'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+htmlEsc(title)+'"><meta name="twitter:description" content="'+htmlEsc(desc)+'">';
+      const sx=buf.toString('utf8');const i=sx.indexOf('<title>');if(i<0)return buf;return Buffer.from(sx.slice(0,i)+tags+sx.slice(i))}catch(e){return buf}}
   function questState(a){if(!a.quests||typeof a.quests!=='object')a.quests={day:'',prog:{},claimed:{}};const q=a.quests,td=dayKey();
     if(q.day!==td){q.day=td;q.prog={};q.claimed={}}if(!q.prog)q.prog={};if(!q.claimed)q.claimed={};return q}
   function questTick(a,type,n){if(!a)return;const q=questState(a);const def=QUESTS.find(x=>x.id===type);if(!def)return;q.prog[type]=Math.min(def.goal,(q.prog[type]|0)+(n||1));touch()}
@@ -736,7 +763,12 @@ module.exports=function(X){
     if(t==='chest.tap'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey())return reply(false,'Start the chest first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));if(ch.taps>=3)return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:false,ready:true});
       let up=false;if(ch.rarity<5&&Math.random()<chestCfg().up[ch.rarity]){ch.rarity++;up=true}ch.taps++;touch();return reply(true,'',{rarity:ch.rarity,taps:ch.taps,upgraded:up,ready:ch.taps>=3})}
     if(t==='chest.open'){if(!a)return reply(false,'Sign in first.');const ch=chestState(a);if(ch.day!==dayKey()||ch.taps<3)return reply(false,'Tap the chest three times first.',chestInfo(a));if(ch.done)return reply(false,'You already opened it.',chestInfo(a));ch.done=true;const rewards=chestReward(a,ch.rarity|0);questTick(a,'chest',1);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{rarity:ch.rarity|0,rewards})}
-    if(t==='ref.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',{code:(a.ref&&a.ref.code)||'',n:(a.ref&&a.ref.n)|0,by:a.ref&&a.ref.by?nameOf(a.ref.by):''})}
+    if(t==='ref.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',refView(a))}
+    if(t==='ref.claim'){if(!a)return reply(false,'Sign in first.');const R=refOf(a),T=REF_TIERS.find(x=>x.n===(m.n|0));if(!T)return reply(false,'That reward does not exist.');if(R.clm.includes(T.n))return reply(false,'You already claimed that.');if(R.act<T.n)return reply(false,'Bring in '+(T.n-R.act)+' more '+(T.n-R.act===1?'player':'players')+' first.');
+      R.clm.push(T.n);X.addCoins(a,T.coins,'Invite reward: '+T.n+' '+(T.n===1?'player':'players'));if(!Array.isArray(a.titles))a.titles=[];if(!a.titles.includes(T.title))a.titles.push(T.title);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{...refView(a),got:T})}
+    if(t==='ref.chmake'){if(!a)return reply(false,'Sign in first.');const gid=String(m.game||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48),gn=clean(m.name,60);if(!gid||!gn)return reply(false,'Pick a game first.');const code=chalMake(a,gid,gn);if(!code)return reply(false,'Try again later.');return reply(true,'',{code,ref:refOf(a).code})}
+    if(t==='ref.chget'){const q=new URLSearchParams();q.set('c',String(m.code||''));const inv=invLookup(q);return inv?reply(true,'',inv):reply(false,'That challenge link has expired.')}
+    if(t==='ref.tour'){if(!a)return reply(false,'Sign in first.');if(a.tourPaid)return reply(true,'',{paid:0});a.tourPaid=1;X.addCoins(a,250,'Finished the Excalibur tour');touch();X.walletPush(c,a);return reply(true,'',{paid:250})}
     if(t==='fb.submit'){if(!a)return reply(false,'Sign in first.');const t2=now();if(a.fbAt&&t2-a.fbAt<25*864e5)return reply(false,'Thanks, but you already shared feedback recently.');
       const plat=clean(m.platform,24),rating=Math.max(1,Math.min(5,m.rating|0)),improve=filter(m.improve,600),add=filter(m.add,600);
       db.feedback.push({id:rid(5),name:a.name,platform:plat,rating,improve,add,at:t2});if(db.feedback.length>1000)db.feedback.shift();
@@ -783,7 +815,8 @@ module.exports=function(X){
       try{if(c.spying){const s=spies.get(c.spying);if(s){s.delete(c);if(!s.size){spies.delete(c.spying);const x=targetOf(c.spying);if(x)x.send({t:'spy.off'})}}c.spying=null}
         if(spies.has(spyKey(c))){for(const ad of spies.get(spyKey(c)))ad.send({t:'spy.gone',name:spyName(c)});spies.delete(spyKey(c))}}catch(e){}},
     onAuth(c){try{svList(c)}catch(e){}},
-    onPlay(c,id){try{if(c.acct)questTick(c.acct,'play',1)}catch(e){}},
+    onPlay(c,id){try{if(c.acct)questTick(c.acct,'play',1)}catch(e){}try{if(c.acct)refActivate(c.acct)}catch(e){}},
+    ogFor,
     onConnect(c){try{c.send(siteState())}catch(e){}},
     vcAllowed,vcKeys,vcTitle,http,
     stats:()=>({servers:Object.keys(db.sv).length,rooms:plRooms.size,pixels:Object.values(P.n).reduce((a,b)=>a+b,0)})
