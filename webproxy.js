@@ -33,24 +33,36 @@ module.exports=function(X){
     '/scram/scramjet.all.js':path.join(NM,'@mercuryworkshop/scramjet/dist/scramjet.all.js'),
     '/scram/scramjet.sync.js':path.join(NM,'@mercuryworkshop/scramjet/dist/scramjet.sync.js'),
     '/scram/scramjet.wasm.wasm':path.join(NM,'@mercuryworkshop/scramjet/dist/scramjet.wasm.wasm'),
+    '/uv/uv.bundle.js':path.join(NM,'@titaniumnetwork-dev/ultraviolet/dist/uv.bundle.js'),
+    '/uv/uv.handler.js':path.join(NM,'@titaniumnetwork-dev/ultraviolet/dist/uv.handler.js'),
+    '/uv/uv.client.js':path.join(NM,'@titaniumnetwork-dev/ultraviolet/dist/uv.client.js'),
+    '/uv/uv.sw.js':path.join(NM,'@titaniumnetwork-dev/ultraviolet/dist/uv.sw.js'),
     '/baremux/index.js':path.join(NM,'@mercuryworkshop/bare-mux/dist/index.js'),
     '/baremux/worker.js':path.join(NM,'@mercuryworkshop/bare-mux/dist/worker.js'),
-    '/epoxy/index.mjs':path.join(NM,'@mercuryworkshop/epoxy-transport/dist/index.mjs')};
+    '/epoxy/index.mjs':path.join(NM,'@mercuryworkshop/epoxy-transport/dist/index.mjs'),
+    '/libcurl/index.mjs':path.join(NM,'@mercuryworkshop/libcurl-transport/dist/index.mjs')};
   const SW="importScripts('/scram/scramjet.all.js');const{ScramjetServiceWorker}=$scramjetLoadWorker();const sj=new ScramjetServiceWorker();self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>e.respondWith((async()=>{await sj.loadConfig();if(sj.route(e))return sj.fetch(e);return fetch(e.request)})()));";
-  const GO="<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Loading</title><style>html,body{margin:0;height:100%;background:#0b1020;color:#c9d2e8;font:600 15px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}p{max-width:420px;padding:20px}</style></head><body><p id=\"m\">Loading…</p>"
-    +"<script src=\"/baremux/index.js\"></script><script src=\"/scram/scramjet.all.js\"></script><script>"
-    +"(async()=>{const m=document.getElementById('m');const fail=t=>{m.textContent=t};try{const u=decodeURIComponent(location.hash.slice(1));if(!/^https?:\\/\\//i.test(u))return fail('That address does not look right.');"
+  const UVCONFIG="self.__uv$config={prefix:'/uv/service/',encodeUrl:Ultraviolet.codec.xor.encode,decodeUrl:Ultraviolet.codec.xor.decode,handler:'/uv/uv.handler.js',client:'/uv/uv.client.js',bundle:'/uv/uv.bundle.js',config:'/uv/uv.config.js',sw:'/uv/uv.sw.js'};";
+  const UVSW="importScripts('/uv/uv.bundle.js','/uv/uv.config.js','/uv/uv.sw.js');const uv=new UVServiceWorker();self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>e.respondWith((async()=>uv.route(e)?await uv.fetch(e):await fetch(e.request))()));";
+  const head="<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Loading</title><style>html,body{margin:0;height:100%;background:#0b1020;color:#c9d2e8;font:600 15px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}p{max-width:420px;padding:20px}</style></head><body><p id=\"m\">Loading…</p><script src=\"/baremux/index.js\"></script>";
+  const common="const m=document.getElementById('m');const fail=t=>{m.textContent=t};const u=decodeURIComponent(location.hash.slice(1));if(!/^https?:\\/\\//i.test(u))return fail('That address does not look right.');"
     +"if(!('serviceWorker' in navigator))return fail('This browser cannot load pages through Excalibur.');"
+    +"const o=(()=>{try{return JSON.parse(localStorage.getItem('webpx')||'{}')||{}}catch(e){return{}}})();"
+    +"const waitSw=async(reg)=>{const w=reg.installing||reg.waiting||reg.active;if(w&&w.state!=='activated')await new Promise(ok=>{w.addEventListener('statechange',()=>{if(w.state==='activated')ok()});setTimeout(ok,8000)})};"
+    +"let wisp=String(o.wisp||'').trim();if(!/^wss?:\\/\\/[^\\s]+$/i.test(wisp)){const r=await fetch('/api/webticket',{cache:'no-store'});if(!r.ok)return fail('The web proxy is busy. Try again in a minute.');const j=await r.json();wisp=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/wisp/'+j.t+'/'}"
+    +"const conn=new BareMux.BareMuxConnection('/baremux/worker.js');await conn.setTransport(o.tr==='libcurl'?'/libcurl/index.mjs':'/epoxy/index.mjs',[{wisp}]);";
+  const GO=head+"<script src=\"/scram/scramjet.all.js\"></script><script>(async()=>{try{"+common
     +"const{ScramjetController}=$scramjetLoadController();const sj=new ScramjetController({prefix:'/scram/service/',files:{wasm:'/scram/scramjet.wasm.wasm',all:'/scram/scramjet.all.js',sync:'/scram/scramjet.sync.js'}});await sj.init();"
-    +"const reg=await navigator.serviceWorker.register('/scram/sw.js',{scope:'/scram/'});const w=reg.installing||reg.waiting||reg.active;if(w&&w.state!=='activated')await new Promise(ok=>{w.addEventListener('statechange',()=>{if(w.state==='activated')ok()});setTimeout(ok,8000)});"
-    +"const r=await fetch('/api/webticket',{cache:'no-store'});if(!r.ok)return fail('The web proxy is busy. Try again in a minute.');const j=await r.json();"
-    +"const conn=new BareMux.BareMuxConnection('/baremux/worker.js');await conn.setTransport('/epoxy/index.mjs',[{wisp:(location.protocol==='https:'?'wss://':'ws://')+location.host+'/wisp/'+j.t+'/'}]);"
-    +"location.replace(sj.encodeUrl(u))}catch(e){fail('This page could not load. '+(e&&e.message||''))}})()"
-    +"</script></body></html>";
+    +"await waitSw(await navigator.serviceWorker.register('/scram/sw.js',{scope:'/scram/'}));location.replace(sj.encodeUrl(u))}catch(e){document.getElementById('m').textContent='This page could not load. '+(e&&e.message||'')}})()</script></body></html>";
+  const UVGO=head+"<script src=\"/uv/uv.bundle.js\"></script><script src=\"/uv/uv.config.js\"></script><script>(async()=>{try{"+common
+    +"await waitSw(await navigator.serviceWorker.register('/uv/sw.js',{scope:'/uv/service/'}));location.replace(__uv$config.prefix+__uv$config.encodeUrl(u))}catch(e){document.getElementById('m').textContent='This page could not load. '+(e&&e.message||'')}})()</script></body></html>";
   const tk=new Map();let SocksClass=null;
   function http(req,res,p){
     if(p==='/scram/sw.js')return send(res,SW,'application/javascript; charset=utf-8');
     if(p==='/scram/go.html')return send(res,GO,'text/html; charset=utf-8');
+    if(p==='/uv/uv.config.js')return send(res,UVCONFIG,'application/javascript; charset=utf-8');
+    if(p==='/uv/sw.js'){res.setHeader('Service-Worker-Allowed','/uv/');return send(res,UVSW,'application/javascript; charset=utf-8')}
+    if(p==='/uv/go.html')return send(res,UVGO,'text/html; charset=utf-8');
     if(p==='/api/webticket'){const ip=clientIp(req),now=Date.now(),h=(tk.get(ip)||[]).filter(t=>now-t<60e3);if(h.length>=30){res.writeHead(429);res.end('slow down');return true}h.push(now);tk.set(ip,h);if(tk.size>5000)tk.clear();
       if(!wisp){res.writeHead(503);res.end('off');return true}return send(res,JSON.stringify({t:mkTicket('wisp:proxy')}),'application/json')}
     const f=FILES[p];if(!f)return false;

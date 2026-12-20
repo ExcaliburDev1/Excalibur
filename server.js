@@ -1204,7 +1204,7 @@ const server=http.createServer((req,res)=>{
   if(p==='/manifest.webmanifest'){res.writeHead(200,{'Content-Type':'application/manifest+json','Cache-Control':'public, max-age=3600'});return res.end(JSON.stringify({name:'Excalibur',short_name:'Excalibur',start_url:'/',scope:'/',display:'standalone',background_color:'#020B22',theme_color:'#020B22',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png'},{src:'/icon-512.png',sizes:'512x512',type:'image/png'}]}))}
   if(p==='/sw.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Service-Worker-Allowed':'/','Cache-Control':'no-cache'});return res.end(require('fs').readFileSync(require('path').join(__dirname,'sw.js')))}
   if(p==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')}
-  if((p.startsWith('/scram/')||p.startsWith('/baremux/')||p.startsWith('/epoxy/')||p==='/api/webticket')&&WEBPX.http(req,res,p))return;
+  if((p.startsWith('/scram/')||p.startsWith('/uv/')||p.startsWith('/libcurl/')||p.startsWith('/baremux/')||p.startsWith('/epoxy/')||p==='/api/webticket')&&WEBPX.http(req,res,p))return;
   if(p.startsWith('/clip/'))return clipServe(res,p.slice(6).replace(/[^0-9a-f]/g,''));
   if(p==='/play.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(PLAYHTML)}
   if(p==='/gfetch'){return gfetch(req,res,u.searchParams.get('u')||'')}

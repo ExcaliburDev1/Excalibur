@@ -298,12 +298,27 @@ module.exports=function(X){
   const AI_SYS="You are Verity, the friendly AI helper on Excalibur, a website with free browser games, a Discord-style Social area with servers and channels, Watch (videos, Shorts and live streams), a shared pixel Canvas, a Web tab, and Rewards (daily streak, daily chest, daily quests, level road, achievements, redeem codes). Many players are students, so keep everything age-appropriate and kind. You are a yellow smiley ball. Keep answers short and casual (1 to 4 sentences unless asked for more). Never ask for or share personal information, passwords, or addresses. Refuse anything harmful, sexual, hateful, or about cheating, hacking, or getting into the admin panel. You cannot see private data, other people's accounts, or admin tools. ";
   const AI_ACT="On the Verity page you may format replies with Markdown: **bold**, *italic*, `inline code`, bullet lists, and fenced code blocks with a language, like ```js. You can also DO things on the site. When the user asks you to do something, add action tags at the very end of your reply, one per line, in the order they should run. You may chain several to do multi-step tasks. Tags: [[open_game:EXACT GAME NAME]] start a game; [[exit_game]] close the current game; [[go:PAGE]] where PAGE is games, library, watch, friends, chat, place, web, ai, rewards, settings or account; [[search:WORDS]] search the game library; [[favorite:GAME NAME]] add a game to favourites; [[claim_daily]] claim the daily streak reward; [[claim_level]] claim the next level road reward; [[open_chest]] open the daily chest; [[redeem:CODE]] redeem a code; [[play_music:SONG NAME]] play a song from the site's music library for this user; [[stop_music]] stop it; [[key:KEY:MS]] hold a key in the current game for MS milliseconds (KEY like ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Space, Enter, w, a, s, d); [[click:X,Y]] click the current game at a spot where X and Y go from 0 to 1 (0.5,0.5 is the middle); [[wait:SECONDS]] pause up to 10 seconds between steps; [[scroll:up]] or [[scroll:down]] scroll the page; [[tap:N]] click the on-screen item numbered N in the SCREEN list you are given; [[type:N|TEXT]] type TEXT into the text box numbered N; [[press:KEY]] press a key on the page (Enter, Escape, Tab); [[open_video:WORDS]] search Watch for videos; [[dm:NAME|TEXT]] send a direct message to a friend, only when the user tells you exactly what to send; [[add_friend:NAME]] send a friend request; [[volume:0-100]] set the site music volume; [[look]] take a fresh look at the screen and keep working (use it after steps that change the page, until the task is finished); [[play:GOAL]] start playing the current game yourself, looking at the screen and pressing keys or clicking each turn until the goal is reached or the user stops you; [[done]] the task is finished. When you get a SCREEN list, use [[tap:N]] to press things on the page instead of guessing. Only use tags when the user asks you to do something, and only control a game when they ask you to. Example: the user says 'open retro bowl then claim my daily'. You reply 'On it! Starting Retro Bowl and claiming your reward.' and then, on separate lines, [[open_game:Retro Bowl]] and [[claim_daily]]. Always use the exact [[name:value]] format with double square brackets.";
   function aiOk(c){if(!c.acct)return'Please log in before messaging Verity.';const k=c.acct.key,t=now(),last=aiUse.get(k)||0;if(t-last<4500)return"You're sending messages too fast!";aiUse.set(k,t);return''}
-  async function aiCall(messages,again,model,free){if(free)model=AI_MODEL;try{return await aiCall1(messages,model,free)}catch(e){if(model&&model!==AI_MODEL&&/AI 4(00|04|22)/.test(String(e&&e.message)))return aiCall(messages,again,AI_MODEL,free);if(!again&&/AI 429|AI 5\d\d/.test(String(e&&e.message))){await new Promise(r=>setTimeout(r,5000));return aiCall(messages,true,model,free)}throw e}}
-  async function aiCall1(messages,model,free){if(typeof fetch!=='function')throw new Error('no fetch');const keyed=!!AI_KEY;const ac=new AbortController(),tm=setTimeout(()=>{try{ac.abort()}catch(e){}},keyed?90000:28000);
-    try{const r=await fetch(keyed?AI_URL:FREE_URL,{method:'POST',headers:{'content-type':'application/json',...(keyed?{authorization:'Bearer '+AI_KEY}:{})},body:JSON.stringify({model:model||AI_MODEL,messages,private:true,referrer:'excalibur'}),signal:ac.signal});
-      const ct=String(r.headers.get('content-type')||'');if(!r.ok)throw new Error('AI '+r.status);
-      if(/json/.test(ct)){const j=await r.json();const x=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(typeof x==='string')return x;throw new Error('bad reply')}
-      return await r.text()}finally{clearTimeout(tm)}}
+  const AIP=(()=>{const L=[];const cu=process.env.AI_URL,ck=process.env.AI_API_KEY;
+    if(cu)L.push({id:'custom',url:cu,key:ck||'',model:process.env.AI_MODEL||'openai',big:process.env.AI_MODEL_BIG||process.env.AI_MODEL||'openai',img:true});
+    if(AI_KEY)L.push({id:'pollinations',url:'https://gen.pollinations.ai/v1/chat/completions',key:AI_KEY,model:'openai',big:'openai-large',img:true});
+    L.push({id:'llm7',url:process.env.LLM7_URL||'https://api.llm7.io/v1/chat/completions',key:process.env.LLM7_KEY||'unused',model:process.env.LLM7_MODEL||'default',big:process.env.LLM7_MODEL_BIG||'pro',img:false});
+    L.push({id:'pollinations-free',url:process.env.POLL_FREE_URL||'https://text.pollinations.ai/openai',key:'',model:'openai',big:'openai',img:false});return L})();
+  const AIST={};for(const p of AIP)AIST[p.id]={ok:null,at:0,err:'',cool:0,n:0};
+  const noImg=ms=>ms.map(m=>Array.isArray(m.content)?{...m,content:m.content.filter(x=>x&&x.type==='text').map(x=>x.text).join('\n')+'\n(A screenshot was attached but could not be shown to you.)'}:m);
+  async function aiCall(messages,again,model){if(typeof fetch!=='function')throw new Error('no fetch');const big=!!model&&model!==AI_MODEL&&model!=='openai';let last=null;const t=now();
+    const order=AIP.filter(p=>AIST[p.id].cool<=t);const list=order.length?order:AIP.slice();
+    for(const p of list){const st=AIST[p.id];try{const out=await aiCall1(p,p.img?messages:noImg(messages),big?p.big:p.model);st.ok=true;st.at=now();st.err='';st.n++;return out}
+      catch(e){last=e;const m=String(e&&e.message||e);st.ok=false;st.at=now();st.err=m.slice(0,80);const code=+(/AI (\d+)/.exec(m)||[])[1]||0;
+        st.cool=now()+(code===401||code===402||code===403?600e3:code===429?30e3:code>=500?20e3:code===400?0:15e3);
+        if(code===400&&big){try{const out=await aiCall1(p,p.img?messages:noImg(messages),p.model);st.ok=true;st.err='';st.cool=0;return out}catch(e2){}}}}
+    if(!again){await new Promise(z=>setTimeout(z,1500));for(const p of AIP)AIST[p.id].cool=Math.min(AIST[p.id].cool,now()+1);return aiCall(messages,true,model)}
+    throw last||new Error('AI busy')}
+  async function aiCall1(p,messages,model){const ac=new AbortController(),tm=setTimeout(()=>{try{ac.abort()}catch(e){}},30000);
+    try{const r=await fetch(p.url,{method:'POST',headers:{'content-type':'application/json',...(p.key?{authorization:'Bearer '+p.key}:{})},body:JSON.stringify({model,messages,...(p.id.startsWith('pollinations')?{private:true,referrer:'excalibur'}:{})}),signal:ac.signal});
+      const ct=String(r.headers.get('content-type')||'');if(!r.ok){try{await r.text()}catch(e){}throw new Error('AI '+r.status)}
+      if(/json/.test(ct)){const j=await r.json();const mm=j&&j.choices&&j.choices[0]&&j.choices[0].message;const x=mm&&mm.content;if(typeof x==='string'&&x.trim())return x;throw new Error('AI empty')}
+      const tx=await r.text();if(!tx.trim()||/^\s*</.test(tx))throw new Error('AI bad');return tx}finally{clearTimeout(tm)}}
+  const aiStatus=()=>AIP.map(p=>({id:p.id,ok:AIST[p.id].ok,at:AIST[p.id].at,err:AIST[p.id].err,answers:AIST[p.id].n}));
   function aiClean(t,allowAct){let x=String(t||'').replace(/\r/g,'').trim();const acts=[];
     if(allowAct){const re=/\[\[([a-z_]{2,20})(?::([^\]]{1,300}))?\]\]/gi;let m;while((m=re.exec(x))&&acts.length<25)acts.push({k:m[1].toLowerCase(),v:clean(m[2]||'',300)})}
     x=x.replace(/\[\[[^\]]*\]\]/g,'').trim();return{text:filter(x,4000)||'Hmm, I could not think of an answer. Try asking another way!',acts,act:acts[0]||null}}
@@ -316,7 +331,7 @@ module.exports=function(X){
   const instrSys=a=>{const i=a?vprefs(a).instr:'';return i?' The user wrote these custom instructions for you. Follow them unless they break the rules above: '+i:''};
   setInterval(()=>{const t=Date.now();for(const[k,x]of aiTk)if(t-x.at>900e3)aiTk.delete(k)},300e3).unref();
   const aiRate=new Map();setInterval(()=>{const t=Date.now();for(const[k,l]of aiRate)if(!l.length||t-l[l.length-1]>86400e3)aiRate.delete(k)},600e3).unref();
-  function aiProxy(req,res,a){if(!AI_KEY)return json(res,404,{ok:false});const t=Date.now(),L=(aiRate.get(a.key)||[]).filter(x=>t-x<86400e3);
+  function aiProxy(req,res,a){const t=Date.now(),L=(aiRate.get(a.key)||[]).filter(x=>t-x<86400e3);
     if(L.filter(x=>t-x<60e3).length>=40||L.length>=1500){json(res,429,{ok:false,err:'Please wait a minute before sending more messages.'});req.resume();return}
     readBody(req,4*1048576,async(e,b)=>{if(e)return json(res,413,{ok:false,err:'That is too big.'});let j;try{j=JSON.parse(b.toString('utf8'))}catch(x){return json(res,400,{ok:false})}
       const msgs=Array.isArray(j.messages)?j.messages.slice(-40):[];if(!msgs.length)return json(res,400,{ok:false});
@@ -333,7 +348,7 @@ module.exports=function(X){
     if(m.t==='ai.refund'){const a=c.acct,x=aiTk.get(String(m.ticket||''));if(!a||!x||x.k!==a.key||x.used)return reply(false,'Nothing to refund.');
       const L=(a.vRef||[]).filter(t=>Date.now()-t<3600e3);if(L.length>=6)return reply(false,'Too many refunds this hour.');L.push(Date.now());a.vRef=L;aiTk.delete(String(m.ticket));X.addCoins(a,x.cost,'Refund: Verity could not answer');X.walletPush(c,a);return reply(true,'',{coins:a.coins})}
     if(m.t==='ai.sounds'){if(!c.acct)return reply(false,'Sign in first.');return reply(true,'',{list:soundList('sounds')})}
-    if(m.t==='ai.state'){const p=c.acct?vprefs(c.acct):{instr:'',effort:'low'};return reply(true,'',{guest:!c.acct,angry:aiAngry(c),since:(c.acct?c.acct.verityAt:c.verityAt)||0,sys:AI_SYS+AI_ACT+' You are talking to '+(c.acct?c.acct.name:'a guest')+' on the Verity page.',url:AI_KEY?'/api/ai':AI_URL,proxy:!!AI_KEY,freeUrl:FREE_URL,model:AI_MODEL,models:VMODELS,effortSys:EFFORT_SYS,costs:EFFORT,instr:p.instr,effort:p.effort})}
+    if(m.t==='ai.state'){const p=c.acct?vprefs(c.acct):{instr:'',effort:'low'};return reply(true,'',{guest:!c.acct,angry:aiAngry(c),since:(c.acct?c.acct.verityAt:c.verityAt)||0,sys:AI_SYS+AI_ACT+' You are talking to '+(c.acct?c.acct.name:'a guest')+' on the Verity page.',url:'/api/ai',proxy:true,freeUrl:'/api/ai',model:AI_MODEL,models:VMODELS,effortSys:EFFORT_SYS,costs:EFFORT,instr:p.instr,effort:p.effort})}
     if(m.t!=='ai.ask')return;if(!c.acct)return reply(false,'Please log in before messaging Verity.',{code:'guest'});if(aiAngry(c)){if(!filter(m.q,600))return reply(false,'Ask me something first!');return reply(true,'',{text:ANGRY,act:null,angry:true})}const q=filter(m.q,600);if(!q)return reply(false,'Ask me something first!');const lim=aiOk(c);if(lim)return reply(false,lim,{code:'fast'});
     const who=c.acct?c.acct.name:'a guest';const eff=EFFORT[m.effort]!==undefined?m.effort:'low';
     let tk=null;if(EFFORT[eff]){tk=aiTk.get(String(m.ticket||''));if(!tk||tk.k!==c.acct.key||tk.used||tk.effort!==eff)return reply(false,'Pay for this message first.',{code:'ticket'})}
@@ -641,6 +656,7 @@ module.exports=function(X){
   const svgEsc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   function http(req,res,p){
     const u=new URL(req.url,'http://x');
+    if(p==='/api/ai/status'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({providers:aiStatus()}));return true}
     if(p==='/api/inv'){const ip=X.clientIp?X.clientIp(req):String(req.socket.remoteAddress||''),t=now(),h=(invHits.get(ip)||[]).filter(x=>t-x<60e3);if(h.length>=40){res.writeHead(429);res.end('slow down');return true}h.push(t);invHits.set(ip,h);if(invHits.size>5000)invHits.clear();
       const inv=invLookup(u.searchParams);res.writeHead(inv?200:404,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(inv||{err:'not found'}));return true}
     if(p==='/vendor/html2canvas.min.js'){fs.readFile(path.join(__dirname,'vendor','html2canvas.min.js'),(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=86400'});res.end(d)});return true}
@@ -722,7 +738,7 @@ module.exports=function(X){
   const QALL=300;
   const REF_TIERS=[{n:1,coins:500,title:'Recruiter'},{n:3,coins:1500,title:'Squad Leader'},{n:5,coins:3000,title:'Trailblazer'},{n:10,coins:7500,title:'Ambassador'},{n:25,coins:20000,title:'Legend of Excalibur'}];
   const REF_ACT=250;
-  if(!db.chal||typeof db.chal!=='object')db.chal={};
+  if(db.chal)delete db.chal;
   const refOf=a=>{if(!a.ref||typeof a.ref!=='object')a.ref={code:'',by:'',n:0};if(!Array.isArray(a.ref.clm))a.ref.clm=[];a.ref.act=a.ref.act|0;return a.ref};
   let refTop=null,refTopAt=0;
   function refBoard(){if(refTop&&now()-refTopAt<60e3)return refTop;refTop=Object.values(db.accounts).filter(x=>x.ref&&(x.ref.act|0)>0&&!(x.ban>now())).sort((x,y)=>(y.ref.act|0)-(x.ref.act|0)||(y.ref.n|0)-(x.ref.n|0)).slice(0,10).map(x=>({name:x.name,act:x.ref.act|0,title:x.title||''}));refTopAt=now();return refTop}
@@ -730,15 +746,11 @@ module.exports=function(X){
     return{code:R.code||'',n:R.n|0,act:R.act,by:R.by?nameOf(R.by):'',tiers:REF_TIERS.map(t=>({...t,got:R.clm.includes(t.n),ready:R.act>=t.n})),mine,top:refBoard(),bonus:1000,actBonus:REF_ACT}}
   function refActivate(a){const R=refOf(a);if(!R.by||R.ac)return;const inv=db.accounts[R.by];R.ac=1;if(!inv)return;const IR=refOf(inv);IR.act++;X.addCoins(inv,REF_ACT,a.name+' played their first game');touch();refTop=null;
     const oc=online.get(inv.key);if(oc){X.walletPush(oc,inv);oc.send({t:'nt',kind:'gift',text:a.name+' played their first game on Excalibur! +'+REF_ACT+' coins for bringing them in.'})}}
-  function chalMake(a,gid,gname){const t=now();const keys=Object.keys(db.chal);if(keys.length>20000){for(const k of keys)if(t-db.chal[k].at>45*864e5)delete db.chal[k]}
-    if(Object.keys(db.chal).length>30000)return null;const own=keys.find(k=>db.chal[k].by===a.key&&db.chal[k].g===gid&&t-db.chal[k].at<7*864e5);if(own)return own;
-    const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c;do{c='';for(let i=0;i<7;i++)c+=A[crypto.randomInt(A.length)]}while(db.chal[c]);db.chal[c]={by:a.key,g:gid,gn:gname,at:t};touch();return c}
-  function invLookup(q){const r=String(q.get('ref')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10),c=String(q.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
-    let a=null,game=null;if(c&&db.chal[c]){a=db.accounts[db.chal[c].by]||null;if(a)game={id:db.chal[c].g,name:db.chal[c].gn}}else if(r&&db.refcodes&&db.refcodes[r])a=db.accounts[db.refcodes[r]]||null;
-    if(!a||a.ban>now())return null;return{name:a.name,title:a.title||'',ref:(a.ref&&a.ref.code)||'',game,bonus:1000}}
+  function invLookup(q){const r=String(q.get('ref')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
+    const a=r&&db.refcodes&&db.refcodes[r]?db.accounts[db.refcodes[r]]||null:null;if(!a||a.ban>now())return null;return{name:a.name,title:a.title||'',ref:(a.ref&&a.ref.code)||'',game:null,bonus:1000}}
   const invHits=new Map();
   const htmlEsc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
-  function ogFor(req,u,buf){try{const inv=(u.searchParams.has('ref')||u.searchParams.has('c'))?invLookup(u.searchParams):null;const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().replace(/[^a-zA-Z0-9.:-]/g,'');const proto=/https/i.test(String(req.headers['x-forwarded-proto']||''))||req.socket.encrypted?'https':'http';const base=host?proto+'://'+host:'';
+  function ogFor(req,u,buf){try{const inv=u.searchParams.has('ref')?invLookup(u.searchParams):null;const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().replace(/[^a-zA-Z0-9.:-]/g,'');const proto=/https/i.test(String(req.headers['x-forwarded-proto']||''))||req.socket.encrypted?'https':'http';const base=host?proto+'://'+host:'';
       const gameCover={plaza:'plaza/cover.png',kart:'kart/cover.png',dg:'dg/cover.png',td:'td/cover.png',wild:'wild/cover.png'};
       const title=inv?(inv.game?inv.name+' challenged you to '+inv.game.name+' on Excalibur':inv.name+' invited you to Excalibur'):'Excalibur: play games with your friends';
       const desc=inv?'Join '+inv.name+' on Excalibur. Hundreds of games, Excalibur Originals, friends and voice chat. You both get '+inv.bonus+' coins when you join.':'Hundreds of games, Excalibur Originals like ExcaliburKart and Survival, friends, voice chat and Play with friends.';
@@ -766,8 +778,6 @@ module.exports=function(X){
     if(t==='ref.info'){if(!a)return reply(false,'Sign in first.');return reply(true,'',refView(a))}
     if(t==='ref.claim'){if(!a)return reply(false,'Sign in first.');const R=refOf(a),T=REF_TIERS.find(x=>x.n===(m.n|0));if(!T)return reply(false,'That reward does not exist.');if(R.clm.includes(T.n))return reply(false,'You already claimed that.');if(R.act<T.n)return reply(false,'Bring in '+(T.n-R.act)+' more '+(T.n-R.act===1?'player':'players')+' first.');
       R.clm.push(T.n);X.addCoins(a,T.coins,'Invite reward: '+T.n+' '+(T.n===1?'player':'players'));if(!Array.isArray(a.titles))a.titles=[];if(!a.titles.includes(T.title))a.titles.push(T.title);touch();X.walletPush(c,a,{title:a.title,titles:a.titles});return reply(true,'',{...refView(a),got:T})}
-    if(t==='ref.chmake'){if(!a)return reply(false,'Sign in first.');const gid=String(m.game||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,48),gn=clean(m.name,60);if(!gid||!gn)return reply(false,'Pick a game first.');const code=chalMake(a,gid,gn);if(!code)return reply(false,'Try again later.');return reply(true,'',{code,ref:refOf(a).code})}
-    if(t==='ref.chget'){const q=new URLSearchParams();q.set('c',String(m.code||''));const inv=invLookup(q);return inv?reply(true,'',inv):reply(false,'That challenge link has expired.')}
     if(t==='ref.tour'){if(!a)return reply(false,'Sign in first.');if(a.tourPaid)return reply(true,'',{paid:0});a.tourPaid=1;X.addCoins(a,250,'Finished the Excalibur tour');touch();X.walletPush(c,a);return reply(true,'',{paid:250})}
     if(t==='fb.submit'){if(!a)return reply(false,'Sign in first.');const t2=now();if(a.fbAt&&t2-a.fbAt<25*864e5)return reply(false,'Thanks, but you already shared feedback recently.');
       const plat=clean(m.platform,24),rating=Math.max(1,Math.min(5,m.rating|0)),improve=filter(m.improve,600),add=filter(m.add,600);
